@@ -10,6 +10,7 @@
   - `verify.md`: 검증 결과 (verifier 작성)
 - 다른 주제 폴더는 건드리지 않습니다.
 - 루트 `README.md`의 "실험 목록" 표에 새 주제를 한 줄 추가합니다.
+- `experiments/list.js`에 새 주제 항목을 추가합니다. 루트 `index.html`(메인 페이지)이 이 목록으로 카드와 검색을 보여 줍니다. 메인 페이지 자체는 고치지 않습니다.
 
 ## 새 주제 만들기
 `/new-experiment <주제>` 를 실행하면 researcher → builder → verifier 순서로 서브에이전트가 일합니다.

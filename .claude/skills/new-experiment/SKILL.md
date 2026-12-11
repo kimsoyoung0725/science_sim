@@ -23,8 +23,10 @@ verifier에게 폴더 경로를 넘겨 `verify.md` 를 만들게 한다.
 - 이 수정 반복은 최대 2번까지 한다. 그래도 남은 문제는 사용자에게 보고한다.
 
 ## 5. 정리와 업로드
+- `experiments/list.js` 의 `window.EXPERIMENTS` 배열에 항목을 하나 추가한다. 메인 페이지가 이 목록으로 카드와 검색을 만든다.
+  필드: slug, title, unit(교과서 단원명), grade(예: 중2), keywords(검색용 개념어 5~10개), description(한두 문장), added(YYYY-MM-DD)
 - 루트 `README.md` 의 "실험 목록" 표에 `| 주제 | 단원 | [열기](experiments/<slug>/index.html) |` 한 줄을 추가한다.
-- 그 주제 폴더와 README.md만 커밋한다: `git add experiments/<slug> README.md`
+- 그 주제 폴더와 목록 파일만 커밋한다: `git add experiments/<slug> experiments/list.js README.md`
 - 커밋 메시지: `실험 추가: <주제>`
 - 현재 작업 브랜치로 push 한다.
 

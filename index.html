@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과학 실험 시뮬레이션</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,"Noto Sans KR",sans-serif;background:#f4f6fa;color:#1d2433}
+  header{background:#2f5fc4;color:#fff;padding:28px 16px 64px;text-align:center}
+  header h1{margin:0 0 6px;font-size:26px}
+  header p{margin:0;opacity:.9;font-size:15px}
+  .wrap{max-width:960px;margin:-40px auto 40px;padding:0 16px}
+  .search{background:#fff;border-radius:14px;box-shadow:0 2px 8px #0002;padding:14px}
+  .search input{width:100%;font-size:17px;padding:12px 14px;border:2px solid #d5dcea;border-radius:10px;outline:none}
+  .search input:focus{border-color:#2f5fc4}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{border:1.5px solid #2f5fc4;color:#2f5fc4;background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+  .chip.on{background:#2f5fc4;color:#fff}
+  .count{margin:16px 2px 8px;font-size:14px;color:#555}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .card{display:flex;flex-direction:column;background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px #0002;text-decoration:none;color:inherit;transition:transform .1s,box-shadow .1s}
+  .card:hover,.card:focus{transform:translateY(-2px);box-shadow:0 4px 12px #0003;outline:none}
+  .card h2{font-size:18px;margin:6px 0 8px}
+  .meta{font-size:13px;color:#2f5fc4;font-weight:600}
+  .desc{font-size:14px;line-height:1.55;color:#444;flex:1;margin:0}
+  .tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:5px}
+  .tag{font-size:12px;background:#eef2fb;color:#3a4a6b;border-radius:6px;padding:2px 7px}
+  mark{background:#ffe58a;border-radius:3px;padding:0 1px}
+  .empty{text-align:center;color:#777;padding:40px 0;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔬 과학 실험 시뮬레이션</h1>
+  <p>실험을 골라 직접 조작해 보세요</p>
+</header>
+<div class="wrap">
+  <div class="search">
+    <input id="q" type="search" placeholder="실험 이름, 단원, 개념으로 검색 (예: 전류, ㅈㄹ)" aria-label="실험 검색" autocomplete="off">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="experiments/list.js"></script>
+<script>
+const LIST=(window.EXPERIMENTS||[]).slice().sort((a,b)=>(b.added||'').localeCompare(a.added||''));
+const $=id=>document.getElementById(id);
+let unit='전체';
+
+// 한글 초성 추출: "전기 회로" → "ㅈㄱ ㅎㄹ"
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function chosung(s){return [...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c;}).join('');}
+const isCho=s=>/^[ㄱ-ㅎ\s]+$/.test(s);
+const norm=s=>s.toLowerCase().replace(/\s+/g,'');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function haystack(e){return [e.title,e.unit,e.grade,e.description,...(e.keywords||[])].join(' ');}
+function matches(e,q){
+  if(!q)return true;
+  return q.split(/\s+/).filter(Boolean).every(w=>{
+    const h=haystack(e);
+    return isCho(w)?norm(chosung(h)).includes(norm(w)):norm(h).includes(norm(w));
+  });
+}
+function hl(text,q){
+  let out=esc(text);
+  q.split(/\s+/).filter(w=>w&&!isCho(w)).forEach(w=>{
+    const re=new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+    out=out.replace(re,m=>'<mark>'+m+'</mark>');
+  });
+  return out;
+}
+
+function renderChips(){
+  const units=['전체',...new Set(LIST.map(e=>e.unit))];
+  $('chips').innerHTML=units.map(u=>`<button class="chip${u===unit?' on':''}" data-u="${esc(u)}">${esc(u)}</button>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{unit=b.dataset.u;renderChips();render();});
+}
+function render(){
+  const q=$('q').value.trim();
+  const items=LIST.filter(e=>(unit==='전체'||e.unit===unit)&&matches(e,q));
+  $('count').textContent=`실험 ${items.length}개`+(items.length!==LIST.length?` (전체 ${LIST.length}개 중)`:'');
+  $('grid').innerHTML=items.length?items.map(e=>`
+    <a class="card" href="experiments/${encodeURIComponent(e.slug)}/index.html">
+      <span class="meta">${esc(e.unit)}${e.grade?' · '+esc(e.grade):''}</span>
+      <h2>${hl(e.title,q)}</h2>
+      <p class="desc">${hl(e.description,q)}</p>
+      <div class="tags">${(e.keywords||[]).map(k=>`<span class="tag">${hl(k,q)}</span>`).join('')}</div>
+    </a>`).join(''):'<div class="empty">검색 결과가 없어요. 다른 낱말로 찾아보세요.</div>';
+}
+$('q').addEventListener('input',render);
+const p=new URLSearchParams(location.search).get('q');if(p)$('q').value=p;
+renderChips();render();
+</script>
+</body>
+</html>
