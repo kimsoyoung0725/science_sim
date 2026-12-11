@@ -1,0 +1,17 @@
+# science_sim
+
+중학교 과학 실험 시뮬레이션 모음입니다. 각 실험은 `experiments/` 아래 주제별 폴더에 있고, `index.html` 을 브라우저로 열면 바로 실행됩니다.
+
+## 실험 목록
+
+| 주제 | 단원 | 열기 |
+|---|---|---|
+| 전기 회로 (직렬·병렬) | 전기와 자기 | [열기](experiments/electric-circuit/index.html) |
+
+## 새 실험 만들기 (Claude Code)
+
+```
+/new-experiment 빛의 굴절
+```
+
+조사(researcher) → 제작(builder) → 검증(verifier) 에이전트가 차례로 일하고, 결과가 `experiments/<주제>/` 폴더에 저장되어 업로드됩니다.
