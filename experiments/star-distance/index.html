@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별까지의 거리 - 연주 시차와 별의 등급</title>
+<style>
+  :root{
+    --bg:#0e1430; --panel:#172045; --panel2:#202b5a; --line:#34407a;
+    --text:#eef2ff; --muted:#b9c3e8; --p:#ffa940; --p2:#c58bff;
+    --earth:#5fb4ff; --warn:#ffd166; --ok:#7fe0a8;
+  }
+  *{box-sizing:border-box}
+  html{font-size:16px}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.6;font-size:1rem}
+  header{max-width:1400px;margin:0 auto;padding:18px 20px 6px}
+  h1{margin:0;font-size:clamp(1.4rem,2.8vw,2.1rem)}
+  .sub{color:var(--muted);font-size:1rem;margin-top:2px}
+  .tabs{max-width:1400px;margin:10px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;
+    border-radius:12px 12px 0 0;padding:10px 18px;font-size:1.05rem;cursor:pointer;min-height:48px}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--p);font-weight:700}
+  main{max-width:1400px;margin:0 auto;padding:0 20px 28px}
+  .panel{background:var(--panel2);border:2px solid var(--line);border-radius:0 12px 12px 12px;padding:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border-radius:12px;padding:12px;min-width:0}
+  .card h2,.card h3{margin:0 0 8px;font-size:1.1rem}
+  canvas{display:block;width:100%;border-radius:8px;background:#070b1f;touch-action:manipulation}
+  .note{color:var(--warn);font-size:0.95rem;margin:8px 0 0;font-weight:600}
+  .small{color:var(--muted);font-size:0.95rem}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
+  label{display:block;font-weight:600;margin-bottom:4px}
+  .val{color:var(--p);font-weight:700}
+  input[type=range]{width:100%;height:36px;accent-color:var(--p);cursor:pointer}
+  select{width:100%;font-size:1rem;min-height:46px;border-radius:8px;border:2px solid var(--line);
+    background:#0f1838;color:var(--text);padding:6px 10px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  button.b{font-size:1rem;min-height:46px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);
+    background:#26336b;color:var(--text);cursor:pointer;font-weight:600}
+  button.b:hover{border-color:var(--p)}
+  button.b.primary{background:#7a4b12;border-color:var(--p)}
+  button.b.active{background:#155a3c;border-color:var(--ok)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  table{width:100%;border-collapse:collapse;font-size:1rem}
+  th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;width:48%}
+  td{font-weight:700}
+  .explain{margin-top:14px;background:#10204a;border-left:6px solid var(--p);border-radius:8px;padding:12px 14px;font-size:1.05rem}
+  .warnbox{color:#1a1200;background:var(--warn);border-radius:8px;padding:8px 12px;margin-top:8px;font-weight:700}
+  .hidden{display:none !important}
+  section.bottom{margin-top:18px}
+  .fold-btn{width:100%;text-align:left;font-size:1.1rem}
+  .concept{margin-top:10px;background:var(--panel);border-radius:12px;padding:12px 16px}
+  .concept h3{margin:10px 0 4px;font-size:1.05rem;color:var(--p)}
+  .concept ul{margin:4px 0;padding-left:22px}
+  .formula{font-family:"Consolas","D2Coding",monospace;background:#0b1330;border-radius:6px;padding:2px 8px;display:inline-block;margin:2px 0}
+  .q{margin-top:8px}
+  .q button{width:100%;text-align:left}
+  .answer{background:#10204a;border-radius:8px;padding:10px 14px;margin-top:6px;border-left:5px solid var(--ok)}
+  .cmp-res{margin-top:8px;font-size:1.05rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>별까지의 거리 - 연주 시차와 별의 등급</h1>
+  <div class="sub">중학교 과학 · 별과 우주</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab" id="tabParallax" role="tab" aria-selected="true" aria-controls="panelParallax">① 연주 시차</button>
+  <button class="tab" id="tabMagnitude" role="tab" aria-selected="false" aria-controls="panelMagnitude">② 별의 밝기와 등급</button>
+</nav>
+
+<main>
+  <!-- ================= 탭 ① 연주 시차 ================= -->
+  <section class="panel" id="panelParallax" role="tabpanel" aria-labelledby="tabParallax">
+    <div class="grid2">
+      <div class="card">
+        <h3>위에서 본 모습 (지구의 공전 궤도)</h3>
+        <canvas id="cvTop" aria-label="위에서 본 지구 공전 궤도와 별, 연주 시차"></canvas>
+        <p class="note">※ 각은 실제보다 크게 과장하여 나타냄. 거리의 비율도 실제와 다릅니다. 실제 연주 시차는 모두 1″(1/3600°)보다 작아 그대로 그리면 보이지 않아요.</p>
+      </div>
+      <div class="card">
+        <h3>망원경 시야 (배경별에 대한 별의 위치)</h3>
+        <canvas id="cvScope" aria-label="망원경으로 본 별과 배경별"></canvas>
+        <p class="small">배경별은 아주 멀어서 움직이지 않는 것처럼 보여요. 별의 위치 이동 폭도 과장하여 나타냈어요.</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h3>조작</h3>
+        <label for="dist1">별까지의 거리: <span class="val" id="dist1Val">2.6 pc</span></label>
+        <input type="range" id="dist1" min="0" max="3000" step="1" value="415" aria-describedby="dist1Help">
+        <div class="small" id="dist1Help">1 pc ~ 1000 pc (로그 눈금: 오른쪽으로 갈수록 크게 늘어나요)</div>
+        <label for="presetParallax" style="margin-top:10px">별 고르기</label>
+        <select id="presetParallax">
+          <option value="custom">직접 정하기</option>
+          <option value="proxima">프록시마 센타우리 (약 1.30 pc)</option>
+          <option value="sirius" selected>시리우스 (약 2.64 pc)</option>
+          <option value="altair">알타이르, 견우성 (약 5.1 pc)</option>
+          <option value="vega">베가, 직녀성 (약 7.7 pc)</option>
+        </select>
+        <div class="btns">
+          <button class="b" id="obsJan">1월 관측</button>
+          <button class="b" id="obsJul">7월 관측</button>
+          <button class="b primary" id="playOrbit">공전 재생</button>
+          <button class="b" id="resetObs">관측 기록 지우기</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>측정 결과</h3>
+        <table>
+          <tr><th>관측 기록</th><td id="outObs">-</td></tr>
+          <tr><th>연주 시차 p</th><td id="outP">-</td></tr>
+          <tr><th>시차 (1월↔7월, 2p)</th><td id="out2P">-</td></tr>
+          <tr><th>p를 도(°)로 나타내면</th><td id="outPdeg">-</td></tr>
+          <tr><th>거리 (pc)</th><td id="outDpc">-</td></tr>
+          <tr><th>거리 (광년)</th><td id="outDly">-</td></tr>
+          <tr><th>거리 (AU)</th><td id="outDau">-</td></tr>
+        </table>
+        <div class="warnbox hidden" id="warnFar">연주 시차가 너무 작아 측정이 어려워요. (지상 관측으로는 약 100 pc 이내의 가까운 별에만 쓸 수 있어요.)</div>
+      </div>
+    </div>
+    <div class="explain" id="explain1" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= 탭 ② 별의 밝기와 등급 ================= -->
+  <section class="panel hidden" id="panelMagnitude" role="tabpanel" aria-labelledby="tabMagnitude">
+    <div class="grid2">
+      <div class="card">
+        <h3>관측자(지구)와 별의 거리</h3>
+        <canvas id="cvLine" aria-label="지구와 별 사이 거리, 10 pc 기준선"></canvas>
+        <p class="small">거리 눈금은 로그 눈금이에요 (1 → 10 → 100 → 1000 pc). 그림 속 별의 크기는 실제 크기가 아니에요.</p>
+      </div>
+      <div class="card">
+        <h3>밤하늘 보기 (지구에서 보이는 밝기)</h3>
+        <canvas id="cvSky" aria-label="지구에서 보이는 별의 밝기"></canvas>
+        <p class="small">점의 크기와 밝기는 보이는 밝기를 나타내요. 별의 실제 크기가 아니에요.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>등급 눈금 (등급 값이 작을수록 밝아요)</h3>
+      <canvas id="cvScale" aria-label="등급 눈금 막대"></canvas>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h3>조작</h3>
+        <label for="presetMag">별 고르기</label>
+        <select id="presetMag">
+          <option value="custom">직접 정하기</option>
+          <option value="sun" selected>태양</option>
+          <option value="sirius">시리우스</option>
+          <option value="vega">베가 (직녀성)</option>
+          <option value="polaris">북극성 (거리는 대략값)</option>
+          <option value="rigel">리겔 (거리는 대략값)</option>
+        </select>
+        <div class="small" id="presetNote"></div>
+        <label for="absMag" style="margin-top:10px">절대 등급 M: <span class="val" id="absMagVal">+4.8</span></label>
+        <input type="range" id="absMag" min="-8" max="16" step="0.1" value="4.8">
+        <label for="dist2">거리: <span class="val" id="dist2Val">1 AU</span></label>
+        <input type="range" id="dist2" min="0" max="3000" step="1" value="0">
+        <div class="small">1 pc ~ 1000 pc (로그 눈금)</div>
+        <div class="btns">
+          <button class="b primary" id="moveTo10">10 pc로 옮기기</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>측정 결과</h3>
+        <table>
+          <tr><th>별</th><td id="outStar">-</td></tr>
+          <tr><th>거리</th><td id="outDist2">-</td></tr>
+          <tr><th>겉보기 등급 m</th><td id="outAppMag">-</td></tr>
+          <tr><th>절대 등급 M</th><td id="outAbsMag">-</td></tr>
+          <tr><th>m과 M 비교</th><td id="outCmp">-</td></tr>
+          <tr><th>10 pc에 있을 때와 비교한 보이는 밝기</th><td id="outRatio">-</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="explain" id="explain2" aria-live="polite"></div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>두 별 비교하기</h3>
+      <div class="row" style="margin-top:0">
+        <div><label for="compareA">별 A</label><select id="compareA"></select></div>
+        <div><label for="compareB">별 B</label><select id="compareB"></select></div>
+      </div>
+      <table style="margin-top:10px">
+        <thead><tr><th style="width:auto">항목</th><th style="width:auto">별 A</th><th style="width:auto">별 B</th></tr></thead>
+        <tbody>
+          <tr><th>이름</th><td id="cmpNameA">-</td><td id="cmpNameB">-</td></tr>
+          <tr><th>거리</th><td id="cmpDistA">-</td><td id="cmpDistB">-</td></tr>
+          <tr><th>겉보기 등급 m</th><td id="cmpMA">-</td><td id="cmpMB">-</td></tr>
+          <tr><th>절대 등급 M</th><td id="cmpAbsA">-</td><td id="cmpAbsB">-</td></tr>
+        </tbody>
+      </table>
+      <div class="cmp-res" id="cmpSeen">-</div>
+      <div class="cmp-res" id="cmpReal">-</div>
+      <div class="small" id="cmpNote"></div>
+    </div>
+  </section>
+
+  <!-- ================= 하단 ================= -->
+  <section class="bottom">
+    <button class="b fold-btn" id="toggleConcept" aria-expanded="false" aria-controls="conceptBody">▶ 개념 정리 펼치기</button>
+    <div class="concept hidden" id="conceptBody">
+      <h3>연주 시차</h3>
+      <ul>
+        <li>지구가 공전하면서 6개월 간격(예: 1월과 7월)으로 같은 별을 관측하면, 배경별에 대한 별의 위치가 달라 보여요. 이때 생기는 각이 시차이고, 그 <b>절반</b>이 연주 시차(p)예요.</li>
+        <li>별이 움직인 것이 아니라 관측하는 지구의 위치가 바뀌었기 때문이에요.</li>
+        <li>별까지의 거리가 멀수록 연주 시차는 작아져요. (거리가 2배이면 연주 시차는 1/2)</li>
+        <li>연주 시차가 1″인 별까지의 거리를 1 파섹(pc)이라고 해요. 1 pc ≈ 3.26 광년 ≈ 206,265 AU</li>
+        <li>먼 별은 연주 시차가 너무 작아 측정하기 어려워요. 지상 관측으로는 약 100 pc 이내의 가까운 별에 써요.</li>
+      </ul>
+      <h3>겉보기 등급과 절대 등급</h3>
+      <ul>
+        <li>등급 값이 작을수록(음수일수록) 밝은 별이에요.</li>
+        <li>1등급 차이는 밝기 약 2.5배, 5등급 차이는 밝기 100배예요.</li>
+        <li><b>겉보기 등급</b>: 지구에서 눈에 보이는 밝기. 별의 실제 밝기와 거리에 따라 달라져요.</li>
+        <li><b>절대 등급</b>: 별이 10 pc(약 32.6 광년) 거리에 있다고 할 때의 밝기. 별의 실제 밝기를 비교할 때 써요. 거리를 바꿔도 변하지 않아요.</li>
+        <li>겉보기 등급 &lt; 절대 등급 → 10 pc보다 가까워요. 같으면 10 pc, 겉보기 등급 &gt; 절대 등급 → 10 pc보다 멀어요.</li>
+        <li>거리가 2배가 되면 보이는 밝기는 1/4 (약 1.5등급 어두워짐), 10배가 되면 1/100 (5등급 어두워짐)이에요.</li>
+      </ul>
+      <h3>더 알아보기 (참고용 공식)</h3>
+      <ul>
+        <li><span class="formula">거리(pc) = 1 ÷ 연주 시차(″)</span></li>
+        <li><span class="formula">거리(광년) = 거리(pc) × 3.26</span></li>
+        <li><span class="formula">m − M = 5 × log₁₀(거리 ÷ 10 pc)</span></li>
+        <li><span class="formula">두 별의 밝기 비 = 2.512^(등급 차)</span></li>
+      </ul>
+      <p class="small">중학교에서는 공식 계산보다 "연주 시차가 작을수록 멀다", "멀수록 어둡게 보인다", "10 pc 기준으로 실제 밝기를 비교한다"는 관계를 이해하는 것이 중요해요.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>생각해 보기</h2>
+      <div class="small">질문을 누르면 답이 나와요. 먼저 스스로 생각해 보세요.</div>
+      <div class="q"><button class="b" id="q1" aria-expanded="false" aria-controls="a1">1. 별까지의 거리가 2배가 되면 연주 시차는 어떻게 될까요?</button>
+        <div class="answer hidden" id="a1">1/2로 작아져요. 연주 시차와 거리는 반비례해요. (탭 ①에서 거리를 2배로 바꿔 확인해 보세요.)</div></div>
+      <div class="q"><button class="b" id="q2" aria-expanded="false" aria-controls="a2">2. 연주 시차를 구할 때 왜 6개월 간격으로 관측할까요?</button>
+        <div class="answer hidden" id="a2">지구가 공전 궤도의 정반대 위치에 있을 때 두 관측 위치 사이가 가장 멀어서(2 AU) 시차가 가장 크게 나타나기 때문이에요. 연주 시차는 그 각의 절반이에요.</div></div>
+      <div class="q"><button class="b" id="q3" aria-expanded="false" aria-controls="a3">3. 태양은 시리우스보다 훨씬 밝게 보이지만 절대 등급은 시리우스보다 커요. 왜 그럴까요?</button>
+        <div class="answer hidden" id="a3">태양은 지구에 매우 가까워 밝게 보일 뿐이에요. 같은 거리(10 pc)에 두면 시리우스보다 어두워요. 절대 등급 값이 클수록 실제로는 어두운 별이에요.</div></div>
+      <div class="q"><button class="b" id="q4" aria-expanded="false" aria-controls="a4">4. 어떤 별의 겉보기 등급이 절대 등급보다 크다면, 이 별은 10 pc보다 가까울까요, 멀까요?</button>
+        <div class="answer hidden" id="a4">멀어요. 10 pc보다 멀리 있으면 기준 거리에 있을 때보다 어둡게 보이므로 겉보기 등급 값이 더 커요.</div></div>
+      <div class="q"><button class="b" id="q5" aria-expanded="false" aria-controls="a5">5. 1등급 별은 6등급 별보다 몇 배 밝을까요? 또 아주 먼 별의 거리는 왜 연주 시차로 재기 어려울까요?</button>
+        <div class="answer hidden" id="a5">약 100배 밝아요(5등급 차이). 아주 먼 별은 연주 시차가 너무 작아 정밀하게 측정하기 어려워요. 지상 관측으로는 약 100 pc 이내의 별까지만 잴 수 있어요.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* =========================================================
+   1. 계산 함수 (research.md 계산식 그대로, 그리기와 분리)
+   ========================================================= */
+const Calc = {
+  PC_TO_LY: 3.26,
+  PC_TO_AU: 206265,
+  SUN_DIST_PC: 4.85e-6,          // 1 AU를 pc로
+  MEASURE_LIMIT_PC: 100,         // 지상 연주 시차 측정 한계(대략)
+  isPos(x){ return typeof x === "number" && isFinite(x) && x > 0; },
+  clamp(x, a, b){ return Math.min(b, Math.max(a, x)); },
+  // p(″) = 1 / d(pc)
+  parallaxFromDistance(d){ return this.isPos(d) ? 1 / d : NaN; },
+  // d(광년) = d(pc) × 3.26
+  pcToLy(d){ return this.isPos(d) ? d * this.PC_TO_LY : NaN; },
+  // d(AU) = d(pc) × 206265
+  pcToAU(d){ return this.isPos(d) ? d * this.PC_TO_AU : NaN; },
+  arcsecToDeg(p){ return (typeof p === "number" && isFinite(p)) ? p / 3600 : NaN; },
+  // m = M + 5 × log10(d / 10)
+  apparentMag(M, d){
+    if (typeof M !== "number" || !isFinite(M) || !this.isPos(d)) return NaN;
+    return M + 5 * Math.log10(d / 10);
+  },
+  // 밝기비(A/B) = 10^(0.4 × (mB − mA)) = 2.512^(mB − mA)
+  brightnessRatio(mA, mB){
+    if (!isFinite(mA) || !isFinite(mB)) return NaN;
+    return Math.pow(10, 0.4 * (mB - mA));
+  },
+  // 화면에 보이는 값(소수 첫째 자리) 기준 비교: 1 → m > M(멀다), 0 → 같다, -1 → m < M(가깝다)
+  compareMM(m, M){
+    if (!isFinite(m) || !isFinite(M)) return null;
+    const diff = Math.round(m * 10) / 10 - Math.round(M * 10) / 10;
+    if (Math.abs(diff) < 0.05) return 0;
+    return diff > 0 ? 1 : -1;
+  },
+  measurable(d){ return this.isPos(d) && d <= this.MEASURE_LIMIT_PC + 1e-9; },
+  // 로그 슬라이더(0~3000) ↔ 거리(1~1000 pc)
+  sliderToDist(v){ const x = Number(v); return isFinite(x) ? Math.pow(10, this.clamp(x, 0, 3000) / 1000) : 1; },
+  distToSlider(d){ return this.isPos(d) ? Math.round(this.clamp(Math.log10(d), 0, 3) * 1000) : 0; },
+
+  /* ---- 그림용 변환 (과장 표현) ---- */
+  // 위에서 본 그림: 거리(로그) → 화면상 별까지 거리(px). 각 = atan(R / Dpx)
+  topStarDist(d, Dmin, Dmax){
+    const t = this.isPos(d) ? this.clamp(Math.log10(d) / 3, 0, 1) : 0;
+    return Dmin + t * (Dmax - Dmin);
+  },
+  // 망원경 시야 이동 폭 비율(0.03 ~ 1)
+  scopeShift(p){ return (isFinite(p) && p > 0) ? this.clamp(Math.sqrt(p), 0.03, 1) : 0.03; },
+  // 밤하늘 점 반지름: r = clamp(r0 × 10^(−0.2 × (m − m0)), 1, 40)
+  starRadius(m, r0 = 6, m0 = 0){
+    if (!isFinite(m)) return { r: 1, capped: false };
+    const raw = r0 * Math.pow(10, -0.2 * (m - m0));
+    return { r: this.clamp(raw, 1, 40), capped: raw > 40 };
+  }
+};
+
+/* =========================================================
+   2. 표기 함수 (NaN/Infinity는 "-"로)
+   ========================================================= */
+const SUP = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻" };
+function toSci(x, digits){
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let mant = x / Math.pow(10, e);
+  let mStr = mant.toFixed(digits);
+  let exp = e;
+  if (Math.abs(parseFloat(mStr)) >= 10){ exp += 1; mStr = (x / Math.pow(10, exp)).toFixed(digits); }
+  return mStr + "×10" + String(exp).split("").map(c => SUP[c] || c).join("");
+}
+function fmtSig3(x){
+  if (typeof x !== "number" || !isFinite(x)) return "-";
+  if (x === 0) return "0";
+  const a = Math.abs(x);
+  if (a < 0.001 || a >= 1e6) return toSci(x, 2);
+  return x.toLocaleString("ko-KR", { maximumSignificantDigits: 3 });
+}
+function fmtP(p){
+  if (typeof p !== "number" || !isFinite(p)) return "-";
+  if (p > 0 && p < 0.01) return p.toPrecision(2) + "″";   // 0.01″ 미만은 유효숫자 2자리
+  return p.toFixed(3) + "″";
+}
+// 탭 ① 거리 표기: 100 pc를 조금 넘는 값이 "100"으로 반올림되어 보이지 않도록 소수 자리를 늘림
+function fmtDist1(d){
+  if (typeof d !== "number" || !isFinite(d)) return "-";
+  if (d > Calc.MEASURE_LIMIT_PC && d < 101){
+    let s = d.toFixed(1);
+    if (s === "100.0") s = d.toFixed(2);
+    return s;
+  }
+  return fmtSig3(d);
+}
+function fmtMag(m){
+  if (typeof m !== "number" || !isFinite(m)) return "-";
+  if (Math.abs(m) < 0.05) return "0.0";
+  return (m > 0 ? "+" : "") + m.toFixed(1);
+}
+function fmtRatio(x){
+  if (typeof x !== "number" || !isFinite(x) || x <= 0) return "-";
+  if (x >= 1e5) return toSci(x, 1);
+  // 유효숫자 2~3자리 (1000 이상은 2자리, 미만은 3자리)
+  return x.toLocaleString("ko-KR", { maximumSignificantDigits: x >= 1000 ? 2 : 3 });
+}
+
+/* =========================================================
+   3. 데이터
+   ========================================================= */
+const STARS = {
+  sun:     { name:"태양",             M: 4.83, d: Calc.SUN_DIST_PC, color:"#ffe27a", approx:false, isSun:true },
+  proxima: { name:"프록시마 센타우리", M: 15.5, d: 1.30, color:"#ff9466", approx:false },
+  sirius:  { name:"시리우스",         M: 1.42, d: 2.64, color:"#dce8ff", approx:false },
+  altair:  { name:"알타이르",         M: 2.2,  d: 5.1,  color:"#f2f5ff", approx:false },
+  vega:    { name:"베가",             M: 0.6,  d: 7.7,  color:"#d2e2ff", approx:false },
+  polaris: { name:"북극성",           M: -3.6, d: 130,  color:"#fff0b0", approx:true },
+  betelgeuse:{ name:"베텔게우스",     M: -5.8, d: 170,  color:"#ff8a5c", approx:true },
+  rigel:   { name:"리겔",             M: -7.0, d: 260,  color:"#b9ccff", approx:true }
+};
+const CUSTOM_COLOR = "#fff4dc";
+
+/* =========================================================
+   4. 상태
+   ========================================================= */
+const S1 = { d: 2.64, phi: Math.PI, playing: false, target: null, obsJan: false, obsJul: false };
+const S2 = { M: 4.83, d: Calc.SUN_DIST_PC, sunMode: true, starKey: "sun", name: "태양", color: STARS.sun.color,
+             anim: null, lastChange: "preset" };
+let activeTab = 1;
+
+/* =========================================================
+   5. 캔버스 공통
+   ========================================================= */
+function fit(cv, aspect, minH, maxH){
+  const w = cv.clientWidth;
+  if (!w) return null;
+  const h = Math.round(Calc.clamp(w * aspect, minH, maxH));
+  const dpr = window.devicePixelRatio || 1;
+  if (cv._w !== w || cv._h !== h || cv._dpr !== dpr){
+    cv.style.height = h + "px";
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cv._w = w; cv._h = h; cv._dpr = dpr;
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, W: w, H: h };
+}
+function hexA(hex, a){
+  const n = parseInt(hex.slice(1), 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+function glow(ctx, x, y, r, color, alpha){
+  alpha = alpha === undefined ? 1 : alpha;
+  const R = Math.max(r * 2.4, 2);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+  g.addColorStop(0, "rgba(255,255,255," + alpha + ")");
+  g.addColorStop(0.4, hexA(color, alpha * 0.9));
+  g.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+}
+function text(ctx, s, x, y, opt){
+  opt = opt || {};
+  ctx.font = (opt.bold ? "bold " : "") + (opt.size || 15) + "px 'Noto Sans KR','Malgun Gothic',sans-serif";
+  ctx.fillStyle = opt.color || "#eef2ff";
+  ctx.textAlign = opt.align || "left";
+  ctx.textBaseline = opt.base || "middle";
+  ctx.fillText(s, x, y);
+}
+function seeded(seed){ let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+const BAND_STARS = (() => { const r = seeded(7); const a = []; for (let i = 0; i < 46; i++) a.push({ x: r(), y: r(), s: 0.6 + r() * 1.4 }); return a; })();
+const SCOPE_STARS = (() => { const r = seeded(42); const a = []; for (let i = 0; i < 26; i++) a.push({ x: r() * 2 - 1, y: r() * 2 - 1, s: 0.8 + r() * 1.8 }); return a; })();
+const SKY_STARS = (() => { const r = seeded(99); const a = []; for (let i = 0; i < 40; i++) a.push({ x: r(), y: r(), s: 0.5 + r() * 1.0 }); return a; })();
+
+/* =========================================================
+   6. 탭 ① 그리기
+   ========================================================= */
+const cvTop = document.getElementById("cvTop");
+const cvScope = document.getElementById("cvScope");
+
+function drawTop(){
+  const f = fit(cvTop, 0.9, 380, 560); if (!f) return;
+  const { ctx, W, H } = f;
+  ctx.fillStyle = "#070b1f"; ctx.fillRect(0, 0, W, H);
+
+  // 배경별 띠
+  const bandY = 52;
+  ctx.fillStyle = "rgba(120,140,220,0.12)"; ctx.fillRect(0, bandY - 18, W, 36);
+  BAND_STARS.forEach(s => { ctx.fillStyle = "rgba(230,235,255,0.85)"; ctx.beginPath(); ctx.arc(s.x * W, bandY - 14 + s.y * 28, s.s, 0, Math.PI * 2); ctx.fill(); });
+  text(ctx, "아주 먼 배경별", 8, 18, { size: 14, color: "#b9c3e8" });
+
+  const sunX = W / 2, sunY = H - 100;
+  const R = Math.min(W * 0.13, 62);
+  // 별이 배경별 띠·방향 라벨과 겹치지 않도록 띠 아래 간격을 둠
+  const Dmin = R * 1.25, Dmax = Math.max(Dmin + 20, sunY - bandY - 84);
+  const Dpx = Calc.topStarDist(S1.d, Dmin, Dmax);
+  const star = { x: sunX, y: sunY - Dpx };
+  const theta = Math.atan2(R, Dpx);         // 화면상(과장된) 연주 시차 각
+  const jan = { x: sunX - R, y: sunY }, jul = { x: sunX + R, y: sunY };
+  // 북쪽 위에서 본 모습: phi가 커질수록 화면에서 시계 반대 방향으로 공전 (1월 → 아래 → 7월 → 위)
+  const earth = { x: sunX + R * Math.cos(S1.phi), y: sunY - R * Math.sin(S1.phi) };
+
+  // 공전 궤도
+  ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(95,180,255,0.6)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(sunX, sunY, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+
+  // 시선 연장선 (배경별 띠까지)
+  function extend(E){
+    const t = (bandY - E.y) / (star.y - E.y);
+    return { x: E.x + t * (star.x - E.x), y: bandY };
+  }
+  const dirPts = [];
+  [[jan, "1월"], [jul, "7월"]].forEach(([E, lab]) => {
+    const P = extend(E);
+    ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(160,220,255,0.55)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(star.x, star.y); ctx.lineTo(P.x, P.y); ctx.stroke(); ctx.setLineDash([]);
+    if (P.x > 4 && P.x < W - 4){
+      ctx.strokeStyle = "#a0dcff"; ctx.beginPath(); ctx.arc(P.x, P.y, 6, 0, Math.PI * 2); ctx.stroke();
+      dirPts.push({ x: P.x, lab });
+    }
+  });
+  // 방향 라벨: 두 점이 가까우면 하나로 합치고, 아니면 각각 바깥쪽으로 정렬
+  ctx.font = "14px 'Noto Sans KR','Malgun Gothic',sans-serif";
+  const labW = ctx.measureText("1월에 보이는 방향").width;
+  const labOpt = { size: 14, align: "center", color: "#a0dcff" };
+  if (dirPts.length === 2 && Math.abs(dirPts[0].x - dirPts[1].x) < labW + 16){
+    const mid = (dirPts[0].x + dirPts[1].x) / 2;
+    const wM = ctx.measureText("1월·7월에 보이는 방향").width;
+    text(ctx, "1월·7월에 보이는 방향", Calc.clamp(mid, wM / 2 + 6, W - wM / 2 - 6), bandY + 30, labOpt);
+  } else {
+    dirPts.forEach(pt => {
+      text(ctx, pt.lab + "에 보이는 방향", Calc.clamp(pt.x, labW / 2 + 6, W - labW / 2 - 6), bandY + 30, labOpt);
+    });
+  }
+
+  // 별 → 지구(1월, 7월) 시선
+  ctx.strokeStyle = "rgba(160,220,255,0.9)"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(star.x, star.y); ctx.lineTo(jan.x, jan.y); ctx.moveTo(star.x, star.y); ctx.lineTo(jul.x, jul.y); ctx.stroke();
+  // 별 → 태양
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,226,122,0.6)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(star.x, star.y); ctx.lineTo(sunX, sunY); ctx.stroke(); ctx.setLineDash([]);
+  // 태양-1월 지구 1 AU
+  ctx.strokeStyle = "#ffa940"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(sunX, sunY); ctx.lineTo(jan.x, jan.y); ctx.stroke();
+  text(ctx, "1 AU", (sunX + jan.x) / 2, sunY + 16, { size: 14, align: "center", color: "#ffa940", bold: true });
+
+  // 각 2p (점선, 보라)
+  const r2 = Math.min(Dpx * 0.72, 110), r1 = Math.min(Dpx * 0.45, 70);
+  ctx.setLineDash([6, 4]); ctx.strokeStyle = "#c58bff"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(star.x, star.y, r2, Math.PI / 2 - theta, Math.PI / 2 + theta); ctx.stroke(); ctx.setLineDash([]);
+  text(ctx, "2p", star.x + r2 * Math.sin(theta) + 8, star.y + r2 * Math.cos(theta), { size: 16, bold: true, color: "#c58bff" });
+  // 각 p (주황 부채꼴)
+  ctx.fillStyle = "rgba(255,169,64,0.55)";
+  ctx.beginPath(); ctx.moveTo(star.x, star.y); ctx.arc(star.x, star.y, r1, Math.PI / 2, Math.PI / 2 + theta); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#ffa940"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(star.x, star.y, r1, Math.PI / 2, Math.PI / 2 + theta); ctx.stroke();
+  text(ctx, "p", star.x - r1 * Math.sin(theta) - 8, star.y + r1 * Math.cos(theta), { size: 16, bold: true, color: "#ffa940", align: "right" });
+
+  // 태양
+  glow(ctx, sunX, sunY, 9, "#ffd34d");
+  text(ctx, "태양", sunX, sunY + 34, { size: 14, align: "center", color: "#ffe27a" });
+
+  // 1월, 7월 지구 위치
+  [[jan, "1월", "right", S1.obsJan], [jul, "7월", "left", S1.obsJul]].forEach(([E, lab, al, done]) => {
+    ctx.fillStyle = done ? "rgba(95,180,255,0.85)" : "rgba(95,180,255,0.35)";
+    ctx.beginPath(); ctx.arc(E.x, E.y, 6, 0, Math.PI * 2); ctx.fill();
+    text(ctx, lab, E.x + (al === "right" ? -12 : 12), E.y, { size: 15, bold: true, align: al, color: "#9fd2ff" });
+  });
+  // 현재 지구
+  glow(ctx, earth.x, earth.y, 6, "#5fb4ff");
+  ctx.fillStyle = "#5fb4ff"; ctx.beginPath(); ctx.arc(earth.x, earth.y, 6, 0, Math.PI * 2); ctx.fill();
+  // "지구" 라벨은 궤도 바깥쪽에 둠 (1월·7월 근처에서는 바깥쪽 아래로 빼서 시선·"1월/7월" 라벨과 떨어지게)
+  const ec = Math.cos(S1.phi), es = -Math.sin(S1.phi);   // 화면상 단위 방향
+  if (Math.abs(ec) > 0.8){
+    text(ctx, "지구", earth.x + (ec > 0 ? 10 : -10), earth.y + 24, { size: 14, align: ec > 0 ? "left" : "right", color: "#cfe8ff" });
+  } else if (es > 0){
+    // 궤도 아래쪽: 아래 과장 표시 띠와 겹치지 않게 옆으로
+    text(ctx, "지구", earth.x + 12, earth.y + 4, { size: 14, align: "left", color: "#cfe8ff" });
+  } else {
+    text(ctx, "지구", earth.x + ec * 26, earth.y + es * 22, { size: 14, align: "center", color: "#cfe8ff" });
+  }
+
+  // 관측 별
+  const pres = STARS[document.getElementById("presetParallax").value];
+  const sc = pres ? pres.color : CUSTOM_COLOR;
+  glow(ctx, star.x, star.y, 7, sc);
+  text(ctx, "별", star.x + 14, star.y - 10, { size: 15, bold: true, color: "#fff" });
+
+  // 범례
+  ctx.fillStyle = "rgba(255,169,64,0.8)"; ctx.fillRect(10, bandY + 52, 16, 12);
+  text(ctx, "p : 연주 시차", 32, bandY + 58, { size: 14, color: "#ffcf8a" });
+  ctx.setLineDash([6, 4]); ctx.strokeStyle = "#c58bff"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(10, bandY + 80); ctx.lineTo(26, bandY + 80); ctx.stroke(); ctx.setLineDash([]);
+  text(ctx, "2p : 시차 (1월↔7월)", 32, bandY + 80, { size: 14, color: "#ddb8ff" });
+
+  // 과장 표시
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, H - 30, W, 30);
+  text(ctx, "※ 각은 실제보다 크게 과장하여 나타냄", W / 2, H - 15, { size: 15, bold: true, align: "center", color: "#ffd166" });
+}
+
+function drawScope(){
+  const f = fit(cvScope, 0.9, 380, 560); if (!f) return;
+  const { ctx, W, H } = f;
+  ctx.fillStyle = "#0b1028"; ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2 - 12;
+  const rr = Math.max(60, Math.min(W / 2, H / 2) - 34);
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#03060f"; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+  SCOPE_STARS.forEach(s => glow(ctx, cx + s.x * rr, cy + s.y * rr, s.s, "#dfe6ff", 0.9));
+  ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx - rr, cy); ctx.lineTo(cx + rr, cy); ctx.moveTo(cx, cy - rr); ctx.lineTo(cx, cy + rr); ctx.stroke();
+
+  const p = Calc.parallaxFromDistance(S1.d);
+  const A = Calc.scopeShift(p) * rr * 0.72;
+  const pres = STARS[document.getElementById("presetParallax").value];
+  const sc = pres ? pres.color : CUSTOM_COLOR;
+  const xJan = cx + A, xJul = cx - A;
+
+  // 관측 기록(반투명)
+  if (S1.obsJan){ glow(ctx, xJan, cy, 6, sc, 0.45); text(ctx, "1월", xJan, cy - 24, { size: 14, align: "center", color: "#9fd2ff", bold: true }); }
+  if (S1.obsJul){ glow(ctx, xJul, cy, 6, sc, 0.45); text(ctx, "7월", xJul, cy - 24, { size: 14, align: "center", color: "#9fd2ff", bold: true }); }
+  if (S1.obsJan && S1.obsJul){
+    const y2 = cy + 30, y1 = cy + 52;
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = "#c58bff"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(xJul, y2); ctx.lineTo(xJan, y2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = "#ffa940"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(xJan, y1); ctx.stroke();
+    if (A > 16){
+      text(ctx, "2p", cx, y2 + 13, { size: 15, bold: true, align: "center", color: "#ddb8ff" });
+      text(ctx, "p", (cx + xJan) / 2, y1 + 13, { size: 15, bold: true, align: "center", color: "#ffcf8a" });
+    }
+  }
+  // 현재 위치 (지구 위치의 반대 방향으로 보임)
+  const xNow = cx - Math.cos(S1.phi) * A;
+  glow(ctx, xNow, cy, 7, sc, 1);
+  ctx.restore();
+
+  ctx.strokeStyle = "#5a6aa8"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+
+  if (!Calc.measurable(S1.d)){
+    text(ctx, "이동 폭이 너무 작아 구별하기 어려워요", W / 2, cy + rr + 14, { size: 14, align: "center", color: "#ffd166", bold: true });
+  }
+  text(ctx, "※ 이동 폭은 실제보다 크게 과장하여 나타냄", W / 2, H - 12, { size: 14, align: "center", color: "#ffd166" });
+}
+
+/* =========================================================
+   7. 탭 ① 결과/설명 갱신
+   ========================================================= */
+function updateTab1(){
+  const d = S1.d;
+  const p = Calc.parallaxFromDistance(d);
+  document.getElementById("dist1Val").textContent = fmtDist1(d) + " pc";
+  document.getElementById("outP").textContent = fmtP(p);
+  document.getElementById("out2P").textContent = fmtP(isFinite(p) ? 2 * p : NaN);
+  const deg = Calc.arcsecToDeg(p);
+  document.getElementById("outPdeg").textContent = isFinite(deg) ? "약 " + fmtSig3(deg) + "°" : "-";
+  document.getElementById("outDpc").textContent = fmtDist1(d) + " pc";
+  document.getElementById("outDly").textContent = fmtSig3(Calc.pcToLy(d)) + " 광년";
+  document.getElementById("outDau").textContent = fmtSig3(Calc.pcToAU(d)) + " AU";
+  const obs = [];
+  if (S1.obsJan) obs.push("1월"); if (S1.obsJul) obs.push("7월");
+  document.getElementById("outObs").textContent = obs.length ? obs.join(", ") + " 관측함" : "아직 없음";
+  const far = !Calc.measurable(d);
+  document.getElementById("warnFar").classList.toggle("hidden", !far);
+
+  let msg = "";
+  if (!S1.obsJan && !S1.obsJul){
+    msg = "[1월 관측]과 [7월 관측]을 눌러 망원경 속 별의 위치를 비교해 보세요. 지구가 공전하면서 관측 위치가 바뀌어요.";
+  } else if (S1.obsJan !== S1.obsJul){
+    msg = (S1.obsJan ? "1월" : "7월") + " 관측을 했어요. 6개월 뒤인 " + (S1.obsJan ? "7월" : "1월") + "에도 관측해서 별의 위치를 비교해 보세요.";
+  } else {
+    msg = "1월과 7월에 별이 배경별에 대해 움직여 보인 각이 시차(2p, 보라 점선)이고, 그 절반이 연주 시차 p(주황)예요. 별이 실제로 움직인 것이 아니라 관측하는 지구의 위치가 바뀌었기 때문이에요.";
+  }
+  if (far){
+    msg += " 지금 별은 " + fmtDist1(d) + " pc로 100 pc보다 멀어서 연주 시차가 " + fmtP(p) + "밖에 되지 않아 측정이 어려워요.";
+  } else if (fmtP(p) === "1.000″"){
+    msg += " 연주 시차가 1″인 거리가 바로 1 pc예요. 실제로 태양 다음으로 가장 가까운 별인 프록시마 센타우리도 약 1.30 pc라서, 실제 별의 연주 시차는 모두 1″보다 작아요.";
+  } else if (d < 2){
+    msg += " 아주 가까운 별이라 연주 시차가 비교적 커요(" + fmtP(p) + "). 그래도 1″보다 작아요.";
+  } else {
+    msg += " 별까지 " + fmtDist1(d) + " pc이고 연주 시차는 " + fmtP(p) + "예요. 거리를 늘려 보면 연주 시차가 작아지는 것을 볼 수 있어요.";
+  }
+  document.getElementById("explain1").textContent = msg;
+
+  const pb = document.getElementById("playOrbit");
+  pb.textContent = S1.playing ? "공전 정지" : "공전 재생";
+  pb.classList.toggle("active", S1.playing);
+}
+
+/* =========================================================
+   8. 탭 ② 그리기
+   ========================================================= */
+const cvLine = document.getElementById("cvLine");
+const cvSky = document.getElementById("cvSky");
+const cvScale = document.getElementById("cvScale");
+
+function currentApparent(){ return Calc.apparentMag(S2.M, S2.d); }
+
+function drawLine(){
+  const f = fit(cvLine, 0.7, 300, 440); if (!f) return;
+  const { ctx, W, H } = f;
+  ctx.fillStyle = "#070b1f"; ctx.fillRect(0, 0, W, H);
+  const axY = H * 0.56;
+  const x0 = 44, x1 = 96, x2 = W - 34;
+  const xOf = d => x1 + Calc.clamp(Math.log10(d) / 3, 0, 1) * (x2 - x1);
+
+  ctx.strokeStyle = "#5a6aa8"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, axY); ctx.lineTo(x2 + 10, axY); ctx.stroke();
+  [1, 10, 100, 1000].forEach(d => {
+    const x = xOf(d);
+    ctx.strokeStyle = "#7d8cc8"; ctx.beginPath(); ctx.moveTo(x, axY - 6); ctx.lineTo(x, axY + 6); ctx.stroke();
+    text(ctx, d + " pc", x, axY + 22, { size: 14, align: "center", color: "#b9c3e8" });
+  });
+  // 10 pc 기준선
+  const x10 = xOf(10);
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x10, 40); ctx.lineTo(x10, H - 30); ctx.stroke(); ctx.setLineDash([]);
+  text(ctx, "10 pc (절대 등급의 기준 거리)", Calc.clamp(x10, 110, W - 110), 22, { size: 14, align: "center", color: "#ffd166", bold: true });
+  // 10 pc에 둔 모습(유령 별)
+  ctx.strokeStyle = "rgba(255,209,102,0.7)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x10, axY, 9, 0, Math.PI * 2); ctx.stroke();
+
+  // 지구
+  ctx.fillStyle = "#5fb4ff"; ctx.beginPath(); ctx.arc(x0, axY, 9, 0, Math.PI * 2); ctx.fill();
+  text(ctx, "지구", x0, axY + 22, { size: 14, align: "center", color: "#cfe8ff" });
+
+  // 별
+  let sx, label;
+  if (S2.sunMode){ sx = x0 + 28; label = S2.name + " (1 AU, 매우 가까움)"; }
+  else { sx = xOf(S2.d); label = S2.name + " · " + fmtSig3(S2.d) + " pc"; }
+  glow(ctx, sx, axY, 8, S2.color);
+  text(ctx, label, Calc.clamp(sx, 100, W - 100), axY - 34, { size: 15, bold: true, align: "center" });
+  ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(sx, axY - 22); ctx.lineTo(sx, axY - 12); ctx.stroke();
+
+  // 비교 화살표 문구
+  const cmp = Calc.compareMM(currentApparent(), S2.M);
+  let s = "";
+  if (cmp === -1) s = "10 pc보다 가까워요 → 겉보기 등급 m < 절대 등급 M";
+  else if (cmp === 0) s = "10 pc에 있어요 → m = M";
+  else if (cmp === 1) s = "10 pc보다 멀어요 → 겉보기 등급 m > 절대 등급 M";
+  text(ctx, s, W / 2, H - 14, { size: 15, align: "center", color: "#ffcf8a", bold: true });
+}
+
+function drawSky(){
+  const f = fit(cvSky, 0.7, 300, 440); if (!f) return;
+  const { ctx, W, H } = f;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#02040c"); g.addColorStop(1, "#0b1433");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  SKY_STARS.forEach(s => { ctx.fillStyle = "rgba(220,228,255,0.5)"; ctx.beginPath(); ctx.arc(s.x * W, s.y * (H - 70), s.s, 0, Math.PI * 2); ctx.fill(); });
+
+  // 비교용 기준 별 (1, 3, 5등급)
+  const refs = [1, 3, 5];
+  text(ctx, "비교용 별", 12, H - 58, { size: 14, color: "#b9c3e8" });
+  refs.forEach((m, i) => {
+    const x = 30 + i * 62, y = H - 26;
+    const r = Calc.starRadius(m).r;
+    glow(ctx, x, y, r, "#ffffff", 1);
+    text(ctx, m + "등급", x + 12, y, { size: 14, color: "#b9c3e8" });
+  });
+
+  const m = currentApparent();
+  const cx = W * 0.62, cy = (H - 70) / 2 + 10;
+  const sr = Calc.starRadius(m);
+  let alpha = 1;
+  if (isFinite(m) && m > 6) alpha = Math.max(0.15, 1 - (m - 6) * 0.12);
+  glow(ctx, cx, cy, sr.r, S2.color, alpha);
+  text(ctx, S2.name + "  m = " + fmtMag(m), cx, Math.min(H - 80, cy + Math.max(sr.r * 2.4, 12) + 16), { size: 15, bold: true, align: "center" });
+  if (sr.capped) text(ctx, "실제로는 훨씬 더 밝아요 (그림은 최대 크기)", W / 2, 22, { size: 14, align: "center", color: "#ffd166", bold: true });
+  else if (isFinite(m) && m > 6) text(ctx, "맨눈으로는 보기 어려워요 (약 6등급보다 어두움)", W / 2, 22, { size: 14, align: "center", color: "#ffd166", bold: true });
+}
+
+function drawScale(){
+  const f = fit(cvScale, 0.2, 180, 190); if (!f) return;
+  const { ctx, W, H } = f;
+  ctx.fillStyle = "#070b1f"; ctx.fillRect(0, 0, W, H);
+  // 줄 배치: y=14 밝다/어둡다, y=36 지금 별 라벨, y=top-22 ×2.5, 삼각형·막대, 눈금 숫자, 100배 묶음
+  const L = 34, Rm = 34, top = 80, bh = 26;
+  const xOf = m => L + (m + 2) / 8 * (W - L - Rm);
+  const g = ctx.createLinearGradient(xOf(-2), 0, xOf(6), 0);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#1b2350");
+  ctx.fillStyle = g; ctx.fillRect(xOf(-2), top, xOf(6) - xOf(-2), bh);
+  text(ctx, "← 밝다", L, 14, { size: 14, color: "#ffffff", bold: true });
+  text(ctx, "어둡다 →", W - Rm, 14, { size: 14, color: "#b9c3e8", bold: true, align: "right" });
+  for (let m = -2; m <= 6; m++){
+    const x = xOf(m);
+    ctx.strokeStyle = "#aab4e0"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, top - 4); ctx.lineTo(x, top + bh + 4); ctx.stroke();
+    text(ctx, (m > 0 ? "+" : "") + m, x, top + bh + 16, { size: 14, align: "center", color: "#dfe6ff" });
+    if (m < 6 && (xOf(1) - xOf(0)) >= 34) text(ctx, "×2.5", (x + xOf(m + 1)) / 2, top - 22, { size: 14, align: "center", color: "#ffcf8a" });
+  }
+  // 5등급 묶음 = 100배
+  const bx0 = xOf(0), bx1 = xOf(5), by = top + bh + 34;
+  ctx.strokeStyle = "#c58bff"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx0, by - 6); ctx.lineTo(bx0, by); ctx.lineTo(bx1, by); ctx.lineTo(bx1, by - 6); ctx.stroke();
+  text(ctx, "5등급 차이 = 100배 밝기 차이", (bx0 + bx1) / 2, by + 14, { size: 14, align: "center", color: "#ddb8ff", bold: true });
+
+  // 현재 별 표시
+  const m = currentApparent();
+  if (isFinite(m)){
+    const inRange = m >= -2 && m <= 6;
+    const x = xOf(Calc.clamp(m, -2, 6));
+    ctx.fillStyle = "#ffa940";
+    ctx.beginPath(); ctx.moveTo(x, top + 2); ctx.lineTo(x - 8, top - 10 + 2); ctx.lineTo(x + 8, top - 10 + 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#ffa940"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + bh); ctx.stroke();
+    const lab = "지금 별 m = " + fmtMag(m) + (inRange ? "" : (m < -2 ? " (눈금 밖, 더 밝음)" : " (눈금 밖, 더 어두움)"));
+    ctx.font = "bold 14px 'Noto Sans KR','Malgun Gothic',sans-serif";
+    const half = ctx.measureText(lab).width / 2 + 6;
+    const lx = half * 2 < W ? Calc.clamp(x, half, W - half) : W / 2;
+    text(ctx, lab, lx, 36, { size: 14, align: "center", color: "#ffa940", bold: true });
+  }
+}
+
+/* =========================================================
+   9. 탭 ② 결과/설명 갱신
+   ========================================================= */
+function distLabel2(){
+  if (S2.sunMode) return "1 AU (약 " + fmtSig3(Calc.SUN_DIST_PC) + " pc)";
+  return fmtSig3(S2.d) + " pc (" + fmtSig3(Calc.pcToLy(S2.d)) + " 광년)";
+}
+function updateTab2(){
+  const m = currentApparent();
+  document.getElementById("absMagVal").textContent = fmtMag(S2.M);
+  document.getElementById("dist2Val").textContent = S2.sunMode ? "1 AU (태양)" : fmtSig3(S2.d) + " pc";
+  document.getElementById("outStar").textContent = S2.name;
+  document.getElementById("outDist2").textContent = distLabel2();
+  document.getElementById("outAppMag").textContent = fmtMag(m);
+  document.getElementById("outAbsMag").textContent = fmtMag(S2.M);
+  const cmp = Calc.compareMM(m, S2.M);
+  const cmpText = cmp === 1 ? "m > M → 10 pc보다 멀리 있어요"
+                : cmp === -1 ? "m < M → 10 pc보다 가까이 있어요"
+                : cmp === 0 ? "m = M → 10 pc에 있어요" : "-";
+  document.getElementById("outCmp").textContent = cmpText;
+
+  const ratio = Calc.brightnessRatio(m, S2.M);   // 지금 / 10 pc에 있을 때
+  let rText = "-";
+  if (isFinite(ratio) && ratio > 0){
+    if (cmp === 0) rText = "10 pc에 있을 때와 같은 밝기";
+    else if (ratio > 1) rText = "약 " + fmtRatio(ratio) + "배 밝게 보여요";
+    else rText = "약 1/" + fmtRatio(1 / ratio) + "로 어둡게 보여요";
+  }
+  document.getElementById("outRatio").textContent = rText;
+
+  const key = document.getElementById("presetMag").value;
+  document.getElementById("presetNote").textContent =
+    (STARS[key] && STARS[key].approx) ? "※ 이 별의 거리는 문헌마다 차이가 큰 대략값이에요." : "";
+
+  let msg = "";
+  if (S2.sunMode && S2.starKey === "sun"){
+    msg = "태양은 지구에서 1 AU로 아주 가까워서 겉보기 등급이 " + fmtMag(m) + "으로 매우 밝게 보여요. 하지만 절대 등급은 " + fmtMag(S2.M) + "이에요. [10 pc로 옮기기]를 눌러 실제 밝기를 확인해 보세요.";
+  } else {
+    if (cmp === 1) msg = "겉보기 등급(" + fmtMag(m) + ")이 절대 등급(" + fmtMag(S2.M) + ")보다 커요. 10 pc보다 멀리 있어서 기준 거리에 있을 때보다 어둡게 보여요.";
+    else if (cmp === -1) msg = "겉보기 등급(" + fmtMag(m) + ")이 절대 등급(" + fmtMag(S2.M) + ")보다 작아요. 10 pc보다 가까이 있어서 기준 거리에 있을 때보다 밝게 보여요.";
+    else if (cmp === 0) msg = "별이 10 pc에 있어서 겉보기 등급과 절대 등급이 같아요(" + fmtMag(m) + "). 절대 등급은 모든 별을 이 거리에 두고 비교한 밝기예요.";
+    if (S2.lastChange === "dist") msg += " 거리를 바꾸면 겉보기 등급 m만 변하고 절대 등급 M은 그대로예요.";
+    else if (S2.lastChange === "abs") msg += " 절대 등급 값이 작을수록 실제로 밝은 별이에요.";
+    if (isFinite(m) && m > 6) msg += " 이 별은 약 6등급보다 어두워 맨눈으로는 보기 어려워요.";
+  }
+  document.getElementById("explain2").textContent = msg;
+}
+
+/* =========================================================
+   10. 두 별 비교
+   ========================================================= */
+const CMP_KEYS = ["sun", "proxima", "sirius", "altair", "vega", "polaris", "betelgeuse", "rigel"];
+function starApparent(st){ return Calc.apparentMag(st.M, st.d); }
+function starDistText(st){ return st.isSun ? "1 AU" : fmtSig3(st.d) + " pc" + (st.approx ? " (대략값)" : ""); }
+function updateCompare(){
+  const A = STARS[document.getElementById("compareA").value];
+  const B = STARS[document.getElementById("compareB").value];
+  if (!A || !B) return;
+  const mA = starApparent(A), mB = starApparent(B);
+  document.getElementById("cmpNameA").textContent = A.name;
+  document.getElementById("cmpNameB").textContent = B.name;
+  document.getElementById("cmpDistA").textContent = starDistText(A);
+  document.getElementById("cmpDistB").textContent = starDistText(B);
+  document.getElementById("cmpMA").textContent = fmtMag(mA);
+  document.getElementById("cmpMB").textContent = fmtMag(mB);
+  document.getElementById("cmpAbsA").textContent = fmtMag(A.M);
+  document.getElementById("cmpAbsB").textContent = fmtMag(B.M);
+
+  function line(prefix, a, b, nameA, nameB){
+    if (!isFinite(a) || !isFinite(b)) return prefix + "-";
+    if (Math.abs(Math.round(a * 10) - Math.round(b * 10)) < 0.5) return prefix + "두 별이 같아요";
+    const brighter = a < b ? nameA : nameB;
+    const r = Calc.brightnessRatio(Math.min(a, b), Math.max(a, b));
+    return prefix + brighter + " (약 " + fmtRatio(r) + "배)";
+  }
+  if (A === B){
+    document.getElementById("cmpSeen").textContent = "같은 별을 골랐어요. 서로 다른 별을 골라 보세요.";
+    document.getElementById("cmpReal").textContent = "";
+  } else {
+    document.getElementById("cmpSeen").textContent = line("더 밝게 보이는 별 (겉보기 등급이 작은 별): ", mA, mB, A.name, B.name);
+    document.getElementById("cmpReal").textContent = line("실제로 더 밝은 별 (절대 등급이 작은 별): ", A.M, B.M, A.name, B.name);
+  }
+  document.getElementById("cmpNote").textContent = (A.approx || B.approx) ? "※ 북극성, 베텔게우스, 리겔의 거리는 대략값이라 겉보기 등급도 실제 값과 조금 다를 수 있어요." : "";
+}
+
+/* =========================================================
+   11. 이벤트
+   ========================================================= */
+function selectTab(n){
+  activeTab = n;
+  document.getElementById("tabParallax").setAttribute("aria-selected", n === 1);
+  document.getElementById("tabMagnitude").setAttribute("aria-selected", n === 2);
+  document.getElementById("panelParallax").classList.toggle("hidden", n !== 1);
+  document.getElementById("panelMagnitude").classList.toggle("hidden", n !== 2);
+}
+document.getElementById("tabParallax").addEventListener("click", () => selectTab(1));
+document.getElementById("tabMagnitude").addEventListener("click", () => selectTab(2));
+
+// 탭 ①
+const dist1 = document.getElementById("dist1");
+dist1.addEventListener("input", () => {
+  S1.d = Calc.sliderToDist(dist1.value);
+  document.getElementById("presetParallax").value = "custom";
+  updateTab1();
+});
+document.getElementById("presetParallax").addEventListener("change", e => {
+  const st = STARS[e.target.value];
+  if (st){ S1.d = st.d; dist1.value = Calc.distToSlider(st.d); }
+  updateTab1();
+});
+function goTo(target){ S1.playing = false; S1.target = target; updateTab1(); }
+document.getElementById("obsJan").addEventListener("click", () => goTo(Math.PI));
+document.getElementById("obsJul").addEventListener("click", () => goTo(0));
+document.getElementById("playOrbit").addEventListener("click", () => { S1.playing = !S1.playing; S1.target = null; updateTab1(); });
+document.getElementById("resetObs").addEventListener("click", () => { S1.obsJan = false; S1.obsJul = false; updateTab1(); });
+
+// 탭 ②
+const absMag = document.getElementById("absMag");
+const dist2 = document.getElementById("dist2");
+function setCustomStar(){ S2.starKey = "custom"; S2.name = "사용자 별"; S2.color = CUSTOM_COLOR; document.getElementById("presetMag").value = "custom"; }
+absMag.addEventListener("input", () => {
+  const v = parseFloat(absMag.value);
+  S2.M = isFinite(v) ? Calc.clamp(v, -8, 16) : 4.8;
+  if (S2.starKey !== "custom") setCustomStar();
+  if (S2.sunMode){   // 사용자 별은 1 AU에 두지 않고 기준 거리 10 pc로 옮김
+    S2.anim = null; S2.sunMode = false; S2.d = 10; dist2.value = Calc.distToSlider(10);
+  }
+  S2.lastChange = "abs"; updateTab2();
+});
+dist2.addEventListener("input", () => {
+  S2.anim = null; S2.sunMode = false;
+  S2.d = Calc.sliderToDist(dist2.value);
+  S2.lastChange = "dist"; updateTab2();
+});
+document.getElementById("presetMag").addEventListener("change", e => {
+  const key = e.target.value, st = STARS[key];
+  S2.anim = null;
+  if (!st){
+    setCustomStar();
+    if (S2.sunMode){ S2.sunMode = false; S2.d = 10; dist2.value = Calc.distToSlider(10); }
+    updateTab2(); return;
+  }
+  S2.starKey = key; S2.name = st.name; S2.color = st.color; S2.M = st.M; absMag.value = st.M;
+  if (st.isSun){ S2.sunMode = true; S2.d = Calc.SUN_DIST_PC; dist2.value = 0; }
+  else { S2.sunMode = false; S2.d = st.d; dist2.value = Calc.distToSlider(st.d); }
+  S2.lastChange = "preset"; updateTab2();
+});
+document.getElementById("moveTo10").addEventListener("click", () => {
+  const from = S2.sunMode ? 0.3 : S2.d;  // 태양은 화면상 시작점에서 출발
+  S2.sunMode = false;
+  S2.anim = { from: Math.log10(from), to: 1, t: 0 };
+  S2.lastChange = "dist";
+});
+
+// 비교
+["compareA", "compareB"].forEach((id, i) => {
+  const sel = document.getElementById(id);
+  CMP_KEYS.forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = STARS[k].name + (STARS[k].approx ? " (거리 대략값)" : ""); sel.appendChild(o); });
+  sel.value = i === 0 ? "sirius" : "rigel";
+  sel.addEventListener("change", updateCompare);
+});
+
+// 개념 정리, 생각해 보기
+document.getElementById("toggleConcept").addEventListener("click", e => {
+  const body = document.getElementById("conceptBody");
+  const open = body.classList.toggle("hidden") === false;
+  e.currentTarget.setAttribute("aria-expanded", open);
+  e.currentTarget.textContent = (open ? "▼ 개념 정리 접기" : "▶ 개념 정리 펼치기");
+});
+for (let i = 1; i <= 5; i++){
+  document.getElementById("q" + i).addEventListener("click", e => {
+    const a = document.getElementById("a" + i);
+    const open = a.classList.toggle("hidden") === false;
+    e.currentTarget.setAttribute("aria-expanded", open);
+  });
+}
+
+/* =========================================================
+   12. 애니메이션 루프
+   ========================================================= */
+const TWO_PI = Math.PI * 2;
+let last = null;
+function tick(ts){
+  if (last === null) last = ts;
+  const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000));
+  last = ts;
+
+  // 지구 공전
+  if (S1.playing){
+    const prev = S1.phi;
+    let next = prev + dt * TWO_PI / 8;            // 한 바퀴 8초
+    let changed = false;
+    if (prev < Math.PI && next >= Math.PI && !S1.obsJan){ S1.obsJan = true; changed = true; }
+    if (next >= TWO_PI){ next -= TWO_PI; if (!S1.obsJul){ S1.obsJul = true; changed = true; } }
+    S1.phi = next;
+    if (changed) updateTab1();
+  } else if (S1.target !== null){
+    let diff = (S1.target - S1.phi) % TWO_PI; if (diff < 0) diff += TWO_PI;
+    if (diff < 1e-4 || diff > TWO_PI - 1e-4){
+      S1.phi = S1.target;
+      if (Math.abs(S1.target - Math.PI) < 1e-6) S1.obsJan = true; else S1.obsJul = true;
+      S1.target = null; updateTab1();
+    } else {
+      const step = Math.min(diff, dt * TWO_PI / 1.6);
+      S1.phi = (S1.phi + step) % TWO_PI;
+      if (step >= diff - 1e-9){ S1.phi = S1.target; }
+    }
+  }
+
+  // 10 pc로 옮기기
+  if (S2.anim){
+    S2.anim.t = Math.min(1, S2.anim.t + dt / 1.2);
+    const e = 1 - Math.pow(1 - S2.anim.t, 3);
+    const lg = S2.anim.from + (S2.anim.to - S2.anim.from) * e;
+    S2.d = Math.pow(10, lg);
+    if (S2.anim.t >= 1){ S2.d = 10; S2.anim = null; }
+    dist2.value = Calc.distToSlider(S2.d);
+    updateTab2();
+  }
+
+  if (activeTab === 1){ drawTop(); drawScope(); }
+  else { drawLine(); drawSky(); drawScale(); }
+  requestAnimationFrame(tick);
+}
+
+// 초기화
+document.getElementById("presetParallax").value = "sirius";
+S1.d = STARS.sirius.d; dist1.value = Calc.distToSlider(S1.d);
+updateTab1(); updateTab2(); updateCompare();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
