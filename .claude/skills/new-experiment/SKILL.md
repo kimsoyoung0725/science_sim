@@ -11,6 +11,9 @@ description: 과학 실험 주제를 받아 researcher, builder, verifier 서브
 - `experiments/<slug>/` 가 이미 있으면 덮어쓰지 말고 사용자에게 새로 만들지, 고칠지 묻는다.
 - 폴더를 만든다.
 
+## 화면 규격
+모든 새 실험은 CLAUDE.md의 "화면 규격"(1366×768, 스크롤 없이 탭으로 정보 분리)을 따른다. 에이전트에게 작업을 넘길 때 이 규칙을 함께 알리고, 기존 실험 폴더는 수정하지 않는다.
+
 ## 2. 조사: researcher 에이전트
 researcher에게 주제와 폴더 경로를 넘겨 `research.md` 를 만들게 한다.
 
