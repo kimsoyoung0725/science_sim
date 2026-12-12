@@ -11,92 +11,104 @@
     --earth:#5fb4ff; --warn:#ffd166; --ok:#7fe0a8;
   }
   *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
   html{font-size:16px}
-  body{margin:0;background:var(--bg);color:var(--text);
+  body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);
     font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-    line-height:1.6;font-size:1rem}
-  header{max-width:1400px;margin:0 auto;padding:18px 20px 6px}
-  h1{margin:0;font-size:clamp(1.4rem,2.8vw,2.1rem)}
-  .sub{color:var(--muted);font-size:1rem;margin-top:2px}
-  .tabs{max-width:1400px;margin:10px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+    line-height:1.45;font-size:0.95rem}
+  /* 상단: 제목 + 탭 한 줄 (1366×768 기준 한 화면) */
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  .ttl{padding-bottom:6px;white-space:nowrap}
+  h1{margin:0;font-size:1.3rem;line-height:1.2}
+  .sub{color:var(--muted);font-size:0.9rem}
+  .tabs{display:flex;gap:6px;margin-left:auto}
   .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;
-    border-radius:12px 12px 0 0;padding:10px 18px;font-size:1.05rem;cursor:pointer;min-height:48px}
+    border-radius:10px 10px 0 0;padding:6px 14px;font-size:1rem;cursor:pointer;min-height:42px;white-space:nowrap}
   .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--p);font-weight:700}
-  main{max-width:1400px;margin:0 auto;padding:0 20px 28px}
-  .panel{background:var(--panel2);border:2px solid var(--line);border-radius:0 12px 12px 12px;padding:14px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
-  .card{background:var(--panel);border-radius:12px;padding:12px;min-width:0}
-  .card h2,.card h3{margin:0 0 8px;font-size:1.1rem}
-  canvas{display:block;width:100%;border-radius:8px;background:#070b1f;touch-action:manipulation}
-  .note{color:var(--warn);font-size:0.95rem;margin:8px 0 0;font-weight:600}
-  .small{color:var(--muted);font-size:0.95rem}
-  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
-  label{display:block;font-weight:600;margin-bottom:4px}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:0 12px 12px 12px;padding:10px;
+    display:grid;gap:10px}
+  .card{background:var(--panel);border-radius:10px;padding:8px 10px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h2,.card h3{margin:0 0 4px;font-size:1.05rem;flex:none}
+  /* 캔버스는 상자 크기에 맞춰 그림 (고정 픽셀 없음) */
+  .cv{position:relative;flex:1;min-height:0}
+  .cv.fix{flex:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#070b1f;touch-action:manipulation}
+  .note{color:var(--warn);font-size:0.9rem;margin:4px 0 0;font-weight:600;flex:none;line-height:1.35}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.35}
+  label{display:block;font-weight:600;margin-bottom:2px}
   .val{color:var(--p);font-weight:700}
-  input[type=range]{width:100%;height:36px;accent-color:var(--p);cursor:pointer}
-  select{width:100%;font-size:1rem;min-height:46px;border-radius:8px;border:2px solid var(--line);
-    background:#0f1838;color:var(--text);padding:6px 10px}
-  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  button.b{font-size:1rem;min-height:46px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);
+  input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--p);cursor:pointer}
+  select{width:100%;font-size:0.95rem;min-height:38px;border-radius:8px;border:2px solid var(--line);
+    background:#0f1838;color:var(--text);padding:4px 8px}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  button.b{font-size:0.95rem;min-height:40px;padding:4px 12px;border-radius:10px;border:2px solid var(--line);
     background:#26336b;color:var(--text);cursor:pointer;font-weight:600}
   button.b:hover{border-color:var(--p)}
   button.b.primary{background:#7a4b12;border-color:var(--p)}
   button.b.active{background:#155a3c;border-color:var(--ok)}
   button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
-  table{width:100%;border-collapse:collapse;font-size:1rem}
-  th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  table{width:100%;border-collapse:collapse;font-size:0.95rem}
+  th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
   th{color:var(--muted);font-weight:600;width:48%}
   td{font-weight:700}
-  .explain{margin-top:14px;background:#10204a;border-left:6px solid var(--p);border-radius:8px;padding:12px 14px;font-size:1.05rem}
-  .warnbox{color:#1a1200;background:var(--warn);border-radius:8px;padding:8px 12px;margin-top:8px;font-weight:700}
+  .explain{background:#10204a;border-left:6px solid var(--p);border-radius:8px;padding:8px 12px;font-size:0.95rem}
+  .warnbox{color:#1a1200;background:var(--warn);border-radius:8px;padding:5px 10px;margin-top:6px;font-weight:700;font-size:0.9rem;line-height:1.35}
   .hidden{display:none !important}
-  section.bottom{margin-top:18px}
-  .fold-btn{width:100%;text-align:left;font-size:1.1rem}
-  .concept{margin-top:10px;background:var(--panel);border-radius:12px;padding:12px 16px}
-  .concept h3{margin:10px 0 4px;font-size:1.05rem;color:var(--p)}
-  .concept ul{margin:4px 0;padding-left:22px}
   .formula{font-family:"Consolas","D2Coding",monospace;background:#0b1330;border-radius:6px;padding:2px 8px;display:inline-block;margin:2px 0}
-  .q{margin-top:8px}
-  .q button{width:100%;text-align:left}
-  .answer{background:#10204a;border-radius:8px;padding:10px 14px;margin-top:6px;border-left:5px solid var(--ok)}
-  .cmp-res{margin-top:8px;font-size:1.05rem}
+  .cmp-res{margin-top:6px;font-size:1.05rem}
+  /* 탭별 배치 */
+  #panelParallax{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto}
+  #panelParallax .bottom3{grid-column:1/-1;display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:10px}
+  #panelMagnitude{grid-template-columns:1.45fr 1fr;grid-template-rows:minmax(0,1fr)}
+  #panelMagnitude .left{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:10px;min-height:0}
+  #panelMagnitude .left .wide{grid-column:1/-1}
+  #panelMagnitude .right{display:flex;flex-direction:column;gap:10px;min-height:0}
+  #panelCompare{grid-template-columns:1fr 1.2fr;grid-template-rows:minmax(0,1fr)}
+  #panelConcept{grid-template-columns:1fr 1fr 1fr;grid-template-rows:minmax(0,1fr)}
+  #panelConcept .card{font-size:1.1rem;line-height:1.6}
+  #panelConcept h3{color:var(--p);font-size:1.15rem;margin-bottom:6px}
+  #panelConcept ul{margin:4px 0;padding-left:20px}
+  #panelConcept li{margin-bottom:6px}
+  #panelThink{grid-template-columns:1.1fr 1fr;grid-template-rows:minmax(0,1fr)}
+  #panelThink .qlist{display:flex;flex-direction:column;gap:8px;justify-content:center}
+  #panelThink .qlist button{text-align:left;font-size:1rem;min-height:64px;line-height:1.4;flex:none}
+  #panelThink .qlist button[aria-expanded="true"]{border-color:var(--ok);background:#155a3c}
+  #panelThink .ans{justify-content:center;font-size:1.1rem;line-height:1.6}
+  .answer{background:#10204a;border-radius:8px;padding:14px 16px;border-left:5px solid var(--ok)}
 </style>
 </head>
 <body>
-<header>
-  <h1>별까지의 거리 - 연주 시차와 별의 등급</h1>
-  <div class="sub">중학교 과학 · 별과 우주</div>
+<header class="top">
+  <div class="ttl"><h1>별까지의 거리</h1><div class="sub">연주 시차와 별의 등급 · 별과 우주</div></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" id="tabParallax" role="tab" aria-selected="true" aria-controls="panelParallax">① 연주 시차</button>
+    <button class="tab" id="tabMagnitude" role="tab" aria-selected="false" aria-controls="panelMagnitude">② 별의 밝기·등급</button>
+    <button class="tab" id="tabCompare" role="tab" aria-selected="false" aria-controls="panelCompare">③ 두 별 비교</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">④ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑤ 생각해 보기</button>
+  </nav>
 </header>
-
-<nav class="tabs" role="tablist">
-  <button class="tab" id="tabParallax" role="tab" aria-selected="true" aria-controls="panelParallax">① 연주 시차</button>
-  <button class="tab" id="tabMagnitude" role="tab" aria-selected="false" aria-controls="panelMagnitude">② 별의 밝기와 등급</button>
-</nav>
 
 <main>
   <!-- ================= 탭 ① 연주 시차 ================= -->
   <section class="panel" id="panelParallax" role="tabpanel" aria-labelledby="tabParallax">
-    <div class="grid2">
-      <div class="card">
-        <h3>위에서 본 모습 (지구의 공전 궤도)</h3>
-        <canvas id="cvTop" aria-label="위에서 본 지구 공전 궤도와 별, 연주 시차"></canvas>
-        <p class="note">※ 각은 실제보다 크게 과장하여 나타냄. 거리의 비율도 실제와 다릅니다. 실제 연주 시차는 모두 1″(1/3600°)보다 작아 그대로 그리면 보이지 않아요.</p>
-      </div>
-      <div class="card">
-        <h3>망원경 시야 (배경별에 대한 별의 위치)</h3>
-        <canvas id="cvScope" aria-label="망원경으로 본 별과 배경별"></canvas>
-        <p class="small">배경별은 아주 멀어서 움직이지 않는 것처럼 보여요. 별의 위치 이동 폭도 과장하여 나타냈어요.</p>
-      </div>
+    <div class="card">
+      <h3>위에서 본 모습 (지구의 공전 궤도)</h3>
+      <div class="cv"><canvas id="cvTop" aria-label="위에서 본 지구 공전 궤도와 별, 연주 시차"></canvas></div>
+      <p class="note">※ 각은 실제보다 크게 과장하여 나타냄. 거리의 비율도 실제와 다릅니다. 실제 연주 시차는 모두 1″(1/3600°)보다 작아요.</p>
     </div>
-
-    <div class="row">
+    <div class="card">
+      <h3>망원경 시야 (배경별에 대한 별의 위치)</h3>
+      <div class="cv"><canvas id="cvScope" aria-label="망원경으로 본 별과 배경별"></canvas></div>
+      <p class="small">배경별은 아주 멀어서 움직이지 않는 것처럼 보여요. 별의 위치 이동 폭도 과장하여 나타냈어요.</p>
+    </div>
+    <div class="bottom3">
       <div class="card">
-        <h3>조작</h3>
         <label for="dist1">별까지의 거리: <span class="val" id="dist1Val">2.6 pc</span></label>
         <input type="range" id="dist1" min="0" max="3000" step="1" value="415" aria-describedby="dist1Help">
         <div class="small" id="dist1Help">1 pc ~ 1000 pc (로그 눈금: 오른쪽으로 갈수록 크게 늘어나요)</div>
-        <label for="presetParallax" style="margin-top:10px">별 고르기</label>
+        <label for="presetParallax" style="margin-top:6px">별 고르기</label>
         <select id="presetParallax">
           <option value="custom">직접 정하기</option>
           <option value="proxima">프록시마 센타우리 (약 1.30 pc)</option>
@@ -108,11 +120,10 @@
           <button class="b" id="obsJan">1월 관측</button>
           <button class="b" id="obsJul">7월 관측</button>
           <button class="b primary" id="playOrbit">공전 재생</button>
-          <button class="b" id="resetObs">관측 기록 지우기</button>
+          <button class="b" id="resetObs">기록 지우기</button>
         </div>
       </div>
       <div class="card">
-        <h3>측정 결과</h3>
         <table>
           <tr><th>관측 기록</th><td id="outObs">-</td></tr>
           <tr><th>연주 시차 p</th><td id="outP">-</td></tr>
@@ -124,32 +135,30 @@
         </table>
         <div class="warnbox hidden" id="warnFar">연주 시차가 너무 작아 측정이 어려워요. (지상 관측으로는 약 100 pc 이내의 가까운 별에만 쓸 수 있어요.)</div>
       </div>
+      <div class="explain" id="explain1" aria-live="polite"></div>
     </div>
-    <div class="explain" id="explain1" aria-live="polite"></div>
   </section>
 
   <!-- ================= 탭 ② 별의 밝기와 등급 ================= -->
   <section class="panel hidden" id="panelMagnitude" role="tabpanel" aria-labelledby="tabMagnitude">
-    <div class="grid2">
+    <div class="left">
       <div class="card">
-        <h3>관측자(지구)와 별의 거리</h3>
-        <canvas id="cvLine" aria-label="지구와 별 사이 거리, 10 pc 기준선"></canvas>
-        <p class="small">거리 눈금은 로그 눈금이에요 (1 → 10 → 100 → 1000 pc). 그림 속 별의 크기는 실제 크기가 아니에요.</p>
+        <h3>지구와 별의 거리</h3>
+        <div class="cv"><canvas id="cvLine" aria-label="지구와 별 사이 거리, 10 pc 기준선"></canvas></div>
+        <p class="small">로그 눈금 (1 → 10 → 100 → 1000 pc). 별의 크기는 실제 크기가 아니에요.</p>
       </div>
       <div class="card">
         <h3>밤하늘 보기 (지구에서 보이는 밝기)</h3>
-        <canvas id="cvSky" aria-label="지구에서 보이는 별의 밝기"></canvas>
-        <p class="small">점의 크기와 밝기는 보이는 밝기를 나타내요. 별의 실제 크기가 아니에요.</p>
+        <div class="cv"><canvas id="cvSky" aria-label="지구에서 보이는 별의 밝기"></canvas></div>
+        <p class="small">점의 크기와 밝기는 보이는 밝기예요. 실제 크기가 아니에요.</p>
+      </div>
+      <div class="card wide">
+        <h3>등급 눈금 (등급 값이 작을수록 밝아요)</h3>
+        <div class="cv fix" style="height:176px"><canvas id="cvScale" aria-label="등급 눈금 막대"></canvas></div>
       </div>
     </div>
-    <div class="card" style="margin-top:14px">
-      <h3>등급 눈금 (등급 값이 작을수록 밝아요)</h3>
-      <canvas id="cvScale" aria-label="등급 눈금 막대"></canvas>
-    </div>
-
-    <div class="row">
+    <div class="right">
       <div class="card">
-        <h3>조작</h3>
         <label for="presetMag">별 고르기</label>
         <select id="presetMag">
           <option value="custom">직접 정하기</option>
@@ -160,36 +169,37 @@
           <option value="rigel">리겔 (거리는 대략값)</option>
         </select>
         <div class="small" id="presetNote"></div>
-        <label for="absMag" style="margin-top:10px">절대 등급 M: <span class="val" id="absMagVal">+4.8</span></label>
+        <label for="absMag" style="margin-top:4px">절대 등급 M: <span class="val" id="absMagVal">+4.8</span></label>
         <input type="range" id="absMag" min="-8" max="16" step="0.1" value="4.8">
-        <label for="dist2">거리: <span class="val" id="dist2Val">1 AU</span></label>
+        <label for="dist2">거리: <span class="val" id="dist2Val">1 AU</span> <span class="small">(1~1000 pc, 로그 눈금)</span></label>
         <input type="range" id="dist2" min="0" max="3000" step="1" value="0">
-        <div class="small">1 pc ~ 1000 pc (로그 눈금)</div>
-        <div class="btns">
-          <button class="b primary" id="moveTo10">10 pc로 옮기기</button>
-        </div>
+        <div class="btns"><button class="b primary" id="moveTo10">10 pc로 옮기기</button></div>
       </div>
       <div class="card">
-        <h3>측정 결과</h3>
         <table>
           <tr><th>별</th><td id="outStar">-</td></tr>
           <tr><th>거리</th><td id="outDist2">-</td></tr>
           <tr><th>겉보기 등급 m</th><td id="outAppMag">-</td></tr>
           <tr><th>절대 등급 M</th><td id="outAbsMag">-</td></tr>
           <tr><th>m과 M 비교</th><td id="outCmp">-</td></tr>
-          <tr><th>10 pc에 있을 때와 비교한 보이는 밝기</th><td id="outRatio">-</td></tr>
+          <tr><th>10 pc일 때와 비교한 밝기</th><td id="outRatio">-</td></tr>
         </table>
       </div>
+      <div class="explain" id="explain2" aria-live="polite"></div>
     </div>
-    <div class="explain" id="explain2" aria-live="polite"></div>
+  </section>
 
-    <div class="card" style="margin-top:14px">
+  <!-- ================= 탭 ③ 두 별 비교 ================= -->
+  <section class="panel hidden" id="panelCompare" role="tabpanel" aria-labelledby="tabCompare">
+    <div class="card" style="justify-content:center">
       <h3>두 별 비교하기</h3>
-      <div class="row" style="margin-top:0">
-        <div><label for="compareA">별 A</label><select id="compareA"></select></div>
-        <div><label for="compareB">별 B</label><select id="compareB"></select></div>
-      </div>
-      <table style="margin-top:10px">
+      <div class="small" style="margin-bottom:8px">두 별을 골라, 더 밝게 "보이는" 별과 실제로 더 밝은 별을 비교해 보세요.</div>
+      <label for="compareA">별 A</label><select id="compareA"></select>
+      <label for="compareB" style="margin-top:10px">별 B</label><select id="compareB"></select>
+      <div class="small" id="cmpNote" style="margin-top:10px"></div>
+    </div>
+    <div class="card" style="justify-content:center">
+      <table>
         <thead><tr><th style="width:auto">항목</th><th style="width:auto">별 A</th><th style="width:auto">별 B</th></tr></thead>
         <tbody>
           <tr><th>이름</th><td id="cmpNameA">-</td><td id="cmpNameB">-</td></tr>
@@ -200,14 +210,12 @@
       </table>
       <div class="cmp-res" id="cmpSeen">-</div>
       <div class="cmp-res" id="cmpReal">-</div>
-      <div class="small" id="cmpNote"></div>
     </div>
   </section>
 
-  <!-- ================= 하단 ================= -->
-  <section class="bottom">
-    <button class="b fold-btn" id="toggleConcept" aria-expanded="false" aria-controls="conceptBody">▶ 개념 정리 펼치기</button>
-    <div class="concept hidden" id="conceptBody">
+  <!-- ================= 탭 ④ 개념 정리 ================= -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card" id="conceptBody">
       <h3>연주 시차</h3>
       <ul>
         <li>지구가 공전하면서 6개월 간격(예: 1월과 7월)으로 같은 별을 관측하면, 배경별에 대한 별의 위치가 달라 보여요. 이때 생기는 각이 시차이고, 그 <b>절반</b>이 연주 시차(p)예요.</li>
@@ -216,6 +224,8 @@
         <li>연주 시차가 1″인 별까지의 거리를 1 파섹(pc)이라고 해요. 1 pc ≈ 3.26 광년 ≈ 206,265 AU</li>
         <li>먼 별은 연주 시차가 너무 작아 측정하기 어려워요. 지상 관측으로는 약 100 pc 이내의 가까운 별에 써요.</li>
       </ul>
+    </div>
+    <div class="card">
       <h3>겉보기 등급과 절대 등급</h3>
       <ul>
         <li>등급 값이 작을수록(음수일수록) 밝은 별이에요.</li>
@@ -225,8 +235,10 @@
         <li>겉보기 등급 &lt; 절대 등급 → 10 pc보다 가까워요. 같으면 10 pc, 겉보기 등급 &gt; 절대 등급 → 10 pc보다 멀어요.</li>
         <li>거리가 2배가 되면 보이는 밝기는 1/4 (약 1.5등급 어두워짐), 10배가 되면 1/100 (5등급 어두워짐)이에요.</li>
       </ul>
+    </div>
+    <div class="card">
       <h3>더 알아보기 (참고용 공식)</h3>
-      <ul>
+      <ul style="list-style:none;padding-left:0">
         <li><span class="formula">거리(pc) = 1 ÷ 연주 시차(″)</span></li>
         <li><span class="formula">거리(광년) = 거리(pc) × 3.26</span></li>
         <li><span class="formula">m − M = 5 × log₁₀(거리 ÷ 10 pc)</span></li>
@@ -234,20 +246,25 @@
       </ul>
       <p class="small">중학교에서는 공식 계산보다 "연주 시차가 작을수록 멀다", "멀수록 어둡게 보인다", "10 pc 기준으로 실제 밝기를 비교한다"는 관계를 이해하는 것이 중요해요.</p>
     </div>
+  </section>
 
-    <div class="card" style="margin-top:14px">
-      <h2>생각해 보기</h2>
-      <div class="small">질문을 누르면 답이 나와요. 먼저 스스로 생각해 보세요.</div>
-      <div class="q"><button class="b" id="q1" aria-expanded="false" aria-controls="a1">1. 별까지의 거리가 2배가 되면 연주 시차는 어떻게 될까요?</button>
-        <div class="answer hidden" id="a1">1/2로 작아져요. 연주 시차와 거리는 반비례해요. (탭 ①에서 거리를 2배로 바꿔 확인해 보세요.)</div></div>
-      <div class="q"><button class="b" id="q2" aria-expanded="false" aria-controls="a2">2. 연주 시차를 구할 때 왜 6개월 간격으로 관측할까요?</button>
-        <div class="answer hidden" id="a2">지구가 공전 궤도의 정반대 위치에 있을 때 두 관측 위치 사이가 가장 멀어서(2 AU) 시차가 가장 크게 나타나기 때문이에요. 연주 시차는 그 각의 절반이에요.</div></div>
-      <div class="q"><button class="b" id="q3" aria-expanded="false" aria-controls="a3">3. 태양은 시리우스보다 훨씬 밝게 보이지만 절대 등급은 시리우스보다 커요. 왜 그럴까요?</button>
-        <div class="answer hidden" id="a3">태양은 지구에 매우 가까워 밝게 보일 뿐이에요. 같은 거리(10 pc)에 두면 시리우스보다 어두워요. 절대 등급 값이 클수록 실제로는 어두운 별이에요.</div></div>
-      <div class="q"><button class="b" id="q4" aria-expanded="false" aria-controls="a4">4. 어떤 별의 겉보기 등급이 절대 등급보다 크다면, 이 별은 10 pc보다 가까울까요, 멀까요?</button>
-        <div class="answer hidden" id="a4">멀어요. 10 pc보다 멀리 있으면 기준 거리에 있을 때보다 어둡게 보이므로 겉보기 등급 값이 더 커요.</div></div>
-      <div class="q"><button class="b" id="q5" aria-expanded="false" aria-controls="a5">5. 1등급 별은 6등급 별보다 몇 배 밝을까요? 또 아주 먼 별의 거리는 왜 연주 시차로 재기 어려울까요?</button>
-        <div class="answer hidden" id="a5">약 100배 밝아요(5등급 차이). 아주 먼 별은 연주 시차가 너무 작아 정밀하게 측정하기 어려워요. 지상 관측으로는 약 100 pc 이내의 별까지만 잴 수 있어요.</div></div>
+  <!-- ================= 탭 ⑤ 생각해 보기 ================= -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink">
+    <div class="qlist">
+      <div class="small">질문을 누르면 오른쪽에 답이 나와요. 먼저 스스로 생각해 보세요.</div>
+      <button class="b" id="q1" aria-expanded="false" aria-controls="a1">1. 별까지의 거리가 2배가 되면 연주 시차는 어떻게 될까요?</button>
+      <button class="b" id="q2" aria-expanded="false" aria-controls="a2">2. 연주 시차를 구할 때 왜 6개월 간격으로 관측할까요?</button>
+      <button class="b" id="q3" aria-expanded="false" aria-controls="a3">3. 태양은 시리우스보다 훨씬 밝게 보이지만 절대 등급은 시리우스보다 커요. 왜 그럴까요?</button>
+      <button class="b" id="q4" aria-expanded="false" aria-controls="a4">4. 어떤 별의 겉보기 등급이 절대 등급보다 크다면, 이 별은 10 pc보다 가까울까요, 멀까요?</button>
+      <button class="b" id="q5" aria-expanded="false" aria-controls="a5">5. 1등급 별은 6등급 별보다 몇 배 밝을까요? 또 아주 먼 별의 거리는 왜 연주 시차로 재기 어려울까요?</button>
+    </div>
+    <div class="card ans">
+      <div class="small" id="ansHint">← 질문을 눌러 보세요.</div>
+      <div class="answer hidden" id="a1">1/2로 작아져요. 연주 시차와 거리는 반비례해요. (탭 ①에서 거리를 2배로 바꿔 확인해 보세요.)</div>
+      <div class="answer hidden" id="a2">지구가 공전 궤도의 정반대 위치에 있을 때 두 관측 위치 사이가 가장 멀어서(2 AU) 시차가 가장 크게 나타나기 때문이에요. 연주 시차는 그 각의 절반이에요.</div>
+      <div class="answer hidden" id="a3">태양은 지구에 매우 가까워 밝게 보일 뿐이에요. 같은 거리(10 pc)에 두면 시리우스보다 어두워요. 절대 등급 값이 클수록 실제로는 어두운 별이에요.</div>
+      <div class="answer hidden" id="a4">멀어요. 10 pc보다 멀리 있으면 기준 거리에 있을 때보다 어둡게 보이므로 겉보기 등급 값이 더 커요.</div>
+      <div class="answer hidden" id="a5">약 100배 밝아요(5등급 차이). 아주 먼 별은 연주 시차가 너무 작아 정밀하게 측정하기 어려워요. 지상 관측으로는 약 100 pc 이내의 별까지만 잴 수 있어요.</div>
     </div>
   </section>
 </main>
@@ -381,13 +398,13 @@ let activeTab = 1;
 /* =========================================================
    5. 캔버스 공통
    ========================================================= */
-function fit(cv, aspect, minH, maxH){
-  const w = cv.clientWidth;
-  if (!w) return null;
-  const h = Math.round(Calc.clamp(w * aspect, minH, maxH));
+function fit(cv){
+  // 캔버스는 부모 상자(.cv) 크기에 맞춰 그린다 (1366×768 한 화면 배치)
+  const box = cv.parentElement;
+  const w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return null;
   const dpr = window.devicePixelRatio || 1;
   if (cv._w !== w || cv._h !== h || cv._dpr !== dpr){
-    cv.style.height = h + "px";
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     cv._w = w; cv._h = h; cv._dpr = dpr;
   }
@@ -429,7 +446,7 @@ const cvTop = document.getElementById("cvTop");
 const cvScope = document.getElementById("cvScope");
 
 function drawTop(){
-  const f = fit(cvTop, 0.9, 380, 560); if (!f) return;
+  const f = fit(cvTop); if (!f) return;
   const { ctx, W, H } = f;
   ctx.fillStyle = "#070b1f"; ctx.fillRect(0, 0, W, H);
 
@@ -549,7 +566,7 @@ function drawTop(){
 }
 
 function drawScope(){
-  const f = fit(cvScope, 0.9, 380, 560); if (!f) return;
+  const f = fit(cvScope); if (!f) return;
   const { ctx, W, H } = f;
   ctx.fillStyle = "#0b1028"; ctx.fillRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2 - 12;
@@ -650,7 +667,7 @@ const cvScale = document.getElementById("cvScale");
 function currentApparent(){ return Calc.apparentMag(S2.M, S2.d); }
 
 function drawLine(){
-  const f = fit(cvLine, 0.7, 300, 440); if (!f) return;
+  const f = fit(cvLine); if (!f) return;
   const { ctx, W, H } = f;
   ctx.fillStyle = "#070b1f"; ctx.fillRect(0, 0, W, H);
   const axY = H * 0.56;
@@ -696,7 +713,7 @@ function drawLine(){
 }
 
 function drawSky(){
-  const f = fit(cvSky, 0.7, 300, 440); if (!f) return;
+  const f = fit(cvSky); if (!f) return;
   const { ctx, W, H } = f;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#02040c"); g.addColorStop(1, "#0b1433");
@@ -725,7 +742,7 @@ function drawSky(){
 }
 
 function drawScale(){
-  const f = fit(cvScale, 0.2, 180, 190); if (!f) return;
+  const f = fit(cvScale); if (!f) return;
   const { ctx, W, H } = f;
   ctx.fillStyle = "#070b1f"; ctx.fillRect(0, 0, W, H);
   // 줄 배치: y=14 밝다/어둡다, y=36 지금 별 라벨, y=top-22 ×2.5, 삼각형·막대, 눈금 숫자, 100배 묶음
@@ -853,15 +870,15 @@ function updateCompare(){
 /* =========================================================
    11. 이벤트
    ========================================================= */
+const TABS = [["tabParallax","panelParallax"],["tabMagnitude","panelMagnitude"],["tabCompare","panelCompare"],["tabConcept","panelConcept"],["tabThink","panelThink"]];
 function selectTab(n){
   activeTab = n;
-  document.getElementById("tabParallax").setAttribute("aria-selected", n === 1);
-  document.getElementById("tabMagnitude").setAttribute("aria-selected", n === 2);
-  document.getElementById("panelParallax").classList.toggle("hidden", n !== 1);
-  document.getElementById("panelMagnitude").classList.toggle("hidden", n !== 2);
+  TABS.forEach(([t, p], i) => {
+    document.getElementById(t).setAttribute("aria-selected", i + 1 === n);
+    document.getElementById(p).classList.toggle("hidden", i + 1 !== n);
+  });
 }
-document.getElementById("tabParallax").addEventListener("click", () => selectTab(1));
-document.getElementById("tabMagnitude").addEventListener("click", () => selectTab(2));
+TABS.forEach(([t], i) => document.getElementById(t).addEventListener("click", () => selectTab(i + 1)));
 
 // 탭 ①
 const dist1 = document.getElementById("dist1");
@@ -927,18 +944,19 @@ document.getElementById("moveTo10").addEventListener("click", () => {
   sel.addEventListener("change", updateCompare);
 });
 
-// 개념 정리, 생각해 보기
-document.getElementById("toggleConcept").addEventListener("click", e => {
-  const body = document.getElementById("conceptBody");
-  const open = body.classList.toggle("hidden") === false;
-  e.currentTarget.setAttribute("aria-expanded", open);
-  e.currentTarget.textContent = (open ? "▼ 개념 정리 접기" : "▶ 개념 정리 펼치기");
-});
+// 생각해 보기: 질문을 누르면 오른쪽 칸에 답을 하나씩 보여 줌
 for (let i = 1; i <= 5; i++){
-  document.getElementById("q" + i).addEventListener("click", e => {
-    const a = document.getElementById("a" + i);
-    const open = a.classList.toggle("hidden") === false;
-    e.currentTarget.setAttribute("aria-expanded", open);
+  document.getElementById("q" + i).addEventListener("click", () => {
+    const wasOpen = !document.getElementById("a" + i).classList.contains("hidden");
+    for (let k = 1; k <= 5; k++){
+      document.getElementById("a" + k).classList.add("hidden");
+      document.getElementById("q" + k).setAttribute("aria-expanded", "false");
+    }
+    if (!wasOpen){
+      document.getElementById("a" + i).classList.remove("hidden");
+      document.getElementById("q" + i).setAttribute("aria-expanded", "true");
+    }
+    document.getElementById("ansHint").classList.toggle("hidden", !wasOpen ? true : false);
   });
 }
 
@@ -986,7 +1004,7 @@ function tick(ts){
   }
 
   if (activeTab === 1){ drawTop(); drawScope(); }
-  else { drawLine(); drawSky(); drawScale(); }
+  else if (activeTab === 2){ drawLine(); drawSky(); drawScale(); }
   requestAnimationFrame(tick);
 }
 
