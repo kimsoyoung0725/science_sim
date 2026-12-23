@@ -2,6 +2,15 @@
 // 새 실험을 만들면 아래 배열에 항목을 하나 추가합니다.
 window.EXPERIMENTS = [
   {
+    slug: "ocean-layers-and-currents",
+    title: "바다의 층과 해류",
+    unit: "수권과 해수의 순환",
+    grade: "중3",
+    keywords: ["해수", "수온", "혼합층", "수온 약층", "심해층", "염분", "해류", "난류", "한류", "표층 순환", "수권"],
+    description: "태양과 바람의 세기에 따른 깊이별 수온을 살펴보고, 염분을 계산하며, 북태평양의 표층 순환을 지도에서 확인합니다.",
+    added: "2026-12-23"
+  },
+  {
     slug: "electric-circuit",
     title: "전기 회로: 전류·전압·저항",
     unit: "전기와 자기",

@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>해수의 층상 구조와 해류 - 깊이별 수온, 염분, 해류 지도</title>
+<style>
+  :root{
+    --bg:#0b1b2a; --panel:#13293c; --panel2:#183449; --line:#31556f;
+    --text:#eef6fb; --muted:#b5cad8; --p:#5fd0e6; --ok:#7fe0a8; --warn:#ffd166;
+    --mix:#ffb35c; --thermo:#6fd3a5; --deep:#6f9bff;
+    --warmc:#ff7467; --coldc:#5cb2ff; --neu:#cda6ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:0.95rem;word-break:keep-all}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  .ttl{padding-bottom:6px;white-space:nowrap}
+  h1{margin:0;font-size:1.3rem;line-height:1.2}
+  .sub{color:var(--muted);font-size:0.9rem}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;font-family:inherit;
+    border-radius:10px 10px 0 0;padding:6px 13px;font-size:1rem;cursor:pointer;min-height:42px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--p);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:0 0 12px 12px;
+    padding:10px;display:grid;gap:10px}
+  .sim{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 10px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h3{margin:0 0 4px;font-size:1.05rem;flex:none}
+  .grow{flex:1}
+  .cv{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#081521}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.35}
+  .note{color:var(--warn);font-size:0.9rem;line-height:1.35;margin-top:5px}
+  label{display:block;font-weight:600}
+  .val{color:var(--p);font-weight:700}
+  input[type=range]{width:100%;height:24px;margin:0 0 2px;accent-color:var(--p);cursor:pointer}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button.b{font-size:0.95rem;min-height:36px;padding:3px 11px;border-radius:10px;border:2px solid var(--line);
+    background:#1f4560;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit}
+  button.b:hover:not(:disabled){border-color:var(--p)}
+  button.b[aria-pressed="true"]{background:#155a5c;border-color:var(--ok)}
+  button.b:disabled{opacity:0.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  table{width:100%;border-collapse:collapse;font-size:0.95rem}
+  th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td{font-weight:700}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .explain{background:#0e2536;border-left:6px solid var(--p);border-radius:8px;padding:8px 12px;font-size:0.95rem;line-height:1.5}
+  .hidden{display:none !important}
+  .formula{background:#081521;border-radius:6px;padding:3px 8px;display:block;font-weight:700;margin:4px 0}
+  .legend{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:0.9rem;color:var(--muted);margin-top:5px}
+  .sw{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+  .grad{display:inline-block;width:110px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 5px}
+  .cw{color:#ff9c92}.cc{color:#8cc9ff}.cn{color:#dcc3ff}
+
+  .ratio{display:grid;grid-template-columns:auto 1fr auto auto;gap:3px 8px;align-items:center;font-size:0.9rem}
+  .ratio .bar{height:12px;background:#081521;border-radius:3px;overflow:hidden}
+  .ratio .bar i{display:block;height:100%;background:var(--warn)}
+  .ratio .n{text-align:right;font-variant-numeric:tabular-nums}
+
+  #panelConcept{grid-template-columns:1.05fr 0.9fr 1.15fr;grid-template-rows:minmax(0,1fr) auto}
+  #panelConcept .card{line-height:1.45;font-size:1rem}
+  #panelConcept table{font-size:1rem}
+  #panelConcept h3{color:var(--p)}
+  #panelConcept h4{margin:7px 0 2px;font-size:0.98rem;color:var(--warn)}
+  #panelConcept ul{margin:2px 0;padding-left:19px}
+  #panelConcept li{margin-bottom:2px}
+  #panelConcept td{font-weight:500;vertical-align:top}
+  #panelConcept td:first-child{font-weight:700;white-space:nowrap}
+  .wide{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .miscon{background:#2d2236;border-left:6px solid #ff7b8a;border-radius:8px;padding:6px 10px;font-size:0.92rem;line-height:1.45}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--ok);border-radius:8px;padding:5px 9px;margin-top:7px;font-size:0.92rem}
+
+  #panelThink{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .qcard{background:var(--panel);border-radius:10px;padding:12px 14px;min-height:0}
+  .qcard .q{font-size:1.08rem;font-weight:700;margin:0 0 8px}
+  .qcard .q span{color:var(--p)}
+  .qcard .ans{background:#0e2536;border-left:6px solid var(--ok);border-radius:8px;padding:6px 10px;margin-top:8px;line-height:1.5}
+
+  @media (max-width:1150px),(max-height:690px){
+    html,body{overflow:auto;height:auto}
+    body{min-height:100vh}
+    header.top{flex-wrap:wrap}
+    .tabs{margin-left:0;justify-content:flex-start}
+    .panel,.sim{height:auto}
+  }
+  @media (max-width:1150px){
+    .sim,#panelConcept,#panelThink,.wide{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  }
+  @media (max-width:1150px),(max-height:690px){ .sim .cv{min-height:540px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">
+    <h1>바다의 층과 해류</h1>
+    <div class="sub">깊이별 수온 · 염분 · 표층 순환</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabTemp" role="tab" aria-selected="true" aria-controls="panelTemp">① 깊이별 수온</button>
+    <button class="tab" id="tabSalt" role="tab" aria-selected="false" aria-controls="panelSalt">② 염분</button>
+    <button class="tab" id="tabMap" role="tab" aria-selected="false" aria-controls="panelMap">③ 해류 지도</button>
+    <button class="tab" id="tabWater" role="tab" aria-selected="false" aria-controls="panelWater">④ 수권의 물</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">⑤ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑥ 생각해 보기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ① 깊이별 수온 -->
+  <section class="panel sim" id="panelTemp" role="tabpanel" aria-labelledby="tabTemp">
+    <div class="card">
+      <div class="cv"><canvas id="cvTemp" role="img" aria-label="바다 단면과 깊이에 따른 수온 그래프"></canvas></div>
+      <div class="legend">
+        <span>바다 색: 차가움<i class="grad" id="tempGrad"></i>따뜻함</span>
+        <span><i class="sw" style="background:var(--mix)"></i>혼합층</span>
+        <span><i class="sw" style="background:var(--thermo)"></i>수온 약층</span>
+        <span><i class="sw" style="background:var(--deep)"></i>심해층</span>
+      </div>
+      <div class="note">실제 관측값이 아닌 단순 모형입니다. 태양·바람 세기는 상대값이며, 실제 혼합층 두께와 수온은 해역과 계절에 따라 다릅니다.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="inS">태양 복사 세기: <span class="val" id="valS">7</span> <span class="small">(상대값 1~10)</span></label>
+        <input type="range" id="inS" min="1" max="10" step="1" value="7">
+        <label for="inW">바람 세기: <span class="val" id="valW">5</span> <span class="small">(상대값 0~10)</span></label>
+        <input type="range" id="inW" min="0" max="10" step="1" value="5">
+        <div class="btns" style="margin-top:4px">
+          <button class="b" id="btnSummer" aria-pressed="false">여름 예시</button>
+          <button class="b" id="btnWinter" aria-pressed="false">겨울 예시</button>
+          <button class="b" id="btnKeep">지금 곡선 남기기</button>
+          <button class="b" id="btnClearKeep" disabled>비교 지우기</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>측정값(모형)</th><th class="num">지금</th><th class="num">남긴 곡선</th></tr></thead>
+          <tbody>
+            <tr><th>표층 수온</th><td class="num" id="outTs"></td><td class="num" id="cmpTs"></td></tr>
+            <tr><th>혼합층 두께</th><td class="num" id="outH"></td><td class="num" id="cmpH"></td></tr>
+            <tr><th>100 m 수온</th><td class="num" id="outT100"></td><td class="num" id="cmpT100"></td></tr>
+            <tr><th>500 m 수온</th><td class="num" id="outT500"></td><td class="num" id="cmpT500"></td></tr>
+            <tr><th>1000 m 수온</th><td class="num" id="outT1000"></td><td class="num" id="cmpT1000"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="explain grow" id="tempMsg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ② 염분 -->
+  <section class="panel sim hidden" id="panelSalt" role="tabpanel" aria-labelledby="tabSalt">
+    <div class="card">
+      <div class="cv"><canvas id="cvSalt" role="img" aria-label="해수 수조와 물과 염류의 질량 막대"></canvas></div>
+      <div class="note">단순화한 그림: 노란 점 1개는 염류 1 g을 나타냅니다. 실제로는 염류가 물에 녹아 있어 눈에 보이지 않습니다. 강물은 염류가 아주 적으므로 0 g으로 어림합니다.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="inM">처음 해수의 질량: <span class="val" id="valM">1 kg</span></label>
+        <input type="range" id="inM" min="1" max="5" step="1" value="1">
+        <label for="inS0">처음 염분: <span class="val" id="valS0">35 psu</span></label>
+        <input type="range" id="inS0" min="30" max="37" step="1" value="35">
+        <label for="inP">물의 증감: <span class="val" id="valP">0 %</span> <span class="small" id="valPwhy"></span></label>
+        <input type="range" id="inP" min="-15" max="15" step="5" value="0">
+        <div class="btns" style="margin-top:3px">
+          <button class="b" id="btnS35" aria-pressed="true">세계 평균 35</button>
+          <button class="b" id="btnS33" aria-pressed="false">동해 예시 33</button>
+          <button class="b" id="btnS31" aria-pressed="false">황해 예시 31</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th></th><th class="num">처음</th><th class="num">나중</th></tr></thead>
+          <tbody>
+            <tr><th>염류의 질량</th><td class="num" id="outA0"></td><td class="num" id="outA1"></td></tr>
+            <tr><th>물의 질량</th><td class="num" id="outWa0"></td><td class="num" id="outWa1"></td></tr>
+            <tr><th>해수의 질량</th><td class="num" id="outM0"></td><td class="num" id="outM1"></td></tr>
+            <tr><th>염분</th><td class="num" id="outSal0"></td><td class="num" id="outSal1"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <button class="b" id="btnMore" aria-expanded="false" aria-controls="moreBox">더 알아보기(참고용): 염분비 일정 법칙 ▼</button>
+      <div class="more hidden" id="moreBox" style="margin-top:0">
+        <div style="margin-bottom:4px">염분이 달라도 <b>염류끼리의 비율은 거의 일정</b>해요. 바닷물이 끊임없이 움직이며 섞이기 때문이에요.</div>
+        <div class="ratio" id="ratioBox"></div>
+        <div class="small" style="margin-top:4px" id="ratioNote"></div>
+      </div>
+      <div class="explain grow" id="saltMsg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ③ 해류 지도 -->
+  <section class="panel sim hidden" id="panelMap" role="tabpanel" aria-labelledby="tabMap">
+    <div class="card">
+      <div class="cv"><canvas id="cvMap" role="img" aria-label="해류 지도"></canvas></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--warmc)"></i>난류</span>
+        <span><i class="sw" style="background:var(--coldc)"></i>한류</span>
+        <span id="lgNeu"><i class="sw" style="background:var(--neu)"></i>동서 방향 해류</span>
+        <span id="lgWind"><i class="sw" style="background:#fff3b0"></i>지표 바람</span>
+      </div>
+      <div class="note">단순화한 지도로 해안선과 해류의 위치·폭·속력은 실제와 다릅니다.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="btns">
+          <button class="b" id="btnPacific" aria-pressed="true">북태평양 순환</button>
+          <button class="b" id="btnKorea" aria-pressed="false">우리나라 주변(참고)</button>
+        </div>
+        <div class="btns" style="margin-top:6px">
+          <button class="b" id="btnNames" aria-pressed="true">해류 이름</button>
+          <button class="b" id="btnWind" aria-pressed="true">바람 화살표</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>해류 고르기 <span class="small">(지도에서 눌러도 돼요)</span></h3>
+        <div class="btns" id="currBtns"></div>
+      </div>
+      <div class="explain grow" id="mapMsg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ④ 수권의 물 -->
+  <section class="panel sim hidden" id="panelWater" role="tabpanel" aria-labelledby="tabWater">
+    <div class="card">
+      <div class="cv"><canvas id="cvWater" role="img" aria-label="수권의 물 분포 막대"></canvas></div>
+      <div class="note">비율은 자료마다 조금 다릅니다. 아래 막대는 담수만 크게 확대한 그림입니다.</div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="inN">지구의 물 전체를 <span class="val" id="valN">100 L</span>라고 한다면?</label>
+        <input type="range" id="inN" min="10" max="100" step="10" value="100">
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>구분</th><th class="num">비율</th><th class="num">양</th></tr></thead>
+          <tbody>
+            <tr><th>해수</th><td class="num">97.47 %</td><td class="num" id="outSea"></td></tr>
+            <tr><th>담수</th><td class="num">2.53 %</td><td class="num" id="outFresh"></td></tr>
+            <tr><th>&nbsp;└ 빙하</th><td class="num">1.76 %</td><td class="num" id="outIce"></td></tr>
+            <tr><th>&nbsp;└ 지하수</th><td class="num">0.76 %</td><td class="num" id="outGround"></td></tr>
+            <tr><th>&nbsp;└ 하천수와 호수</th><td class="num">0.01 %</td><td class="num" id="outRiver"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="explain grow">
+        <div id="waterMsg" aria-live="polite"></div>
+        <div style="margin-top:8px"><b>이렇게 이용해요</b><br>
+          · 하천수와 호수: 생활·농업·공업용수<br>
+          · 지하수: 하천수가 부족할 때, 농업용수·온천<br>
+          · 해수: 소금 생산, 담수로 바꾸어 이용</div>
+        <div style="margin-top:8px"><b>물의 가치</b><br>쉽게 이용할 수 있는 물은 아주 적고 대신할 자원이 거의 없어, 아껴 쓰고 깨끗이 지켜야 해요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 개념 정리 -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card">
+      <h3>깊이에 따른 수온</h3>
+      <table>
+        <tr><td style="color:var(--mix)">혼합층</td><td>깊이에 따라 수온이 거의 일정. 태양 에너지로 데워진 표층을 <b>바람</b>이 섞어 생긴다.</td></tr>
+        <tr><td style="color:var(--thermo)">수온 약층</td><td>깊어질수록 수온이 급격히 낮아진다. 안정하여 위아래로 잘 섞이지 않는다.</td></tr>
+        <tr><td style="color:#9dbaff">심해층</td><td>태양 에너지가 거의 도달하지 않아 수온이 낮고 거의 일정하다.</td></tr>
+      </table>
+      <h4>우리나라 주변 바다의 여름과 겨울</h4>
+      <table>
+        <tr><th></th><th>여름</th><th>겨울</th></tr>
+        <tr><td>표층 수온</td><td>높다</td><td>낮다</td></tr>
+        <tr><td>바람</td><td>대체로 약하다</td><td>대체로 강하다</td></tr>
+        <tr><td>혼합층</td><td>얇다</td><td>두껍다</td></tr>
+        <tr><td>수온 약층</td><td>뚜렷하다</td><td>여름보다 덜 뚜렷하다</td></tr>
+      </table>
+      <div class="more"><b>참고: 위도별 수온</b> 저위도는 수온 약층이 뚜렷하고, 중위도는 바람이 강해 혼합층이 두껍고, 고위도는 층 구분이 거의 없다.</div>
+    </div>
+    <div class="card">
+      <h3>염분</h3>
+      <ul>
+        <li><b>염류</b>: 해수에 녹아 있는 여러 물질</li>
+        <li><b>염분</b>: 해수 1 kg에 녹아 있는 염류의 총량을 g 수로 나타낸 것. 단위 psu(실용염분단위)</li>
+        <li>전 세계 해수의 평균 염분: 약 35 psu</li>
+      </ul>
+      <div class="formula">염류의 질량(g)<br>= 염분(psu) × 해수의 질량(kg)</div>
+      <h4>염분이 달라지는 까닭</h4>
+      <table>
+        <tr><td>높아짐</td><td>증발, 해수가 얾(결빙)</td></tr>
+        <tr><td>낮아짐</td><td>강수, 강물 유입, 빙하가 녹음</td></tr>
+      </table>
+      <h4>우리나라 주변 바다</h4>
+      <ul>
+        <li>황해 &lt; 동해: 황해에 강물이 많이 흘러든다.</li>
+        <li>여름 &lt; 겨울: 강수가 여름에 집중된다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>대기 대순환과 해류</h3>
+      <table>
+        <tr><th>북반구 위도</th><th>지표 바람</th><th>부는 방향</th></tr>
+        <tr><td>0°~30°</td><td>무역풍</td><td>북동 → 남서</td></tr>
+        <tr><td>30°~60°</td><td>편서풍</td><td>남서 → 북동</td></tr>
+        <tr><td>60°~90°</td><td>극동풍</td><td>북동 → 남서</td></tr>
+      </table>
+      <h4>북태평양의 표층 순환 (시계 방향)</h4>
+      <ul>
+        <li><b class="cn">북적도 해류</b>: 동 → 서, 무역풍의 영향</li>
+        <li><b class="cw">쿠로시오 해류</b>(난류): 남 → 북</li>
+        <li><b class="cn">북태평양 해류</b>: 서 → 동, 편서풍의 영향</li>
+        <li><b class="cc">캘리포니아 해류</b>(한류): 북 → 남</li>
+      </ul>
+      <h4>해류의 역할</h4>
+      <div>저위도의 남는 에너지를 고위도로 옮겨 위도별 에너지 불균형을 줄인다. 난류가 흐르는 해안은 대체로 따뜻하고, 한류가 흐르는 해안은 서늘하다. 해류가 변하면 기후도 영향을 받는다.</div>
+      <div class="more"><b>참고: 전향력</b> 지구 자전의 영향으로 해류의 방향은 바람의 방향과 정확히 같지 않다.</div>
+    </div>
+    <div class="wide">
+      <div class="miscon"><b>흔한 오해 1</b> "깊어질수록 수온이 일정하게 낮아진다" → 거의 일정한 층과 급격히 낮아지는 층이 있다.</div>
+      <div class="miscon"><b>흔한 오해 2</b> "물이 증발하면 염류도 줄어든다" → 물만 줄고 염류의 질량은 그대로여서 염분이 높아진다.</div>
+      <div class="miscon"><b>흔한 오해 3</b> "난류는 몇 ℃ 이상인 물이다" → 주변 해수보다 상대적으로 따뜻한 해류를 난류라고 한다.</div>
+    </div>
+  </section>
+
+  <!-- ⑥ 생각해 보기 -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink"></section>
+</main>
+
+<script>
+"use strict";
+/* ========== 계산 (그리기와 분리) ========== */
+const Td = 2;                                  // 심해 수온 ℃
+function calcTemp(S, w){
+  const d0 = 2.6 * S, h = 12 * w, d = d0 * 250 / (250 + h);
+  const layered = d0 >= 3;                     // S가 1이면 층 구분 없음
+  return {S, w, d0, h, d, Ts: Td + d, layered, zb: layered ? h + 250 * Math.log(d) : null};
+}
+function tempAt(r, z){ return z <= r.h ? Td + r.d : Td + r.d * Math.exp(-(z - r.h) / 250); }
+function calcSalt(M, S0, p){
+  const A = S0 * M, m0 = 1000 * M, water0 = m0 - A, dW = 10 * M * p, m1 = m0 + dW;
+  return {M, S0, p, A, m0, water0, dW, m1, water1: m1 - A, S1: A * 1000 / m1, exact: (A * 10000) % m1 === 0};
+}
+const SALTS = [["염화 나트륨", 77.7], ["염화 마그네슘", 10.9], ["황산 마그네슘", 4.7], ["기타", 6.7]];
+const WATER = {sea: 97.47, fresh: 2.53, ice: 1.76, ground: 0.76, river: 0.01};
+function calcWater(N){ const o = {}; for (const k in WATER) o[k] = N * WATER[k] / 100; return o; }
+
+/* ========== 공통 ========== */
+const $ = id => document.getElementById(id);
+const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const C = {mix:"#ffb35c", thermo:"#6fd3a5", deep:"#6f9bff", warm:"#ff7467", cold:"#5cb2ff", neu:"#cda6ff"};
+function fit(cv){
+  const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * k)), h = Math.max(1, Math.round(r.height * k));
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  return [g, r.width, r.height];
+}
+function txt(g, s, x, y, o = {}){
+  g.font = (o.b === false ? "" : "700 ") + (o.size || 14) + "px " + FONT;
+  g.textAlign = o.al || "left"; g.textBaseline = "middle";
+  if (o.halo !== null){ g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = o.halo || "rgba(6,18,28,.85)"; g.strokeText(s, x, y); }
+  g.fillStyle = o.c || "#eef6fb"; g.fillText(s, x, y);
+}
+function arrow(g, x1, y1, x2, y2, c, w = 3, head = 9){
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  g.strokeStyle = c; g.fillStyle = c; g.lineWidth = w; g.lineCap = "round";
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * head * .8, y2 - Math.sin(a) * head * .8); g.stroke();
+  tri(g, x2, y2, a, head);
+}
+function tri(g, x, y, a, s){           // 꼭짓점이 (x, y)인 화살촉
+  g.beginPath(); g.moveTo(x, y);
+  g.lineTo(x - s * Math.cos(a - .5) * 1.25, y - s * Math.sin(a - .5) * 1.25);
+  g.lineTo(x - s * Math.cos(a + .5) * 1.25, y - s * Math.sin(a + .5) * 1.25);
+  g.closePath(); g.fill();
+}
+const press = (id, on) => $(id).setAttribute("aria-pressed", on ? "true" : "false");
+const f1 = v => v.toFixed(1);
+
+/* ========== ① 깊이별 수온 ========== */
+const st = {S: 7, w: 5, keep: null};
+const TCOL = [[0,[10,28,84]],[5,[20,66,150]],[12,[28,130,190]],[20,[70,190,190]],[30,[250,190,110]]];
+function tempColor(t){
+  for (let i = 1; i < TCOL.length; i++) if (t <= TCOL[i][0]){
+    const [a, p] = TCOL[i-1], [b, q] = TCOL[i], k = (t - a) / (b - a);
+    return "rgb(" + p.map((v, j) => Math.round(v + (q[j] - v) * k)).join(",") + ")";
+  }
+  return "rgb(250,190,110)";
+}
+$("tempGrad").style.background = "linear-gradient(90deg," + [0,3,6,9,12,16,20,25,30].map(tempColor).join(",") + ")";
+
+function tempCells(r, pre){
+  $(pre + "Ts").textContent = r ? f1(r.Ts) + " ℃" : "-";
+  $(pre + "H").textContent = !r ? "-" : r.layered ? r.h + " m" : "구분 어려움";
+  for (const z of [100, 500, 1000]) $(pre + "T" + z).textContent = r ? f1(tempAt(r, z)) + " ℃" : "-";
+}
+function updTemp(){
+  const r = calcTemp(st.S, st.w);
+  $("inS").value = st.S; $("inW").value = st.w; $("valS").textContent = st.S; $("valW").textContent = st.w;
+  press("btnSummer", st.S === 9 && st.w === 3); press("btnWinter", st.S === 5 && st.w === 9);
+  $("btnClearKeep").disabled = !st.keep;
+  tempCells(r, "out"); tempCells(st.keep, "cmp");
+  let m;
+  if (!r.layered) m = "<b>표층과 심층의 수온 차가 작아 층 구분이 뚜렷하지 않음</b><br>태양 복사가 약해 표층이 거의 데워지지 않았어요. 태양 복사 세기를 높여 보세요.";
+  else if (r.h === 0) m = "<b>바람이 없어 혼합층이 거의 발달하지 않음</b><br>표층부터 바로 수온이 낮아져요. 바람 세기를 높이면 무엇이 달라질까요?";
+  else m = "<b>바람이 표층을 섞어 " + r.h + " m 깊이까지 수온이 거의 일정해요.</b><br>그 아래 수온 약층에서는 수온이 급격히 낮아지고, 심해층은 차갑고 수온이 거의 일정해요."
+    + "<br>바람은 물을 데우지 않아요. 따뜻한 표층의 물이 아래 찬물과 섞여, 바람이 강할수록 혼합층은 두꺼워지고 표층 수온은 조금 낮아져요.";
+  $("tempMsg").innerHTML = m;
+}
+$("inS").oninput = e => { st.S = +e.target.value; updTemp(); };
+$("inW").oninput = e => { st.w = +e.target.value; updTemp(); };
+$("btnSummer").onclick = () => { st.S = 9; st.w = 3; updTemp(); };
+$("btnWinter").onclick = () => { st.S = 5; st.w = 9; updTemp(); };
+$("btnKeep").onclick = () => { st.keep = calcTemp(st.S, st.w); updTemp(); };
+$("btnClearKeep").onclick = () => { st.keep = null; updTemp(); };
+
+function drawTemp(t){
+  const [g, W, H] = fit($("cvTemp"));
+  const r = calcTemp(st.S, st.w);
+  const y0 = 104, y1 = H - 12, sx0 = 10, sx1 = W * .46, gx0 = sx1 + 62, gx1 = W - 22;
+  const Y = z => y0 + (y1 - y0) * z / 1000, X = T => gx0 + (gx1 - gx0) * T / 30;
+  // 하늘
+  const sky = g.createLinearGradient(0, 0, 0, y0); sky.addColorStop(0, "#234a70"); sky.addColorStop(1, "#4d83a8");
+  g.fillStyle = sky; g.fillRect(sx0, 6, sx1 - sx0, y0 - 6);
+  const sunx = sx0 + 52, suny = 48;
+  g.strokeStyle = "rgba(255,214,90," + (.25 + .075 * st.S) + ")"; g.lineWidth = 3; g.lineCap = "round";
+  for (let i = 0; i < 12; i++){
+    const a = i * Math.PI / 6 + t * .15, L = 23 + st.S * 1.5;
+    g.beginPath(); g.moveTo(sunx + 21 * Math.cos(a), suny + 21 * Math.sin(a)); g.lineTo(sunx + L * Math.cos(a), suny + L * Math.sin(a)); g.stroke();
+  }
+  g.fillStyle = "#ffd65a"; g.beginPath(); g.arc(sunx, suny, 16, 0, 7); g.fill();
+  const wx0 = sx0 + 112, wx1 = sx1 - 10;
+  if (st.w === 0) txt(g, "바람 없음", (wx0 + wx1) / 2, 58, {al: "center"});
+  else {
+    txt(g, "바람", wx0, 24);
+    const len = 22 + st.w * 6, room = wx1 - wx0 - len;
+    for (let i = 0; i < 3; i++){
+      const q = ((t * (.06 + st.w * .035) + i * .37) % 1), x = wx0 + room * q;
+      g.globalAlpha = Math.min(1, 5 * q, 5 * (1 - q)); arrow(g, x, 48 + i * 18, x + len, 48 + i * 18, "#ffffff", 1.5 + st.w * .2, 8); g.globalAlpha = 1;
+    }
+  }
+  // 바다 단면
+  const sea = g.createLinearGradient(0, y0, 0, y1);
+  for (let i = 0; i <= 50; i++) sea.addColorStop(i / 50, tempColor(tempAt(r, i * 20)));
+  g.fillStyle = sea; g.fillRect(sx0, y0, sx1 - sx0, y1 - y0);
+  g.strokeStyle = "#d5f3ff"; g.lineWidth = 2; g.beginPath();
+  for (let x = sx0; x <= sx1; x += 4){ const y = y0 + Math.sin(x * .09 - t * 2) * (st.w * .22); x === sx0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+  g.stroke();
+  // 그래프 바탕
+  g.fillStyle = "#0d2233"; g.fillRect(gx0, y0, gx1 - gx0, y1 - y0);
+  if (r.layered){
+    const bands = [[0, r.h, C.mix], [r.h, r.zb, C.thermo], [r.zb, 1000, C.deep]];
+    for (const [a, b, c] of bands) if (b > a){
+      g.globalAlpha = .2; g.fillStyle = c; g.fillRect(gx0, Y(a), gx1 - gx0, Y(b) - Y(a));
+      g.globalAlpha = 1; g.fillRect(sx1 - 7, Y(a), 7, Y(b) - Y(a)); g.fillRect(gx0, Y(a), 5, Y(b) - Y(a));
+    }
+  }
+  // 눈금
+  for (let z = 0; z <= 1000; z += 100){
+    const y = Y(z); g.strokeStyle = "rgba(255,255,255,.1)"; g.lineWidth = 1; g.beginPath(); g.moveTo(gx0, y); g.lineTo(gx1, y); g.stroke();
+    if (z % 200 === 0) txt(g, String(z), gx0 - 8, z === 1000 ? y - 5 : y, {al: "right", b: false, c: "#cfe0ea"});
+  }
+  txt(g, "깊이(m)", (sx1 + gx0) / 2 + 2, y0 - 38, {al: "center", c: "#cfe0ea"});
+  for (let T = 0; T <= 30; T += 5){
+    const x = X(T); g.lineWidth = 1; g.strokeStyle = "rgba(255,255,255,.1)"; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+    g.strokeStyle = "#cfe0ea"; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - 5); g.stroke();
+    txt(g, String(T), x, y0 - 16, {al: "center", b: false, c: "#cfe0ea"});
+  }
+  txt(g, "수온(℃)", (gx0 + gx1) / 2, y0 - 44, {al: "center", c: "#cfe0ea"});
+  txt(g, "깊이에 따른 수온 분포", (gx0 + gx1) / 2, 20, {al: "center", size: 16});
+  g.strokeStyle = "#cfe0ea"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(gx1, y0); g.lineTo(gx0, y0); g.lineTo(gx0, y1); g.stroke();
+  // 층 경계
+  if (r.layered){
+    g.setLineDash([7, 5]); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.5;
+    for (const z of [r.h, r.zb]) if (z > 0){
+      g.beginPath(); g.moveTo(sx0, Y(z)); g.lineTo(sx1, Y(z)); g.moveTo(gx0, Y(z)); g.lineTo(gx1, Y(z)); g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  // 섞임(혼합층에서만)
+  const band = Y(r.h) - y0;
+  if (r.h > 0){
+    const n = 3, xa = sx0 + (sx1 - sx0) * .36, xb = sx1 - 18, cw = (xb - xa) / n, ry = Math.max(1.5, band / 2 - 6), rx = cw * .4;
+    for (let i = 0; i < n; i++){
+      const cx = xa + cw * (i + .5), cy = y0 + band / 2;
+      if (band >= 14){ g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.stroke(); }
+      for (let k = 0; k < 2; k++){
+        const a = t * (.5 + st.w * .16) + k * Math.PI + i, px = cx + rx * Math.cos(a), py = cy + ry * Math.sin(a);
+        g.fillStyle = "#fff";
+        if (band >= 14) tri(g, px, py, Math.atan2(ry * Math.cos(a), -rx * Math.sin(a)), 7);
+        else { g.beginPath(); g.arc(px, py, 2, 0, 7); g.fill(); }
+      }
+    }
+  }
+  // 층 이름
+  const lx = sx0 + 12;
+  if (r.layered){
+    if (r.h > 0){
+      if (band >= 24) txt(g, "혼합층", lx, y0 + band / 2, {size: 16, c: "#ffd9a8"});
+      else {
+        const ly = y0 + band + 26;
+        g.strokeStyle = "#ffd9a8"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(lx + 24, ly - 11); g.lineTo(lx + 24, y0 + band / 2); g.stroke();
+        txt(g, "혼합층", lx, ly, {size: 16, c: "#ffd9a8"});
+      }
+    }
+    const ty = Y((r.h + r.zb) / 2);
+    txt(g, "수온 약층", lx, ty - 11, {size: 16, c: "#b9f2d8"}); txt(g, "안정하여 위아래로 잘 섞이지 않음", lx, ty + 12, {b: false});
+    const dy = Y((r.zb + 1000) / 2);
+    txt(g, "심해층", lx, dy - 11, {size: 16, c: "#c3d3ff"}); txt(g, "수온이 낮고 거의 일정", lx, dy + 12, {b: false});
+  } else txt(g, "층 구분이 뚜렷하지 않음", (sx0 + sx1) / 2, Y(500), {al: "center", size: 16});
+  // 곡선
+  const curve = (q, c, dash) => {
+    g.setLineDash(dash); g.strokeStyle = c; g.lineWidth = 3; g.lineJoin = "round"; g.beginPath(); g.moveTo(X(q.Ts), y0);
+    for (let z = 0; z <= 1000; z += 4) g.lineTo(X(tempAt(q, z)), Y(z));
+    g.stroke(); g.setLineDash([]);
+  };
+  if (st.keep) curve(st.keep, "#ffffff", [8, 7]);
+  curve(r, "#ffd166", []);
+  g.fillStyle = "#ffd166"; g.beginPath(); g.arc(X(r.Ts), y0, 5, 0, 7); g.fill();
+  // 범례(곡선이 지나지 않는 오른쪽 아래)
+  const lgx = gx1 - 208, lgy = Y(700);
+  g.lineWidth = 3; g.strokeStyle = "#ffd166"; g.beginPath(); g.moveTo(lgx, lgy); g.lineTo(lgx + 30, lgy); g.stroke();
+  txt(g, "지금: 태양 " + r.S + ", 바람 " + r.w, lgx + 38, lgy);
+  if (st.keep){
+    g.setLineDash([8, 7]); g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(lgx, lgy + 26); g.lineTo(lgx + 30, lgy + 26); g.stroke(); g.setLineDash([]);
+    txt(g, "비교: 태양 " + st.keep.S + ", 바람 " + st.keep.w, lgx + 38, lgy + 26);
+  }
+}
+
+/* ========== ② 염분 ========== */
+const sl = {M: 1, S0: 35, p: 0, more: false};
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const GRAINS = Array.from({length: 185}, () => [rnd(), rnd(), rnd() * 6.28]);
+function updSalt(){
+  const r = calcSalt(sl.M, sl.S0, sl.p);
+  $("inM").value = sl.M; $("inS0").value = sl.S0; $("inP").value = sl.p;
+  $("valM").textContent = sl.M + " kg"; $("valS0").textContent = sl.S0 + " psu";
+  $("valP").textContent = (sl.p > 0 ? "+" : sl.p < 0 ? "−" : "") + Math.abs(sl.p) + " %";
+  $("valPwhy").textContent = sl.p < 0 ? "증발·결빙으로 물 " + -r.dW + " g 감소" : sl.p > 0 ? "강수·강물·해빙으로 물 " + r.dW + " g 증가" : "(처음 해수 질량 기준)";
+  for (const v of [35, 33, 31]) press("btnS" + v, sl.S0 === v);
+  $("outA0").textContent = $("outA1").textContent = r.A + " g";
+  $("outWa0").textContent = r.water0 + " g"; $("outWa1").textContent = r.water1 + " g";
+  $("outM0").textContent = r.m0 + " g"; $("outM1").textContent = r.m1 + " g";
+  const eq = r.exact ? "" : "≈ ", s1 = f1(r.S1);
+  $("outSal0").textContent = f1(sl.S0) + " psu"; $("outSal1").textContent = eq + s1 + " psu";
+  const calc = "염분 = 염류 " + r.A + " g ÷ 해수 " + r.m1 / 1000 + " kg " + (r.exact ? "= " : "≈ ") + s1 + " psu";
+  $("saltMsg").innerHTML = "<b>" + calc + "</b><br>" + (sl.p < 0
+    ? "물만 줄고 염류의 질량은 그대로예요. 그래서 해수 1 kg에 든 염류가 많아져 염분이 높아져요."
+    : sl.p > 0 ? "물만 늘고 염류의 질량은 그대로예요. 그래서 해수 1 kg에 든 염류가 적어져 염분이 낮아져요."
+    : "해수의 질량이 커지면 염류의 질량도 함께 커지므로 염분은 그대로예요. 이제 물의 증감을 바꿔 보세요.")
+    + (sl.more ? "" : "<br><span class='small'>동해 33, 황해 31 psu는 비교를 위한 예시 값이에요.</span>");
+  $("btnMore").setAttribute("aria-expanded", sl.more); $("btnMore").textContent = "더 알아보기(참고용): 염분비 일정 법칙 " + (sl.more ? "▲" : "▼");
+  $("moreBox").classList.toggle("hidden", !sl.more);
+  $("saltMsg").classList.toggle("hidden", sl.more);
+  $("ratioBox").innerHTML = SALTS.map(([n, k], i) => "<span>" + n + "</span><span class='bar'><i style='width:" + k + "%'></i></span><span class='n'>" + k.toFixed(1)
+    + " %</span><b class='n' id='ratioG" + i + "'>≈ " + f1(r.S1 * k / 100) + " g</b>").join("");
+  $("ratioNote").textContent = "g은 나중 해수 1 kg 기준이에요. 반올림 때문에 합이 " + s1 + " g과 조금 다를 수 있어요.";
+}
+$("inM").oninput = e => { sl.M = +e.target.value; updSalt(); };
+$("inS0").oninput = e => { sl.S0 = +e.target.value; updSalt(); };
+$("inP").oninput = e => { sl.p = +e.target.value; updSalt(); };
+for (const v of [35, 33, 31]) $("btnS" + v).onclick = () => { sl.S0 = v; sl.p = 0; updSalt(); };
+$("btnMore").onclick = () => { sl.more = !sl.more; updSalt(); };
+
+function drawSalt(t){
+  const [g, W, H] = fit($("cvSalt"));
+  const r = calcSalt(sl.M, sl.S0, sl.p);
+  const x0 = 100, x1 = W - 100, top = 92, bot = H - 196, k = (bot - top) / 5900;
+  const yN = bot - r.m1 * k, yF = bot - r.m0 * k;
+  txt(g, sl.p === 0 ? "물이 드나들지 않음" : sl.p < 0 ? "증발·결빙: 물만 빠져나가고 염류는 남아요" : "강수·강물 유입·해빙: 물만 들어와요", W / 2, 20, {al: "center", size: 16});
+  g.fillStyle = "#1c6d96"; g.fillRect(x0, yN, x1 - x0, bot - yN);
+  g.strokeStyle = "#bfeaff"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, yN); g.lineTo(x1, yN); g.stroke();
+  g.fillStyle = "#ffe08a";
+  for (let i = 0; i < r.A; i++){
+    const [u, v, a] = GRAINS[i], gx = x0 + 10 + u * (x1 - x0 - 20) + 4 * Math.sin(t * .8 + a), gy = yN + 7 + v * (bot - yN - 14) + 2 * Math.cos(t * .7 + a);
+    g.beginPath(); g.arc(gx, gy, 3, 0, 7); g.fill();
+  }
+  const n = Math.abs(sl.p) / 5 * 3;
+  for (let i = 0; i < n; i++){
+    const x = x0 + (x1 - x0) * (i + .5) / n, q = (t * .4 + i * .29) % 1, a = 46, b = yN - 8;
+    if (sl.p > 0){
+      const y = a + (b - a) * q; g.fillStyle = "#9bdcff"; g.beginPath(); g.moveTo(x, y - 9); g.quadraticCurveTo(x + 8, y + 5, x, y + 6); g.quadraticCurveTo(x - 8, y + 5, x, y - 9); g.fill();
+    } else { const y = b - (b - a - 24) * q; g.globalAlpha = 1 - q * .8; arrow(g, x, y, x, y - 24, "#bfeaff", 2.5, 8); g.globalAlpha = 1; }
+  }
+  g.strokeStyle = "#d8e8f2"; g.lineWidth = 4; g.lineCap = "butt"; g.beginPath(); g.moveTo(x0, top - 46); g.lineTo(x0, bot); g.lineTo(x1, bot); g.lineTo(x1, top - 46); g.stroke();
+  if (sl.p !== 0){ g.setLineDash([8, 6]); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, yF); g.lineTo(x1, yF); g.stroke(); g.setLineDash([]); txt(g, "처음 수면", x0 - 10, yF, {al: "right"}); }
+  txt(g, "지금 수면", x1 + 10, yN, {c: "#bfeaff"});
+  // 질량 막대(물과 염류의 폭은 실제 비율)
+  const bx = 20, bw = (W - 40) / (r.m0 * 1.15);
+  const bar = (y, name, wa, m) => {
+    txt(g, name + ": 물 " + wa + " g + 염류 " + r.A + " g = 해수 " + m + " g", bx, y, {size: 15});
+    g.fillStyle = "#2f8fc0"; g.fillRect(bx, y + 14, wa * bw, 26); g.fillStyle = "#ffe08a"; g.fillRect(bx + wa * bw, y + 14, r.A * bw, 26);
+  };
+  bar(H - 168, "처음", r.water0, r.m0); bar(H - 102, "나중", r.water1, r.m1);
+  g.fillStyle = "#2f8fc0"; g.fillRect(bx, H - 36, 14, 14); txt(g, "물", bx + 20, H - 28, {b: false});
+  g.fillStyle = "#ffe08a"; g.fillRect(bx + 56, H - 36, 14, 14); txt(g, "염류 (막대에서 두 폭은 실제 질량 비율)", bx + 76, H - 28, {b: false});
+}
+
+/* ========== ③ 해류 지도 ========== */
+const MAPS = {"korea":{"lon":[117,143],"lat":[28,46],"land":{
+"asia":[[117,46],[117,39.0],[118.0,39.2],[119.5,39.8],[121.0,40.8],[122.1,40.5],[121.3,39.0],[122.5,39.5],[124.3,39.9],[125.3,39.5],[124.8,38.1],[126.0,37.8],[126.7,37.4],[126.5,36.6],[126.5,35.6],[126.3,34.6],[127.5,34.6],[128.6,34.9],[129.2,35.2],[129.5,36.0],[129.4,37.0],[128.9,37.8],[128.4,38.6],[127.5,39.2],[127.7,39.9],[129.2,40.7],[129.8,41.6],[130.7,42.3],[131.9,43.1],[132.9,42.8],[135.3,43.7],[136.6,45.0],[137.8,46]],
+"china_south":[[117,39.0],[118.9,38.0],[119.0,37.3],[120.8,37.8],[122.6,37.3],[120.3,36.0],[119.3,35.0],[120.5,33.8],[121.8,31.8],[121.9,30.8],[121.8,29.0],[121.3,28],[117,28]],
+"kyushu":[[130.9,33.9],[131.7,33.6],[131.9,32.8],[131.4,31.4],[130.7,31.0],[130.2,31.3],[130.2,32.3],[129.7,32.7],[129.7,33.4]],
+"shikoku":[[132.5,33.9],[134.0,34.4],[134.7,33.8],[134.2,33.3],[133.0,32.7],[132.4,33.3]],
+"honshu":[[130.9,34.0],[132.4,34.2],[134.0,34.6],[135.2,34.6],[135.1,33.9],[135.8,33.5],[136.9,34.4],[138.2,34.6],[138.8,34.7],[139.8,35.2],[140.8,35.7],[141.0,37.0],[141.5,38.3],[142.0,39.5],[141.4,41.4],[140.3,41.2],[139.9,40.0],[139.4,38.6],[138.6,37.4],[137.3,36.8],[136.7,37.3],[136.0,35.8],[134.5,35.6],[133.0,35.6],[131.2,34.6]],
+"hokkaido":[[140.1,41.5],[141.0,42.3],[143,42.1],[143,44.2],[141.7,45.4],[141.6,43.4],[140.4,43.2],[139.8,42.3]],
+"jeju":[[126.2,33.3],[126.6,33.55],[126.95,33.45],[126.6,33.25]],
+"tsushima":[[129.2,34.15],[129.45,34.65],[129.35,34.3]]},
+"currents":{
+"쿠로시오 해류":[[124.0,28.0],[126.0,28.7],[128.3,29.7],[130.0,29.9],[131.8,30.8],[134.0,32.2],[137.0,33.4],[139.6,34.2],[142.5,35.6]],
+"쓰시마 난류":[[128.3,29.7],[127.9,31.2],[128.2,33.0],[128.8,34.2],[129.7,35.1],[131.5,35.8],[134.0,36.5],[136.0,38.0],[138.2,39.4],[139.2,41.0]],
+"황해 난류":[[127.9,31.2],[126.2,31.9],[125.2,33.0],[124.7,34.4],[124.3,35.8],[123.9,37.2]],
+"동한 난류":[[129.7,35.1],[130.0,36.0],[129.9,37.0],[130.0,37.6],[130.9,38.0],[132.4,38.0]],
+"연해주 한류":[[138.6,45.7],[137.2,44.3],[135.0,42.9],[132.6,42.0],[131.0,41.6]],
+"북한 한류":[[131.0,41.6],[130.0,40.6],[128.9,39.8],[128.7,39.1],[129.2,38.5]]}},
+"pacific":{"lon":[110,255],"lat":[-5,65],"land":{
+"asia":[[110,65],[178,65],[178,62],[163,58],[157,51],[155,58],[142,59],[136,54],[140,48],[132,43],[129,40],[129.5,36],[126.5,34.5],[125,39],[121,40],[119,37],[122,31],[118,24],[110,21]],
+"japan":[[130,32],[131,34],[137,37],[140,41],[141,45],[145,43],[142,40],[140,35],[135,33.5]],
+"philippines":[[120,18],[122,18],[126,8],[122,7],[120,14]],
+"n_america":[[192,65],[195,60],[203,58],[212,60],[222,59],[230,52],[236,47],[236,40],[240,34],[245,29],[250,23],[251,28],[255,31],[255,65]],
+"mexico":[[246.5,30.5],[251,24.5],[255,19],[255,31]]},
+"currents":{
+"북적도 해류":[[232,14],[210,13],[180,13],[155,13],[133,14]],
+"쿠로시오 해류":[[129,15],[125,20],[125,26],[131,30.5],[140,34],[149,37]],
+"북태평양 해류":[[153,39],[175,41],[200,42],[222,42]],
+"캘리포니아 해류":[[229,41],[234,34],[239,27],[238,20],[234,15.5]]}}};
+const INFO = {
+  pacific: {
+    "북적도 해류": ["neu", "동서 방향 해류", "동 → 서", "무역풍의 영향으로 북태평양의 저위도에서 서쪽으로 흘러요.", [170, 8.6, "left"]],
+    "쿠로시오 해류": ["warm", "난류", "남 → 북", "서쪽으로 흐르던 북적도 해류가 대륙에 막혀 북쪽으로 흐르는 해류예요. 저위도의 에너지를 고위도 쪽으로 옮겨요.", [133, 26.2, "left"]],
+    "북태평양 해류": ["neu", "동서 방향 해류", "서 → 동", "편서풍의 영향으로 북태평양의 중위도에서 동쪽으로 흘러요.", [176, 37, "left"]],
+    "캘리포니아 해류": ["cold", "한류", "북 → 남", "동쪽으로 흐르던 북태평양 해류가 대륙에 막혀 남쪽으로 갈라진 해류예요. 흐르는 해안은 대체로 서늘해요.", [234, 28, "right"]]
+  },
+  korea: {
+    "쿠로시오 해류": ["warm", "난류", "남서 → 북동", "동중국해에서 일본 남쪽을 따라 흘러요. 우리나라 주변 난류의 근원이에요.", [134.5, 31, "left"]],
+    "쓰시마 난류": ["warm", "난류", "남 → 북동", "쿠로시오 해류에서 갈라져 대한 해협을 지나 동해로 들어온 뒤, 일본 서쪽 연안을 따라 흘러요.", [138, 40.7, "right"]],
+    "황해 난류": ["warm", "난류", "남 → 북", "제주도 서쪽을 지나 황해로 올라가요. 겨울철에 주로 나타난다는 연구가 있습니다.", [124.2, 34, "right"]],
+    "동한 난류": ["warm", "난류", "남 → 북, 이후 동쪽", "대한 해협을 지난 난류의 일부가 동해안을 따라 북쪽으로 흐르다가 북위 37~39° 부근에서 동쪽으로 흘러요.", [132.6, 38.35, "left"]],
+    "연해주 한류": ["cold", "한류", "북동 → 남서", "연해주 연안을 따라 남서쪽으로 흘러요.", [136.6, 42.6, "left"]],
+    "북한 한류": ["cold", "한류", "북 → 남", "연해주 한류에서 이어져 동해안을 따라 남쪽으로 흘러요.", [130.4, 40.2, "left"]]
+  }
+};
+const ZONE = "조경 수역";
+const mp = {map: "pacific", sel: null, names: true, wind: true};
+function project(map, W, H){
+  const m = MAPS[map], c = Math.cos((m.lat[0] + m.lat[1]) / 2 * Math.PI / 180);
+  const s = Math.min(W / ((m.lon[1] - m.lon[0]) * c), H / (m.lat[1] - m.lat[0]));
+  const w = (m.lon[1] - m.lon[0]) * c * s, h = (m.lat[1] - m.lat[0]) * s, ox = (W - w) / 2, oy = (H - h) / 2;
+  return {s, c, w, h, ox, oy, P: (lon, lat) => [ox + (lon - m.lon[0]) * c * s, oy + (m.lat[1] - lat) * s]};
+}
+// 점열을 부드럽게 잇는다(점은 모두 지나고, 순서 = 흐르는 방향)
+function smooth(pts){
+  const out = [], n = pts.length, k = .35;
+  for (let i = 0; i < n - 1; i++){
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n - 1, i + 2)];
+    for (let j = 0; j < 12; j++){
+      const t = j / 12, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(q => (2*t3 - 3*t2 + 1) * b[q] + (t3 - 2*t2 + t) * k * (c[q] - a[q]) + (3*t2 - 2*t3) * c[q] + (t3 - t2) * k * (d[q] - b[q])));
+    }
+  }
+  out.push(pts[n - 1]); return out;
+}
+const CURVES = {};
+for (const m in MAPS){ CURVES[m] = {}; for (const n in MAPS[m].currents) CURVES[m][n] = smooth(MAPS[m].currents[n]); }
+
+function buildCurrBtns(){
+  const names = Object.keys(INFO[mp.map]).concat(mp.map === "korea" ? [ZONE] : []);
+  $("currBtns").innerHTML = names.map((n, i) => "<button class='b' id='curr" + i + "' data-n='" + n + "' aria-pressed='false'>" + n + "</button>").join("");
+  for (const b of $("currBtns").children) b.onclick = () => { mp.sel = mp.sel === b.dataset.n ? null : b.dataset.n; updMap(); };
+}
+function updMap(){
+  const pac = mp.map === "pacific";
+  press("btnPacific", pac); press("btnKorea", !pac); press("btnNames", mp.names); press("btnWind", pac && mp.wind);
+  $("btnWind").disabled = !pac; $("lgWind").classList.toggle("hidden", !(pac && mp.wind)); $("lgNeu").classList.toggle("hidden", !pac);
+  for (const b of $("currBtns").children) b.setAttribute("aria-pressed", b.dataset.n === mp.sel ? "true" : "false");
+  let h;
+  if (mp.sel === ZONE) h = "<b>조경 수역</b><br>동한 난류와 북한 한류가 만나는 동해의 해역이에요. 난류성 어종과 한류성 어종이 함께 모여 좋은 어장이 돼요.<br><br>위치는 계절에 따라 달라져요. 난류가 강한 여름에는 북쪽으로, 한류가 강한 겨울에는 남쪽으로 이동해요.";
+  else if (mp.sel){
+    const [k, kind, dir, d] = INFO[mp.map][mp.sel];
+    h = "<b style='font-size:1.1rem' class='" + {warm: "cw", cold: "cc", neu: "cn"}[k] + "'>" + mp.sel + "</b><br>종류: <b>" + kind + "</b><br>흐르는 방향: <b>" + dir + "</b><br>" + d
+      + (k === "warm" ? "<br><span class='small'>난류: 주변 해수보다 상대적으로 따뜻한 해류</span>" : k === "cold" ? "<br><span class='small'>한류: 주변 해수보다 상대적으로 차가운 해류</span>" : "");
+  }
+  else if (pac) h = "<b>북태평양의 표층 해류는 시계 방향으로 순환해요.</b><br>북적도 해류 → 쿠로시오 해류 → 북태평양 해류 → 캘리포니아 해류 → 다시 북적도 해류<br><br>"
+    + (mp.wind ? "바람 화살표와 해류를 비교해 보세요. 무역풍 지역에서는 서쪽으로, 편서풍 지역에서는 동쪽으로 흐르지만 바람의 방향과 똑같지는 않아요."
+               : "바람 화살표를 켜고 해류의 방향과 비교해 보세요.");
+  else h = "<b>우리나라 주변에는 난류와 한류가 모두 흘러요.</b><br>난류의 근원은 쿠로시오 해류이고, 동해에서는 동한 난류와 북한 한류가 만나 조경 수역을 이뤄요.<br><br>해류를 골라 이름과 방향을 살펴보세요. 이 지도는 참고용이에요.";
+  $("mapMsg").innerHTML = h;
+}
+function setMap(m){ if (mp.map !== m){ mp.map = m; mp.sel = null; buildCurrBtns(); } updMap(); }
+$("btnPacific").onclick = () => setMap("pacific");
+$("btnKorea").onclick = () => setMap("korea");
+$("btnNames").onclick = () => { mp.names = !mp.names; updMap(); };
+$("btnWind").onclick = () => { mp.wind = !mp.wind; updMap(); };
+function hitCurrent(x, y){
+  const r = $("cvMap").getBoundingClientRect(), pr = project(mp.map, r.width, r.height);
+  let best = null, bd = 16;
+  for (const n in CURVES[mp.map]) for (const q of CURVES[mp.map][n]){
+    const [a, b] = pr.P(q[0], q[1]), d = Math.hypot(a - x, b - y); if (d < bd){ bd = d; best = n; }
+  }
+  return best;
+}
+$("cvMap").onclick = e => { const n = hitCurrent(e.offsetX, e.offsetY); if (n){ mp.sel = n; updMap(); } };
+$("cvMap").onmousemove = e => { $("cvMap").style.cursor = hitCurrent(e.offsetX, e.offsetY) ? "pointer" : "default"; };
+
+function flow(g, pts, col, t, w, dim){
+  g.globalAlpha = dim ? .35 : 1;
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]));
+  const L = cum[cum.length - 1];
+  const at = d => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const k = (d - cum[i-1]) / (cum[i] - cum[i-1] || 1), a = pts[i-1], b = pts[i];
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+  g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round"; g.lineCap = "round"; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  const end = at(L), stop = L - w * 1.6;
+  for (let d = 0; d < stop; d += 3){ const p = at(d); g.lineTo(p[0], p[1]); } g.stroke();
+  g.fillStyle = col; tri(g, end[0], end[1], at(L - 3)[2], w * 2);
+  const gap = 34; g.strokeStyle = "#fff"; g.lineWidth = 2;
+  for (let d = (t * 22) % gap; d < L - w * 2.6; d += gap) if (d > 5){
+    const p = at(d), s = w * .55; g.save(); g.translate(p[0], p[1]); g.rotate(p[2]);
+    g.beginPath(); g.moveTo(-s, -s); g.lineTo(s * .4, 0); g.lineTo(-s, s); g.stroke(); g.restore();
+  }
+  g.globalAlpha = 1;
+}
+function drawMap(t){
+  const [g, W, H] = fit($("cvMap"));
+  const m = MAPS[mp.map], pr = project(mp.map, W, H), P = pr.P, pac = mp.map === "pacific";
+  g.save(); g.beginPath(); g.rect(pr.ox, pr.oy, pr.w, pr.h); g.clip();
+  g.fillStyle = "#123a58"; g.fillRect(pr.ox, pr.oy, pr.w, pr.h);
+  g.fillStyle = "#5c6b4f"; g.strokeStyle = "#a9b796"; g.lineWidth = 1.2; g.lineJoin = "round";
+  for (const k in m.land){ g.beginPath(); m.land[k].forEach((q, i) => { const p = P(q[0], q[1]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.closePath(); g.fill(); if (k !== "mexico" && k !== "n_america") g.stroke(); }
+  const T = (s, lon, lat, o) => { const p = P(lon, lat); txt(g, s, p[0], p[1], o); };
+  const landT = {al: "center", c: "#e6edd9", b: false, halo: "rgba(50,60,42,.9)"}, seaT = {al: "center", c: "#a9d4ec", size: 15};
+  if (pac){
+    g.setLineDash([3, 6]); g.lineCap = "butt"; g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.2;
+    for (const la of [0, 30, 60]){ const a = P(110, la), b = P(255, la); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    g.setLineDash([]);
+    T("적도(0°)", 111, 1.6); T("북위 30°", 157, 31.6); T("북위 60°", 111, 61.6);
+    T("아시아", 118, 52, landT); T("북아메리카", 243, 50, landT);
+    T("태평양", 195, 32.5, seaT); T("동해", 134.7, 40, {...seaT, size: 14});
+    const a = P(127.7, 37.2), b = P(119.5, 44.3); g.strokeStyle = "#e6edd9"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1] + 8); g.stroke();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(a[0], a[1], 2.5, 0, 7); g.fill(); T("우리나라", 119.5, 44.3, landT);
+  } else {
+    T("중국", 118.7, 32.5, landT); T("우리나라", 127.9, 36.4, landT); T("일본", 138.9, 36, landT); T("러시아", 133.6, 44.6, landT);
+    T("황해", 122.6, 36.1, seaT); T("동해", 135.1, 39.4, {...seaT, size: 18}); T("남해", 127.5, 34.05, seaT);
+    T("제주도", 126.6, 32.8, {al: "center", b: false});
+  }
+  for (const n in CURVES[mp.map]){
+    const col = C[INFO[mp.map][n][0]];
+    flow(g, CURVES[mp.map][n].map(q => P(q[0], q[1])), col, t, mp.sel === n ? 9 : 7, mp.sel && mp.sel !== ZONE && mp.sel !== n);
+  }
+  if (pac && mp.wind){
+    const q = 4 * Math.sin(t * 2);
+    for (const lon of [165, 185, 205, 220]){
+      let a = P(lon + 6, 25), b = P(lon - 6, 19); arrow(g, a[0] - q, a[1] + q * .6, b[0] - q, b[1] + q * .6, "#fff3b0", 4, 11);   // 무역풍: 북동 → 남서
+      a = P(lon - 6, 46.5); b = P(lon + 6, 52.5); arrow(g, a[0] + q, a[1] - q * .6, b[0] + q, b[1] - q * .6, "#fff3b0", 4, 11);     // 편서풍: 남서 → 북동
+    }
+    T("무역풍", 176, 27.2, {c: "#fff3b0", al: "center", size: 15}); T("편서풍", 176, 53.5, {c: "#fff3b0", al: "center", size: 15});
+  }
+  if (!pac){
+    const c = P(130, 38.3), rx = pr.c * pr.s, ry = .6 * pr.s, on = mp.sel === ZONE;
+    g.fillStyle = on ? "rgba(255,209,102,.35)" : "rgba(255,209,102,.12)"; g.beginPath(); g.ellipse(c[0], c[1], rx, ry, 0, 0, 7); g.fill();
+    g.setLineDash([5, 4]); g.strokeStyle = "#ffd166"; g.lineWidth = on ? 3 : 2; g.beginPath(); g.ellipse(c[0], c[1], rx, ry, 0, 0, 7); g.stroke(); g.setLineDash([]);
+    T("조경 수역", 131.0, 39.0, {c: "#ffd166"});
+    for (const [n, lo, la] of [["울릉도", 130.87, 37.5], ["독도", 131.87, 37.24]]){
+      const p = P(lo, la); g.fillStyle = "#fff"; g.strokeStyle = "#0b1b2a"; g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 3.5, 0, 7); g.fill(); g.stroke();
+      if (n === "독도") txt(g, n, p[0] + 8, p[1]); else txt(g, n, p[0] - 13, p[1] + 22);
+    }
+    const a = P(129.0, 34.0), b = P(129.12, 32.9); g.strokeStyle = "#eef6fb"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    txt(g, "대한", b[0], b[1] + 9, {al: "center", b: false}); txt(g, "해협", b[0], b[1] + 26, {al: "center", b: false});
+  }
+  if (mp.names) for (const n in INFO[mp.map]){
+    const [k, kind, , , [lo, la, al]] = INFO[mp.map][n];
+    T(n + (k !== "neu" && !n.includes(kind) ? "(" + kind + ")" : ""), lo, la, {al, size: 15, c: {warm: "#ffb0a8", cold: "#a9d8ff", neu: "#e3cfff"}[k]});
+  }
+  g.restore();
+  g.strokeStyle = "#31556f"; g.lineWidth = 1.5; g.strokeRect(pr.ox + .75, pr.oy + .75, pr.w - 1.5, pr.h - 1.5);
+}
+
+/* ========== ④ 수권의 물 ========== */
+let N = 100;
+function updWater(){
+  const r = calcWater(N), L = v => v.toFixed(3) + " L";
+  $("inN").value = N; $("valN").textContent = N + " L";
+  $("outSea").textContent = L(r.sea); $("outFresh").textContent = L(r.fresh); $("outIce").textContent = L(r.ice);
+  $("outGround").textContent = L(r.ground); $("outRiver").textContent = L(r.river);
+  $("waterMsg").innerHTML = "<b>" + N + " L 중 하천수와 호수의 물은 <span style='white-space:nowrap'>" + L(r.river) + " = " + Math.round(r.river * 1000) + " mL</span>뿐이에요.</b><br>담수의 대부분은 빙하와 지하수예요.";
+}
+$("inN").oninput = e => { N = +e.target.value; updWater(); };
+function drawWater(){
+  const [g, W, H] = fit($("cvWater"));
+  const r = calcWater(N), x0 = 24, w = W - 48, L = v => v.toFixed(3) + " L", ya = 84, bh = Math.min(120, H * .19), yb = H * .56;
+  txt(g, "지구의 물 전체 " + N + " L (실제 비율)", x0, 26, {size: 17});
+  const ws = w * .9747; g.fillStyle = "#2678ad"; g.fillRect(x0, ya, ws, bh); g.fillStyle = "#a5ecff"; g.fillRect(x0 + ws, ya, w - ws, bh);
+  txt(g, "해수 97.47 %", x0 + ws / 2, ya + bh / 2 - 12, {al: "center", size: 18}); txt(g, L(r.sea), x0 + ws / 2, ya + bh / 2 + 14, {al: "center", size: 16});
+  txt(g, "담수 2.53 %, " + L(r.fresh), x0 + w, ya - 18, {al: "right", size: 16, c: "#a5ecff"});
+  g.fillStyle = "rgba(165,236,255,.13)"; g.beginPath(); g.moveTo(x0 + ws, ya + bh); g.lineTo(x0 + w, ya + bh); g.lineTo(x0 + w, yb); g.lineTo(x0, yb); g.closePath(); g.fill();
+  txt(g, "담수만 확대 (담수 전체를 100 %로 본 비율)", x0, yb - 20, {size: 17});
+  const wi = w * 1.76 / 2.53, wg = w * .76 / 2.53, wr = w * .01 / 2.53;
+  g.fillStyle = "#a9dcf0"; g.fillRect(x0, yb, wi, bh); g.fillStyle = "#b98a5a"; g.fillRect(x0 + wi, yb, wg, bh); g.fillStyle = "#ffe14d"; g.fillRect(x0 + wi + wg, yb, wr, bh);
+  txt(g, "빙하 약 69.6 %", x0 + wi / 2, yb + bh / 2 - 12, {al: "center", size: 18, halo: null, c: "#0b1b2a"}); txt(g, L(r.ice), x0 + wi / 2, yb + bh / 2 + 14, {al: "center", size: 16, halo: null, c: "#0b1b2a"});
+  txt(g, "지하수 약 30.0 %", x0 + wi + wg / 2, yb + bh / 2 - 12, {al: "center", size: 18, halo: null, c: "#0b1b2a"}); txt(g, L(r.ground), x0 + wi + wg / 2, yb + bh / 2 + 14, {al: "center", size: 16, halo: null, c: "#0b1b2a"});
+  const xr = x0 + w - wr / 2; g.strokeStyle = "#ffe14d"; g.lineWidth = 2; g.beginPath(); g.moveTo(xr, yb + bh); g.lineTo(xr, yb + bh + 26); g.lineTo(xr - 14, yb + bh + 26); g.stroke();
+  txt(g, "하천수와 호수 약 0.4 %: " + L(r.river) + " = " + Math.round(r.river * 1000) + " mL", xr - 20, yb + bh + 26, {al: "right", size: 16, c: "#ffe14d"});
+  txt(g, "쉽게 이용할 수 있는 물은 주로 하천수와 호수의 물", xr - 20, yb + bh + 52, {al: "right", b: false});
+}
+
+/* ========== ⑥ 생각해 보기 ========== */
+const QS = [
+  ["바람이 강해지면 혼합층의 두께와 표층 수온은 어떻게 될까요?", "더 깊은 곳까지 섞여 혼합층이 두꺼워져요. 따뜻한 표층의 물이 아래의 찬물과 섞이므로 표층 수온은 조금 낮아져요."],
+  ["수온 약층은 왜 위아래로 잘 섞이지 않을까요?", "따뜻하고 가벼운 물이 위에, 차갑고 무거운 물이 아래에 있어 안정하기 때문이에요."],
+  ["염분이 35 psu인 해수 2 kg에서 물만 증발시키면 염류는 몇 g 남을까요?", "35 × 2 = 70 g이에요. 물이 증발해도 염류의 질량은 변하지 않아요."],
+  ["황해의 염분이 동해보다 낮은 까닭은 무엇일까요?", "우리나라와 중국의 큰 강에서 강물이 많이 흘러들기 때문이에요."],
+  ["북태평양에서 북적도 해류와 북태평양 해류의 방향이 반대인 까닭은 무엇일까요?", "북적도 해류는 무역풍, 북태평양 해류는 편서풍의 영향을 받기 때문이에요. 이 해류들이 이어져 시계 방향으로 순환해요."]
+];
+$("panelThink").innerHTML = QS.map(([q, a], i) => "<div class='qcard'><p class='q'><span>Q" + (i + 1) + ".</span> " + q + "</p><button class='b' id='btnAns" + (i + 1) + "' aria-expanded='false' aria-controls='ans" + (i + 1)
+  + "'>답 보기</button><div class='ans hidden' id='ans" + (i + 1) + "'>" + a + "</div></div>").join("")
+  + "<div class='qcard'><p class='q'>탐구 힌트</p><div>Q1은 ① 탭에서 바람 세기만, Q3은 ② 탭에서 처음 해수의 질량을 2 kg으로 맞춘 뒤 물의 증감만 바꾸며 확인해 보세요. Q5는 ③ 탭의 바람 화살표와 함께 보세요.</div></div>";
+QS.forEach((_, i) => $("btnAns" + (i + 1)).onclick = () => {
+  const open = $("ans" + (i + 1)).classList.contains("hidden");
+  QS.forEach((_, j) => { const on = open && j === i; $("ans" + (j + 1)).classList.toggle("hidden", !on); $("btnAns" + (j + 1)).setAttribute("aria-expanded", on); $("btnAns" + (j + 1)).textContent = on ? "답 닫기" : "답 보기"; });
+});
+
+/* ========== 탭과 화면 갱신 ========== */
+const TABS = ["Temp", "Salt", "Map", "Water", "Concept", "Think"];
+const DRAW = {Temp: drawTemp, Salt: drawSalt, Map: drawMap, Water: drawWater};
+let cur = "Temp";
+function show(n){ cur = n; for (const k of TABS){ $("panel" + k).classList.toggle("hidden", k !== n); $("tab" + k).setAttribute("aria-selected", k === n ? "true" : "false"); } }
+TABS.forEach(n => $("tab" + n).onclick = () => show(n));
+updTemp(); updSalt(); buildCurrBtns(); updMap(); updWater();
+(function loop(ms){ if (DRAW[cur]) DRAW[cur](ms / 1000); requestAnimationFrame(loop); })(0);
+</script>
+</body>
+</html>
