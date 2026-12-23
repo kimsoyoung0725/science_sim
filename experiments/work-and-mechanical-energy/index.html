@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일과 역학적 에너지 - 일, 위치 에너지, 운동 에너지, 에너지 전환과 보존</title>
+<style>
+  :root{
+    --bg:#0f1a24; --panel:#18283a; --panel2:#1f3349; --line:#36506e;
+    --text:#eef4fb; --muted:#b4c4d6; --p:#ffb547; --move:#59c3ff;
+    --ep:#5aa9ff; --ek:#6fdc9a; --q:#ff7b6b; --ok:#7fe0a8; --warn:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:0.95rem;word-break:keep-all}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  .ttl{padding-bottom:6px;white-space:nowrap}
+  h1{margin:0;font-size:1.3rem;line-height:1.2}
+  .sub{color:var(--muted);font-size:0.9rem}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;font-family:inherit;
+    border-radius:10px 10px 0 0;padding:6px 13px;font-size:1rem;cursor:pointer;min-height:42px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--p);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:12px 0 12px 12px;
+    padding:10px;display:grid;gap:10px;grid-template-rows:minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 10px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h3{margin:0 0 4px;font-size:1.05rem;flex:none}
+  .grow{flex:1}
+  .cv{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#0a131c}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.35}
+  label{display:block;font-weight:600}
+  .val{color:var(--p);font-weight:700}
+  input[type=range]{width:100%;height:26px;margin:0 0 2px;accent-color:var(--p);cursor:pointer}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .sp{justify-content:space-between}
+  button.b{font-size:0.95rem;min-height:38px;padding:4px 12px;border-radius:10px;border:2px solid var(--line);
+    background:#25405c;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit}
+  button.b:hover:not(:disabled){border-color:var(--p)}
+  button.b.primary{background:#7a4b12;border-color:var(--p)}
+  button.b.active{background:#155a3c;border-color:var(--ok)}
+  button.b:disabled{opacity:0.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  .seg{display:inline-flex}
+  .seg button.b{border-radius:0}
+  .seg button.b:first-child{border-radius:10px 0 0 10px}
+  .seg button.b:last-child{border-radius:0 10px 10px 0}
+  table{width:100%;border-collapse:collapse;font-size:0.95rem}
+  th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td{font-weight:700}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .explain{background:#10263a;border-left:6px solid var(--p);border-radius:8px;padding:8px 12px;font-size:0.95rem;line-height:1.5}
+  .hidden{display:none !important}
+  .formula{font-family:"Consolas","D2Coding",monospace;background:#0b1622;border-radius:6px;padding:1px 8px;display:inline-block}
+  .line{background:#0b1622;border-radius:8px;padding:6px 10px;font-weight:700;font-size:1rem}
+  .cep{color:var(--ep)} .cek{color:var(--ek)} .cq{color:var(--q)}
+  .cf{color:var(--p)} .cm{color:var(--move)}
+
+  #panelWork{grid-template-columns:1.4fr 1fr}
+  #panelEnergy{grid-template-columns:1fr 1fr}
+  #panelFall{grid-template-columns:1.1fr 0.9fr 1.1fr}
+  #panelCoaster{grid-template-columns:1.6fr 1fr}
+  #cmp2{font-size:1rem}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
+  #recTable th,#recTable td{padding:3px 5px;font-size:0.9rem}
+
+  #panelConcept{grid-template-columns:1.25fr 1fr;grid-template-rows:minmax(0,1fr) auto}
+  #panelConcept .card{font-size:0.98rem;line-height:1.5}
+  #panelConcept h3{color:var(--p)}
+  #panelConcept ol,#panelConcept ul{margin:2px 0;padding-left:22px}
+  #panelConcept li{margin-bottom:5px}
+  #panelConcept td{font-weight:500;padding:7px 6px}
+  #panelConcept th{padding:7px 6px;color:var(--text)}
+  .wide{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .miscon{background:#2b2236;border-left:6px solid #ff7b8a;border-radius:8px;padding:8px 10px;font-size:0.95rem;line-height:1.45}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--ok);border-radius:8px;padding:8px 12px;margin-top:auto}
+
+  #panelThink{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .qcard{background:var(--panel);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;min-height:0}
+  .qcard .q{font-size:1.05rem;font-weight:700;margin:0 0 8px}
+  .qcard .q span{color:var(--p)}
+  .qcard .ans{background:#10263a;border-left:6px solid var(--ok);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:0.98rem;line-height:1.5}
+  .qcard .ans.closed{visibility:hidden}
+  .qcard button{align-self:flex-start}
+  .tip{background:var(--panel);border-radius:10px;padding:10px 14px;line-height:1.55;display:flex;flex-direction:column;justify-content:center}
+
+  /* 기준(1366x768)보다 좁거나 낮은 화면: 스크롤 허용 */
+  @media (max-width:1240px),(max-height:700px){
+    html,body{height:auto;overflow:auto}
+    body{min-height:100vh}
+    main{flex:none}
+    .panel{height:auto}
+    .cv{flex:none;height:400px}
+    .cv.s{height:260px}
+    #panelThink{grid-template-rows:auto}
+  }
+  @media (max-width:1240px){
+    header.top{flex-wrap:wrap}
+    .tabs{justify-content:flex-start;margin-left:0}
+  }
+  @media (max-width:1000px){
+    #panelWork,#panelEnergy,#panelCoaster,#panelConcept{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+    #panelFall{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+    #panelFall .col:last-child{grid-column:1/-1}
+  }
+  @media (max-width:640px){
+    #panelFall,#panelThink,.wide,.two{grid-template-columns:minmax(0,1fr)}
+    .ttl{white-space:normal}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">
+    <h1>일과 역학적 에너지</h1>
+    <div class="sub">일 · 위치 에너지 · 운동 에너지 · 전환과 보존</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabWork" role="tab" aria-selected="true" aria-controls="panelWork">① 일</button>
+    <button class="tab" id="tabEnergy" role="tab" aria-selected="false" aria-controls="panelEnergy">② 위치·운동 에너지</button>
+    <button class="tab" id="tabFall" role="tab" aria-selected="false" aria-controls="panelFall">③ 낙하와 에너지</button>
+    <button class="tab" id="tabCoaster" role="tab" aria-selected="false" aria-controls="panelCoaster">④ 롤러코스터</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">⑤ 개념 정리·공식</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑥ 생각해 보기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ① 일 -->
+  <section class="panel" id="panelWork" role="tabpanel" aria-labelledby="tabWork">
+    <div class="col">
+      <div class="card grow">
+        <div class="btns" style="margin-bottom:6px" role="group" aria-label="상황 고르기">
+          <button class="b active" id="sitPush" aria-pressed="true">상자 밀기</button>
+          <button class="b" id="sitLift" aria-pressed="false">들어 올리기</button>
+          <button class="b" id="sitWall" aria-pressed="false">벽 밀기</button>
+          <button class="b" id="sitCarry" aria-pressed="false">들고 걷기</button>
+          <button class="b" id="sitIce" aria-pressed="false">얼음판 미끄러짐</button>
+        </div>
+        <div class="cv"><canvas id="cvWork" aria-label="힘과 이동 방향 그림"></canvas></div>
+        <div class="btns" style="margin-top:6px">
+          <button class="b primary" id="workRun">실행</button>
+          <button class="b" id="workReset">처음으로</button>
+          <span class="small"><b class="cf">주황 화살표</b> 힘 &nbsp; <b class="cm">파란 화살표</b> 이동 (크기가 0이면 화살표가 없어요)</span>
+        </div>
+      </div>
+      <div class="explain" id="workCond"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div id="rowF"><label for="workF">미는 힘 F: <span class="val" id="workFval"></span></label>
+          <input type="range" id="workF" min="10" max="100" step="10" value="50"></div>
+        <div id="rowM"><label for="workM">가방의 질량 m: <span class="val" id="workMval"></span></label>
+          <input type="range" id="workM" min="1" max="10" step="1" value="5"></div>
+        <div id="rowS"><label for="workS">이동 거리 s: <span class="val" id="workSval"></span></label>
+          <input type="range" id="workS" min="1" max="10" step="1" value="5"></div>
+        <div id="rowH"><label for="workH">들어 올린 높이 h: <span class="val" id="workHval"></span></label>
+          <input type="range" id="workH" min="0.5" max="2" step="0.5" value="1"></div>
+        <div class="small" id="workFixed"></div>
+      </div>
+      <div class="card">
+        <h3>측정값 (끝까지 이동했을 때)</h3>
+        <table>
+          <tr><th id="thF">미는 힘</th><td class="num cf" id="outF"></td></tr>
+          <tr><th>이동 거리</th><td class="num cm" id="outS"></td></tr>
+          <tr><th><u>힘의 방향으로</u> 이동한 거리</th><td class="num cm" id="outSf"></td></tr>
+          <tr><th id="thW">한 일</th><td class="num" id="outW" style="font-size:1.15rem"></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>일 = 힘 × 힘의 방향으로 이동한 거리</h3>
+        <div class="line" id="outWorkEq"></div>
+      </div>
+      <div class="explain grow" id="workMsg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ② 위치·운동 에너지 -->
+  <section class="panel hidden" id="panelEnergy" role="tabpanel" aria-labelledby="tabEnergy">
+    <div class="col">
+      <div class="card grow">
+        <div class="btns sp" style="margin-bottom:6px">
+          <div class="seg" role="group" aria-label="에너지 고르기">
+            <button class="b active" id="modeEp" aria-pressed="true">위치 에너지</button>
+            <button class="b" id="modeEk" aria-pressed="false">운동 에너지</button>
+          </div>
+          <div class="btns">
+            <button class="b primary" id="enRun">추 떨어뜨리기</button>
+            <button class="b" id="enReset">처음으로</button>
+          </div>
+        </div>
+        <div class="cv"><canvas id="cvEnergy" aria-label="추와 말뚝, 수레와 나무 도막 그림"></canvas></div>
+      </div>
+      <div class="explain" id="enNote"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="enM"><span id="enMname">추의 질량</span> m: <span class="val" id="enMval"></span></label>
+        <input type="range" id="enM" min="1" max="5" step="1" value="1">
+        <div id="rowEnH"><label for="enH">추의 높이 h: <span class="val" id="enHval"></span></label>
+          <input type="range" id="enH" min="1" max="5" step="1" value="1"></div>
+        <div id="rowEnV" class="hidden"><label for="enV">수레의 속력 v: <span class="val" id="enVval"></span></label>
+          <input type="range" id="enV" min="1" max="6" step="1" value="2"></div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th id="thE">위치 에너지</th><td class="num" id="outEn"></td></tr>
+          <tr><th id="thD">말뚝이 박힌 정도</th><td class="num" id="outEnD"></td></tr>
+        </table>
+        <div class="small" style="margin:6px 0 3px" id="cmpRef"></div>
+        <div class="line" id="outCmp"></div>
+      </div>
+      <div class="two">
+        <div class="card">
+          <div class="btns" style="margin-bottom:4px">
+            <button class="b primary" id="enRecord">기록</button>
+            <button class="b" id="enClear">기록 지우기</button>
+          </div>
+          <table id="recTable"><thead><tr><th class="num">질량<br>(kg)</th><th class="num" id="recX">높이<br>(m)</th><th class="num">에너지<br>(J)</th><th class="num" id="recD">깊이<br>(%)</th></tr></thead>
+            <tbody id="recBody"></tbody></table>
+          <div class="small" id="recMsg" style="margin-top:4px" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h3 id="graphTitle"></h3>
+          <div class="cv s"><canvas id="cvGraph" aria-label="높이 또는 속력과 에너지의 관계 그래프"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 낙하 -->
+  <section class="panel hidden" id="panelFall" role="tabpanel" aria-labelledby="tabFall">
+    <div class="col">
+      <div class="card grow">
+        <h3>가만히 놓은 공의 낙하</h3>
+        <div class="cv"><canvas id="cvFall" aria-label="떨어지는 공과 높이 눈금"></canvas></div>
+        <div class="small" style="margin-top:4px">공기 저항은 없다고 가정. 느린 재생(실제의 ½ 속도). 공의 크기는 실제와 달라요.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card grow">
+        <h3>에너지 막대</h3>
+        <div class="cv"><canvas id="cvFallBar" aria-label="위치, 운동, 역학적 에너지 막대"></canvas></div>
+        <div class="small" style="margin-top:4px">세로축의 최댓값은 처음 역학적 에너지에 맞춰 바뀌어요. 막대 길이보다 수치를 비교하세요.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="fallM">공의 질량 m: <span class="val" id="fallMval"></span></label>
+        <input type="range" id="fallM" min="1" max="5" step="1" value="2">
+        <label for="fallH0">처음 높이 H: <span class="val" id="fallH0val"></span></label>
+        <input type="range" id="fallH0" min="2" max="10" step="1" value="10">
+        <label for="fallh">현재 높이 h: <span class="val" id="fallhval"></span> <span class="small">(직접 옮겨 보세요)</span></label>
+        <input type="range" id="fallh" min="0" max="10" step="0.1" value="10">
+        <div class="btns" style="margin-top:2px">
+          <button class="b primary" id="fallRun">놓기</button>
+          <button class="b" id="fallPause" disabled>일시 정지</button>
+          <button class="b" id="fallReset">처음으로</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th class="cep">위치 에너지 9.8mh</th><td class="num" id="outFEp"></td></tr>
+          <tr><th class="cek">운동 에너지 ½mv²</th><td class="num" id="outFEk"></td></tr>
+          <tr><th>역학적 에너지 (합)</th><td class="num" id="outFE"></td></tr>
+          <tr><th>속력</th><td class="num" id="outFv"></td></tr>
+        </table>
+      </div>
+      <div class="explain" id="fallMsg" aria-live="polite"></div>
+      <div class="explain grow" style="border-color:var(--ek)"><b>질량을 바꾸면?</b> 같은 높이에서의 속력은 그대로이고, 에너지는 질량에 비례해서 커져요.
+        <div class="small" style="margin-top:4px">속력(≈)은 반올림한 값이라 ½mv²에 다시 넣으면 운동 에너지와 조금 다를 수 있어요.</div></div>
+    </div>
+  </section>
+
+  <!-- ④ 롤러코스터 -->
+  <section class="panel hidden" id="panelCoaster" role="tabpanel" aria-labelledby="tabCoaster">
+    <div class="col">
+      <div class="card grow">
+        <div class="cv"><canvas id="cvCoaster" aria-label="롤러코스터 레일과 열차"></canvas></div>
+        <div class="btns" style="margin-top:6px">
+          <button class="b primary" id="coRun">출발</button>
+          <button class="b" id="coPause" disabled>일시 정지</button>
+          <button class="b" id="coReset">처음으로</button>
+          <span class="small" style="margin-left:8px">바로 가기</span>
+          <button class="b" id="goA">A</button><button class="b" id="goB">B</button><button class="b" id="goC">C</button><button class="b" id="goD">D</button>
+          <span class="small">느린 재생(실제의 ½ 속도)</span>
+        </div>
+        <label for="coX" style="margin-top:4px">열차 위치 (출발점에서 수평 거리): <span class="val" id="coXval"></span></label>
+        <input type="range" id="coX" min="0" max="18" step="0.1" value="0">
+        <div class="small">열차는 레일에서 떨어지지 않게 고정되어 있다고 가정해요. 열차의 크기는 실제와 달라요.</div>
+      </div>
+      <div class="explain" id="coMsg" aria-live="polite" style="min-height:78px"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="coM">열차의 질량 m: <span class="val" id="coMval"></span></label>
+        <input type="range" id="coM" min="100" max="500" step="100" value="200">
+        <label for="coH">출발 높이 H: <span class="val" id="coHval"></span></label>
+        <input type="range" id="coH" min="4" max="10" step="1" value="8">
+        <div class="btns" style="margin-top:2px"><b>마찰</b>
+          <div class="seg" role="group" aria-label="마찰">
+            <button class="b active" id="fricOff" aria-pressed="true">없음 (이상적)</button>
+            <button class="b" id="fricOn" aria-pressed="false">있음</button>
+          </div></div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>높이 / 속력</th><td class="num"><span id="outCy"></span> / <span id="outCv"></span></td></tr>
+          <tr><th class="cep">위치 에너지</th><td class="num" id="outCEp"></td></tr>
+          <tr><th class="cek">운동 에너지</th><td class="num" id="outCEk"></td></tr>
+          <tr><th>역학적 에너지 (위치 + 운동)</th><td class="num" id="outCEm"></td></tr>
+          <tr id="rowQ"><th class="cq">마찰로 생긴 열에너지</th><td class="num" id="outCQ"></td></tr>
+          <tr id="rowT"><th>전체 에너지 (역학적 + 열)</th><td class="num" id="outCT"></td></tr>
+        </table>
+      </div>
+      <div class="card grow">
+        <div class="cv s"><canvas id="cvCoBar" aria-label="롤러코스터 에너지 막대"></canvas></div>
+        <div class="small" id="coBarNote" style="margin-top:4px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 개념 -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card">
+      <h3>핵심 공식</h3>
+      <table>
+        <tr><th style="width:27%">일 (단위 J, 줄)</th><td><span class="formula">일 = 힘 × 힘의 방향으로 이동한 거리</span><br>1 J = 1 N × 1 m. 물체에 일을 하면 에너지가 <b>전달</b>돼요.</td></tr>
+        <tr><th>무게</th><td><span class="formula">무게(N) = 9.8 × 질량(kg)</span> 물체에 작용하는 중력의 크기</td></tr>
+        <tr><th class="cep">중력에 의한<br>위치 에너지</th><td><span class="formula">E = 9.8 × m × h</span> 질량과 높이에 각각 비례<br>기준면에서 높이 h까지 천천히 들어 올릴 때 한 일과 같아요.</td></tr>
+        <tr><th class="cek">운동 에너지</th><td><span class="formula">E = ½ × m × v²</span> 질량에 비례, <b>속력의 제곱</b>에 비례<br>속력 2배 → 4배, 속력 3배 → 9배</td></tr>
+        <tr><th>역학적 에너지</th><td><span class="formula">위치 에너지 + 운동 에너지</span><br>공기 저항과 마찰이 없으면 일정하게 <b>보존</b>돼요.</td></tr>
+        <tr><th>낙하할 때</th><td>감소한 위치 에너지 = 증가한 운동 에너지<br><span class="formula">9.8 × m × (H − h) = ½ × m × v²</span></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>일이 0인 경우</h3>
+      <ol>
+        <li><b>이동 거리가 0</b>: 벽을 밀었지만 움직이지 않을 때</li>
+        <li><b>힘과 이동 방향이 수직</b>: 가방을 들고 수평으로 일정한 속력으로 걸을 때 (드는 힘은 위쪽, 이동은 옆쪽)</li>
+        <li><b>이동 방향으로 작용하는 힘이 0</b>: 마찰이 없는 얼음판에서 일정한 속력으로 미끄러질 때</li>
+      </ol>
+      <h3 style="margin-top:6px">마찰이나 공기 저항이 있으면</h3>
+      <ul>
+        <li>역학적 에너지는 줄어들지만 사라지는 것이 아니라 주로 <b class="cq">열에너지</b>로 전환돼요.</li>
+        <li>전환된 에너지까지 모두 더한 전체 에너지는 보존돼요.</li>
+      </ul>
+      <div class="more"><b style="color:var(--ok)">더 알아보기 (참고용, 중학교 수준 밖)</b><br>
+        낙하 속력은 <span class="formula">v = √(2 × 9.8 × (H − h))</span><br>
+        <span class="small">식에 질량이 없으므로 속력은 질량과 관계없어요. 예: 10 m 낙하 → 약 14.0 m/s</span></div>
+    </div>
+    <div class="wide">
+      <div class="miscon"><b>오해 ① "힘이 들면 일을 한 것이다"</b><br>과학에서는 힘의 방향으로 이동해야 일을 한 거예요. 벽을 아무리 세게 밀어도 벽이 움직이지 않으면 벽에 한 일은 0&nbsp;J이에요.</div>
+      <div class="miscon"><b>오해 ② "속력이 2배면 운동 에너지도 2배다"</b><br>운동 에너지는 속력의 제곱에 비례하므로 4배가 돼요. ② 탭에서 배수를 확인해 보세요.</div>
+      <div class="miscon"><b>오해 ③ "땅에 닿으면 에너지가 사라진다"</b><br>충돌한 뒤에는 열, 소리 등 다른 에너지로 전환돼요. 에너지가 없어지는 것이 아니에요.</div>
+    </div>
+  </section>
+
+  <!-- ⑥ 생각해 보기 -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink">
+    <div class="qcard"><p class="q"><span>Q1.</span> 무게가 40 N인 가방을 들고 일정한 속력으로 수평으로 10 m 걸었다. 가방을 드는 힘이 한 일은 얼마일까?</p>
+      <button class="b" id="btnAns1" aria-expanded="false" aria-controls="ans1">답 보기</button>
+      <div class="ans closed" id="ans1">0 J. 드는 힘은 위쪽, 이동은 수평이어서 힘의 방향으로 이동한 거리가 0이에요. 같은 가방을 천천히 1 m 들어 올리면 40 N × 1 m = 40&nbsp;J이에요.</div></div>
+    <div class="qcard"><p class="q"><span>Q2.</span> 자동차의 속력이 2배, 3배가 되면 운동 에너지는 몇 배가 될까?</p>
+      <button class="b" id="btnAns2" aria-expanded="false" aria-controls="ans2">답 보기</button>
+      <div class="ans closed" id="ans2">4배, 9배. 운동 에너지는 속력의 제곱에 비례해요. 그래서 같은 힘으로 멈출 때 제동 거리도 4배, 9배로 길어져요.</div></div>
+    <div class="qcard"><p class="q"><span>Q3.</span> 질량 2 kg인 물체를 10 m 높이에서 가만히 놓았다. 5 m 높이를 지날 때 위치 에너지와 운동 에너지는? (공기 저항 무시)</p>
+      <button class="b" id="btnAns3" aria-expanded="false" aria-controls="ans3">답 보기</button>
+      <div class="ans closed" id="ans3">역학적 에너지는 9.8 × 2 × 10 = 196 J. 5 m에서 위치 에너지 98 J, 운동 에너지 98&nbsp;J이에요. 처음 높이의 절반에서는 두 에너지가 같아요.</div></div>
+    <div class="qcard"><p class="q"><span>Q4.</span> 가만히 출발한 롤러코스터가 처음 높이보다 높은 언덕을 오를 수 있을까? (중간에 끌어 올리는 장치 없음)</p>
+      <button class="b" id="btnAns4" aria-expanded="false" aria-controls="ans4">답 보기</button>
+      <div class="ans closed" id="ans4">없어요. 역학적 에너지가 처음보다 커질 수 없기 때문이에요. 실제로는 마찰과 공기 저항이 있어서 다음 언덕은 처음보다 더 낮아야 해요.</div></div>
+    <div class="qcard"><p class="q"><span>Q5.</span> 실제 롤러코스터가 결국 멈추면 에너지는 사라진 걸까?</p>
+      <button class="b" id="btnAns5" aria-expanded="false" aria-controls="ans5">답 보기</button>
+      <div class="ans closed" id="ans5">아니에요. 마찰과 공기 저항 때문에 역학적 에너지가 열에너지 등으로 전환된 거예요. 전체 에너지는 보존돼요.</div></div>
+    <div class="tip"><b style="color:var(--p)">실험으로 확인해 보기</b>
+      <span>Q1은 ① 탭의 [들고 걷기]와 [들어 올리기]를 비교해 보세요.<br>Q2는 ② 탭에서 속력을 1, 2, 3 m/s로 바꾸며 기록해 보세요.<br>Q3은 ③ 탭, Q4와 Q5는 ④ 탭에서 확인할 수 있어요.</span></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ================= 계산 (그리기와 분리) ================= */
+const G = 9.8;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const rnd = (x, d) => { const k = 10 ** d, r = Math.round(x * k + 1e-7) / k; return r === 0 ? 0 : r; };
+const fmt = (x, d) => Number.isFinite(x) ? rnd(x, d).toFixed(d) : "-";
+// 반올림해도 값이 같으면 "=", 달라지면 "≈"
+const eq = (x, d) => (Math.abs(rnd(x, d) - x) < 1e-6 ? "= " : "≈ ") + fmt(x, d);
+
+// ① F: 힘, s: 이동 거리, sf: 힘의 방향으로 이동한 거리
+function calcWork(sit, F, m, s, h){
+  if (sit === "push") return { F, s, sf: s, W: F * s };
+  if (sit === "lift") return { F: G * m, s: h, sf: h, W: G * m * h };
+  if (sit === "wall") return { F, s: 0, sf: 0, W: 0 };
+  if (sit === "carry") return { F: G * m, s, sf: 0, W: 0 };
+  return { F: 0, s, sf: s, W: 0 };
+}
+// ②
+const FRIC = 20, EPMAX = 245;
+function calcEp(m, h){ const E = G * m * h; return { E, pct: E / EPMAX * 100 }; }
+function calcEk(m, v){ const E = 0.5 * m * v * v; return { E, d: E / FRIC }; }
+// ③ 표시 E, Ep를 먼저 반올림하고 Ek는 표시값의 차로 구해 합이 맞게 한다
+function calcFall(m, H, h){
+  h = clamp(h, 0, H);
+  const E = rnd(G * m * H, 1), Ep = rnd(G * m * h, 1);
+  return { E, Ep, Ek: rnd(E - Ep, 1), v: Math.sqrt(Math.max(0, 2 * G * (H - h))) };
+}
+// ④
+function railY(x, H){
+  if (x <= 6) return H * (1 - Math.sin(Math.PI * x / 12));
+  if (x <= 12) return 0.3 * H * (1 - Math.cos(Math.PI * (x - 6) / 6));
+  return 0.2 * H + 0.2 * H * (1 + Math.cos(Math.PI * (x - 12) / 6));
+}
+function railSlope(x, H){
+  if (x <= 6) return -H * Math.PI / 12 * Math.cos(Math.PI * x / 12);
+  if (x <= 12) return 0.3 * H * Math.PI / 6 * Math.sin(Math.PI * (x - 6) / 6);
+  return -0.2 * H * Math.PI / 6 * Math.sin(Math.PI * (x - 12) / 6);
+}
+function calcCoaster(m, H, x, fric){
+  x = clamp(x, 0, 18);
+  const y = railY(x, H), e0 = G * m * H, ep = G * m * y, q = fric ? 0.05 * G * m * x : 0;
+  const v = Math.sqrt(Math.max(0, 2 * (e0 - ep - q) / m));
+  const E0 = rnd(e0, 0), Ep = rnd(ep, 0), Q = rnd(q, 0);
+  const Ek = Math.max(0, E0 - Ep - Q);
+  return { y, v, E0, Ep, Q, Ek, Em: Ep + Ek };
+}
+const vText = v => v < 1e-9 ? "0.0 m/s" : "≈ " + fmt(v, 1) + " m/s";
+
+/* ================= 상태 ================= */
+const S = {
+  tab: "Work",
+  w: { sit: "push", F: 50, m: 5, s: 5, h: 1, p: 0, t: 0, run: false },          // p: 진행 비율 0~1
+  e: { mode: "Ep", mP: 1, h: 1, mK: 1, v: 2, t: 0, run: false, done: false, rec: { Ep: [], Ek: [] } },
+  f: { m: 2, H: 10, h: 10, run: false },
+  c: { m: 200, H: 8, x: 0, fric: false, run: false },
+};
+const $ = id => document.getElementById(id);
+const C = { text: "#eef4fb", muted: "#b4c4d6", F: "#ffb547", mv: "#59c3ff", ep: "#5aa9ff", ek: "#6fdc9a", q: "#ff7b6b" };
+
+/* ================= 그리기 도구 ================= */
+function fit(cv){
+  const w = cv.parentElement.clientWidth, h = cv.parentElement.clientHeight;
+  if (!w || !h) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.W = w;
+  return { c, W: w, H: h };
+}
+function text(c, s, x, y, color, size, align, bold, bg){
+  c.font = (bold ? "700 " : "") + (size || 15) + "px Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif";
+  const w = c.measureText(s).width;
+  align = align || "center";
+  let x0 = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  x0 = clamp(x0, 6, Math.max(6, c.W - w - 6)); // 캔버스 밖으로 나가지 않게
+  if (bg){ c.fillStyle = "#0a131c"; c.fillRect(x0 - 4, y - size * 0.72, w + 8, size * 1.44); }
+  c.fillStyle = color || C.text; c.textAlign = "left"; c.textBaseline = "middle";
+  c.fillText(s, x0, y);
+  return w;
+}
+function line(c, x1, y1, x2, y2, color, w, dash){
+  c.strokeStyle = color; c.lineWidth = w || 2; c.setLineDash(dash || []);
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]);
+}
+function arrow(c, x1, y1, x2, y2, color, w){
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hd = Math.min(13, L * 0.8);
+  c.save(); c.translate(x1, y1); c.rotate(a);
+  c.fillStyle = color; c.fillRect(0, -(w || 5) / 2, L - hd + 1, w || 5);
+  c.beginPath(); c.moveTo(L, 0); c.lineTo(L - hd, -hd * 0.62); c.lineTo(L - hd, hd * 0.62); c.closePath(); c.fill();
+  c.restore();
+}
+function ground(c, W, H, y, color){ c.fillStyle = color || "#2a3a30"; c.fillRect(0, y, W, H - y); line(c, 0, y, W, y, "#9db2a4", 2); }
+// 두 마디 팔·다리
+function limb(c, x1, y1, x2, y2, seg, bend, w){
+  const d = Math.hypot(x2 - x1, y2 - y1), k = Math.max(0, seg * seg - d * d / 4);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, o = Math.sqrt(k) * bend, dd = d || 1;
+  c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1);
+  c.lineTo(mx - (y2 - y1) / dd * o, my + (x2 - x1) / dd * o); c.lineTo(x2, y2); c.stroke();
+}
+// 사람(오른쪽을 봄). sc: px/m, sh: 어깨 높이(m), lean: 어깨가 앞으로 나온 정도(m), hand: 손 위치(px)
+function person(c, x, gy, sc, sh, lean, hand, step){
+  const hip = Math.max(0.36, sh - 0.55), hx = x, hy = gy - hip * sc, sx = x + lean * sc, sy = gy - sh * sc;
+  c.strokeStyle = "#dbe6f2"; c.lineCap = "round"; c.lineJoin = "round";
+  limb(c, hx, hy, x - 0.16 * sc * (step === undefined ? 1 : Math.cos(step)), gy - 2, 0.44 * sc, -1, 0.09 * sc);
+  limb(c, hx, hy, x + 0.16 * sc * (step === undefined ? 1 : Math.cos(step)), gy - 2, 0.44 * sc, -1, 0.09 * sc);
+  c.strokeStyle = "#7f9fc2"; c.lineWidth = 0.2 * sc; c.beginPath(); c.moveTo(hx, hy); c.lineTo(sx, sy); c.stroke();
+  c.strokeStyle = "#dbe6f2"; limb(c, sx, sy, hand[0], hand[1], 0.38 * sc, 1, 0.075 * sc);
+  c.fillStyle = "#f0d2b0"; c.beginPath(); c.arc(sx + 0.03 * sc, sy - 0.2 * sc, 0.13 * sc, 0, 7); c.fill();
+  c.lineCap = "butt";
+}
+function box(c, x, y, w, h, fill, stroke){ c.fillStyle = fill; c.fillRect(x, y, w, h); c.strokeStyle = stroke; c.lineWidth = 2; c.strokeRect(x, y, w, h); }
+function bag(c, cx, top, w, h){
+  c.strokeStyle = "#e6c27a"; c.lineWidth = 2; c.beginPath(); c.arc(cx, top, w * 0.2, Math.PI, 0); c.stroke();
+  box(c, cx - w / 2, top, w, h, "#8a5a2b", "#e6c27a");
+}
+
+/* ================= ① 일 ================= */
+const FNAME = { push: "미는 힘", lift: "드는 힘", wall: "미는 힘", carry: "드는 힘", ice: "이동 방향의 힘" };
+function workNow(){ // 지금까지 이동한 거리(0.1 m 단위로 표시)와 한 일
+  const w = S.w, r = calcWork(w.sit, w.F, w.m, w.s, w.h), s = rnd(r.s * w.p, 1);
+  const sf = r.sf === 0 ? 0 : s;
+  return { r, s, sf, W: r.F * sf };
+}
+function drawWork(){
+  const g = fit($("cvWork")); if (!g) return;
+  const { c, W, H } = g, w = S.w, now = workNow(), r = now.r, gy = w.sit === "lift" || w.sit === "wall" ? H - 84 : Math.round(H * 0.7);
+  ground(c, W, H, gy, w.sit === "ice" ? "#274a66" : undefined);
+  // 지금까지 한 일
+  const Fs = fmt(r.F, w.sit === "lift" || w.sit === "carry" ? 1 : 0), hw = Math.min(330, W - 28);
+  box(c, 12, 12, hw, 78, "#132435", "#36506e");
+  text(c, "지금까지 " + FNAME[w.sit] + "이 한 일", 24, 30, C.muted, 14, "left");
+  text(c, Fs + " N × " + fmt(now.sf, 1) + " m " + eq(now.W, 1) + " J", 24, 54, C.text, 19, "left", true);
+  c.fillStyle = "#0a131c"; c.fillRect(24, 72, hw - 24, 8);
+  c.fillStyle = C.F; c.fillRect(24, 72, (hw - 24) * (r.W > 0 ? clamp(now.W / r.W, 0, 1) : 0), 8);
+  const flen = 14 + r.F * 0.75; // 힘 화살표 길이
+
+  if (w.sit === "lift"){
+    const sc = Math.min(95, (gy - 116) / 2.32), bx = Math.max(W * 0.58, 380), by = gy - w.h * w.p * sc, bs = 0.3 * sc;
+    const rx = bx + 135;
+    line(c, rx, gy, rx, gy - 2 * sc, C.muted, 2);
+    for (let i = 0; i <= 4; i++){ const y = gy - i * 0.5 * sc; line(c, rx, y, rx + 8, y, C.muted, 2); text(c, fmt(i * 0.5, 1) + " m", rx + 14, y - (i ? 0 : 8), C.muted, 14, "left"); }
+    line(c, bx - bs, by, rx, by, "#6d8299", 1, [4, 4]);
+    const hx = bx - bs / 2, hy = by - 3;
+    const sh = clamp((gy - hy) / sc + 0.72, 0.76, 1.42);
+    person(c, bx - bs / 2 - 0.28 * sc, gy, sc, sh, 0.22 * (1.42 - sh) / 0.66, [hx, hy]);
+    bag(c, bx, by - bs, bs, bs);
+    arrow(c, bx, by - bs - 4, bx, by - bs - 4 - flen, C.F, 6);
+    text(c, "드는 힘 " + Fs + " N", bx + 11, by - bs - 4 - flen + 8, C.F, 15, "left", true);
+    arrow(c, rx - 14, gy, rx - 14, by, C.mv, 6);
+    text(c, now.s > 0 ? "이동(위쪽) " + fmt(now.s, 1) + " m" : "이동 0 m (시작 위치)", bx + 40, gy + 26, C.mv, 15, "left", true);
+    text(c, "0 m = 바닥(기준면)", 24, gy + 26, C.muted, 14, "left");
+    return;
+  }
+  if (w.sit === "wall"){
+    const sc = Math.min(100, (gy - 110) / 1.9), wx = W * 0.5, wh = 1.95 * sc, ww = Math.min(230, W * 0.38);
+    box(c, wx, gy - wh, ww, wh, "#5d3b33", "#a9766a");
+    c.strokeStyle = "#7d554b"; c.lineWidth = 1;
+    for (let i = 1; i < 8; i++){
+      const y = gy - wh * i / 8; line(c, wx, y, wx + ww, y, "#7d554b", 1);
+      for (let k = 0; k < 6; k++){ const x = wx + (k + (i % 2 ? 0.5 : 1)) * ww / 6; if (x < wx + ww) line(c, x, y, x, y + wh / 8, "#7d554b", 1); }
+    }
+    const hy = gy - 1.15 * sc;
+    person(c, wx - 0.75 * sc, gy, sc, 1.33 , 0.2, [wx, hy]);
+    arrow(c, wx + 3, hy, wx + 3 + flen, hy, C.F, 7);
+    text(c, "미는 힘 " + Fs + " N", wx + 10, hy - 22, C.F, 15, "left", true, true);
+    text(c, w.run ? "미는 중... 벽은 움직이지 않아요. 이동 0 m" : "벽은 움직이지 않아요. 이동 0 m", wx, gy + 28, C.mv, 15, "center", true);
+    return;
+  }
+  // 수평으로 움직이는 세 상황 (같은 축척)
+  const sc = W / 14.2, x0 = 1.7 * sc, X = x0 + w.s * w.p * sc;
+  for (let i = 0; i <= 10; i++){
+    const x = x0 + i * sc; line(c, x, gy, x, gy + 7, C.muted, 2);
+    text(c, i + (i === 10 ? " m" : ""), x, gy + 18, i === w.s || i === 0 ? C.text : C.muted, 14, "center", i === w.s);
+  }
+  line(c, x0 + w.s * sc, gy, x0 + w.s * sc, gy - 1.9 * sc, "#6d8299", 2, [5, 5]);
+  if (w.sit === "push"){
+    const bs = 0.8 * sc, hx = X - bs / 2, hy = gy - 0.62 * sc;
+    person(c, hx - 0.62 * sc, gy, sc, 1.22, 0.24, [hx, hy], w.run ? w.s * w.p * 5 : undefined);
+    box(c, hx, gy - bs, bs, bs, "#8a5a2b", "#e6c27a");
+    arrow(c, X, gy - bs / 2, X + flen, gy - bs / 2, C.F, 7);
+    text(c, "미는 힘 " + Fs + " N", hx + 2, gy - bs - 16, C.F, 15, "left", true, true);
+  } else if (w.sit === "carry"){
+    const top = gy - 1.0 * sc, bs = 0.4 * sc;
+    person(c, X - 0.45 * sc, gy, sc, 1.4, 0.02, [X - 2, top - 4], w.run ? w.s * w.p * 5 : undefined);
+    bag(c, X, top, bs, bs);
+    arrow(c, X, top - 6, X, top - 6 - flen, C.F, 6);
+    text(c, "드는 힘 " + Fs + " N (위쪽)", X, Math.min(top - 6 - flen - 13, gy - 1.73 * sc - 14), C.F, 15, "center", true, true);
+  } else {
+    c.fillStyle = "#9fb3c8"; c.beginPath(); c.ellipse(X, gy - 0.13 * sc, 0.36 * sc, 0.13 * sc, 0, 0, 7); c.fill();
+    c.strokeStyle = "#d94f4f"; c.lineWidth = 4; c.beginPath(); c.moveTo(X, gy - 0.25 * sc); c.lineTo(X, gy - 0.4 * sc); c.lineTo(X + 0.24 * sc, gy - 0.4 * sc); c.stroke();
+    text(c, "이동 방향으로 작용하는 힘 0", X, gy - 0.4 * sc - 22, C.F, 15, "center", true, true);
+  }
+  if (now.s > 0) arrow(c, x0, gy + 38, X, gy + 38, C.mv, 7);
+  text(c, now.s > 0 ? "이동(수평) " + fmt(now.s, 1) + " m" : "이동 0 m (시작 위치)", x0, gy + 61, C.mv, 15, "left", true);
+}
+function updWork(){
+  const w = S.w, r = calcWork(w.sit, w.F, w.m, w.s, w.h), st = w.sit, byMass = st === "lift" || st === "carry";
+  $("rowF").classList.toggle("hidden", !(st === "push" || st === "wall"));
+  $("rowM").classList.toggle("hidden", !byMass);
+  $("rowS").classList.toggle("hidden", !(st === "push" || st === "carry" || st === "ice"));
+  $("rowH").classList.toggle("hidden", st !== "lift");
+  $("workFval").textContent = w.F + " N"; $("workMval").textContent = w.m + " kg";
+  $("workSval").textContent = w.s + " m"; $("workHval").textContent = fmt(w.h, 1) + " m";
+  $("workFixed").textContent = st === "wall" ? "이동 거리는 0 m로 고정" : st === "ice" ? "이동 방향으로 작용하는 힘은 0 N으로 고정" :
+    byMass ? "드는 힘 = 무게 = 9.8 × " + w.m + " kg = " + fmt(r.F, 1) + " N" : "";
+  const Fs = fmt(r.F, byMass ? 1 : 0) + " N", ds = fmt(r.sf, 1) + " m";
+  $("thF").textContent = FNAME[st]; $("thW").textContent = FNAME[st] + "이 한 일";
+  $("outF").textContent = Fs; $("outS").textContent = fmt(r.s, 1) + " m";
+  $("outSf").textContent = st === "ice" ? "힘이 없음" : ds; $("outW").textContent = fmt(r.W, 1) + " J";
+  $("outWorkEq").textContent = Fs + " × " + ds + " = " + fmt(r.W, 1) + " J";
+  $("workCond").innerHTML = {
+    push: "<b>조건:</b> 마찰이 있는 바닥에서 상자를 일정한 속력으로 천천히 밀어요. 여기서는 <b>미는 힘이 한 일</b>만 계산해요.",
+    lift: "<b>조건:</b> 가방을 일정한 속력으로 천천히 들어 올려요. 이때 드는 힘의 크기는 가방의 무게와 같아요.",
+    wall: "<b>조건:</b> 단단한 벽을 힘껏 밀지만 벽은 움직이지 않아요.",
+    carry: "<b>조건:</b> 가방을 들고 일정한 속력으로 수평으로 걷는 구간만 생각해요. <b>드는 힘이 한 일</b>을 계산해요.",
+    ice: "<b>조건:</b> 마찰과 공기 저항이 없는 얼음판에서 물체가 일정한 속력으로 미끄러져요. 미는 사람은 없어요.",
+  }[st];
+  $("workMsg").innerHTML = {
+    push: "힘의 방향과 이동 방향이 <b>같아요</b>. 그래서 힘이나 이동 거리가 2배가 되면 일도 2배가 돼요.<br>일정한 속력이므로 상자의 운동 에너지는 늘지 않고, 전달된 에너지는 주로 마찰에 의한 <b>열에너지</b>로 전환돼요.",
+    lift: "힘도 위쪽, 이동도 위쪽이에요.<br><b>한 일 " + fmt(r.W, 1) + " J = 증가한 위치 에너지 " + fmt(r.W, 1) + " J</b><br>일을 하면 물체에 에너지가 전달돼요.",
+    wall: "<b>일이 0인 이유: 이동 거리가 0</b><br>힘을 주어서 힘들어도, 벽이 움직이지 않으면 과학에서 말하는 일은 0&nbsp;J이에요.",
+    carry: "<b>일이 0인 이유: 힘과 이동 방향이 수직</b><br>드는 힘은 위쪽, 이동은 옆쪽이에요. 위쪽으로 이동한 거리가 0 m이므로 드는 힘이 한 일은 0&nbsp;J이에요. [들어 올리기]와 비교해 보세요.",
+    ice: "<b>일이 0인 이유: 이동 방향으로 작용하는 힘이 0</b><br>이동은 하지만 이동 방향으로 작용하는 힘이 없어요. 중력과 얼음판이 떠받치는 힘은 이동 방향과 수직이라 일을 하지 않아요.",
+  }[st];
+  $("workRun").textContent = w.p >= 1 ? "다시 실행" : "실행"; $("workRun").disabled = w.run;
+  drawWork();
+}
+function resetWork(){ S.w.p = 0; S.w.run = false; updWork(); }
+function stepWork(dt){
+  const w = S.w, r = calcWork(w.sit, w.F, w.m, w.s, w.h);
+  const T = w.sit === "wall" ? 2 : w.sit === "lift" ? r.s / 0.5 : r.s / (w.sit === "ice" ? 2.5 : 1.5);
+  w.p = Math.min(1, w.p + dt / T);
+  if (w.p >= 1){ w.run = false; updWork(); } else drawWork();
+}
+
+/* ================= ② 위치·운동 에너지 ================= */
+function enVals(){ const e = S.e; return e.mode === "Ep" ? { m: e.mP, x: e.h, ...calcEp(e.mP, e.h) } : { m: e.mK, x: e.v, ...calcEk(e.mK, e.v) }; }
+const APPROACH = 2.0, HITT = 0.3;
+function drawEnergy(){
+  const g = fit($("cvEnergy")); if (!g) return;
+  const { c, W, H } = g, e = S.e, r = enVals();
+  if (e.mode === "Ep"){
+    const gy = H - 96, base = gy - 70, sc = (base - 78) / 5, px = W * 0.42;
+    ground(c, W, H, gy, "#3a2f25");
+    const tf = Math.sqrt(e.h / 4.9);
+    let h = e.h, k = 0;
+    if (e.done) { h = 0; k = 1; }
+    else if (e.t > 0){ if (e.t < tf) h = Math.max(0, e.h - 4.9 * e.t * e.t); else { h = 0; const u = clamp((e.t - tf) / HITT, 0, 1); k = 1 - (1 - u) * (1 - u); } }
+    const dep = 60 * r.pct / 100 * k, bot = base - h * sc + dep;
+    // 눈금과 기준면
+    const rx = px - 95;
+    line(c, rx, base, rx, base - 5 * sc, C.muted, 2);
+    for (let i = 0; i <= 5; i++){ line(c, rx - 7, base - i * sc, rx, base - i * sc, C.muted, 2); text(c, i + " m", rx - 12, base - i * sc, i === e.h ? C.F : C.muted, 14, "right", i === e.h); }
+    line(c, rx - 7, base, W - 12, base, "#8fa5bb", 1.5, [6, 5]);
+    text(c, "기준면 (처음 말뚝 머리)", W - 14, base + 15, C.muted, 14, "right");
+    // 안내 기둥
+    line(c, px - 48, gy, px - 48, 22, "#5b7189", 4); line(c, px + 48, gy, px + 48, 22, "#5b7189", 4); line(c, px - 50, 22, px + 50, 22, "#5b7189", 4);
+    // 말뚝
+    c.fillStyle = "#c99a5b"; c.fillRect(px - 9, base + dep, 18, 88);
+    c.beginPath(); c.moveTo(px - 9, base + dep + 87); c.lineTo(px + 9, base + dep + 87); c.lineTo(px, base + dep + 101 - 6); c.fill();
+    c.fillStyle = "#e7c48f"; c.fillRect(px - 13, base + dep, 26, 6);
+    // 추
+    const ws = 34 * Math.cbrt(e.mP) ;
+    box(c, px - ws / 2, bot - ws, ws, ws, "#5d6f86", "#cfdbe8");
+    text(c, e.mP + " kg", px, bot - ws / 2, "#fff", 14, "center", true);
+    if (e.t === 0 && !e.done) text(c, "높이 " + e.h + " m", px + 60, base - e.h * sc - 10, C.F, 15, "left", true);
+    if (e.t === 0 && !e.done) arrow(c, px + 66, base, px + 66, base - e.h * sc + 4, C.F, 3);
+    if (k >= 1){
+      line(c, px + 39, base, px + 39, base + dep, C.mv, 4);
+      text(c, "말뚝이 박힌 정도 " + fmt(r.pct, 0) + " %", px + 62, gy + 24, C.mv, 15, "left", true);
+      text(c, "(245 J일 때를 100 %로 함)", px + 62, gy + 46, C.muted, 14, "left");
+    }
+  } else {
+    const gy = Math.round(Math.min(H - 100, H * 0.68)), sc = W / 8.3, bx = 3.3 * sc;
+    ground(c, W, H, gy);
+    const tc = APPROACH / e.v, a = FRIC / e.mK, tp = e.v / a;
+    let cart = -APPROACH, d = 0, hit = false;
+    if (e.done){ cart = d = r.d; hit = true; }
+    else if (e.t > 0){ if (e.t < tc) cart = -APPROACH + e.v * e.t; else { const u = Math.min(tp, e.t - tc); d = cart = Math.min(r.d, e.v * u - a * u * u / 2); hit = true; } }
+    // 에너지 정보
+    const hw = Math.min(400, W - 24);
+    box(c, 12, 12, hw, 74, "#132435", "#36506e");
+    text(c, "부딪치기 직전 운동 에너지: ½ × " + e.mK + " × " + e.v + "² = " + fmt(r.E, 1) + " J", 24, 34, C.ek, 15, "left", true);
+    text(c, e.done ? "나무 도막을 민 일: 20 N × " + fmt(r.d, 3) + " m = " + fmt(r.E, 1) + " J" : hit ? "나무 도막을 미는 중..." : "나무 도막을 미는 데 필요한 힘: 20 N", 24, 63, C.mv, 15, "left", true);
+    // 눈금 (나무 도막 처음 위치 = 0)
+    for (let i = 0; i <= 4; i++){ const x = bx + i * sc; line(c, x, gy, x, gy + 8, C.muted, 2); text(c, i + " m", x, gy + 20, C.muted, 14); }
+    line(c, bx, gy, bx, gy - 0.65 * sc, "#6d8299", 2, [5, 5]);
+    // 나무 도막
+    box(c, bx + d * sc, gy - 0.5 * sc, 0.5 * sc, 0.5 * sc, "#8a5a2b", "#e6c27a");
+    text(c, "나무", bx + (d + 0.25) * sc, gy - 0.25 * sc, "#fff", 14, "center");
+    // 수레
+    const front = bx + cart * sc, L = 0.9 * sc, rr = 0.11 * sc;
+    box(c, front - L, gy - 0.34 * sc, L, 0.15 * sc, "#3d6ea5", "#a9cdf2");
+    c.fillStyle = "#3d6ea5"; c.fillRect(front - 8, gy - 0.3 * sc, 8, 0.12 * sc);
+    for (const wx of [front - L * 0.8, front - L * 0.2]){
+      const cy = gy - rr, an = cart * sc / rr;
+      c.fillStyle = "#10202f"; c.strokeStyle = "#cfdbe8"; c.lineWidth = 2; c.beginPath(); c.arc(wx, cy, rr, 0, 7); c.fill(); c.stroke();
+      line(c, wx, cy, wx + Math.cos(an) * rr, cy + Math.sin(an) * rr, "#cfdbe8", 2);
+    }
+    const ms = L / 4.4;
+    for (let i = 0; i < e.mK; i++) box(c, front - L + 3 + i * (ms + 1.5), gy - 0.34 * sc - ms, ms, ms, "#5d6f86", "#cfdbe8");
+    const ay = gy - 0.34 * sc - ms - 16;
+    text(c, "수레 " + e.mK + " kg", front - L, ay - 24, C.text, 15, "left", true);
+    if (!hit){
+      text(c, "속력 " + e.v + " m/s", front - L + 92, ay - 24, C.ek, 15, "left", true);
+      arrow(c, front - L, ay, front - L + 14 + e.v * 14, ay, C.ek, 5);
+    }
+    if (hit){
+      if (d * sc > 1) arrow(c, bx, gy + 42, bx + d * sc, gy + 42, C.mv, 6);
+      text(c, e.done ? "밀려난 거리 " + fmt(r.d, 3) + " m" : "밀려나는 중", bx, gy + 66, C.mv, 15, "left", true);
+    }
+  }
+}
+function drawGraph(){
+  const g = fit($("cvGraph")); if (!g) return;
+  const { c, W, H } = g, e = S.e, P = e.mode === "Ep", xm = P ? 5 : 6, ym = P ? 250 : 80, m = P ? e.mP : e.mK;
+  const f = (mm, x) => P ? calcEp(mm, x).E : calcEk(mm, x).E;
+  const L = 42, B = H - 40, T = 26, R = W - 16, X = x => L + (R - L) * x / xm, Y = y => B - (B - T) * y / ym, col = P ? C.ep : C.ek;
+  const n = P ? 5 : 4;
+  for (let i = 0; i <= n; i++){ const y = ym * i / n; line(c, L, Y(y), R, Y(y), "#24384c", 1); text(c, fmt(y, 0), L - 5, Y(y), C.muted, 14, "right"); }
+  for (let i = 0; i <= xm; i++){ line(c, X(i), B, X(i), B + 5, C.muted, 1); text(c, String(i), X(i), B + 14, C.muted, 14); }
+  line(c, L, T, L, B, C.muted, 2); line(c, L, B, R, B, C.muted, 2);
+  text(c, "에너지 (J)", 6, 11, C.muted, 14, "left"); text(c, P ? "높이 (m)" : "속력 (m/s)", R, B + 30, C.muted, 14, "right");
+  text(c, "질량 " + m + " kg일 때", R, 11, col, 14, "right", true);
+  c.strokeStyle = col; c.lineWidth = 3; c.beginPath();
+  for (let i = 0; i <= 60; i++){ const x = xm * i / 60; c[i ? "lineTo" : "moveTo"](X(x), Y(f(m, x))); } c.stroke();
+  for (const q of e.rec[e.mode]){ c.fillStyle = q.m === m ? "#fff" : "#8397ab"; c.beginPath(); c.arc(X(q.x), Y(q.E), 4, 0, 7); c.fill(); }
+  const x = P ? e.h : e.v; c.strokeStyle = C.F; c.lineWidth = 3; c.beginPath(); c.arc(X(x), Y(f(m, x)), 7, 0, 7); c.stroke();
+}
+function updEnergy(){
+  const e = S.e, P = e.mode === "Ep", r = enVals(), recs = e.rec[e.mode];
+  $("enM").max = P ? 5 : 4; $("enM").value = r.m;
+  $("enMname").textContent = P ? "추의 질량" : "수레의 질량"; $("enMval").textContent = r.m + " kg";
+  $("enHval").textContent = e.h + " m"; $("enVval").textContent = e.v + " m/s";
+  $("rowEnH").classList.toggle("hidden", !P); $("rowEnV").classList.toggle("hidden", P);
+  $("thE").textContent = P ? "위치 에너지 = 9.8 × " + r.m + " × " + e.h : "운동 에너지 = ½ × " + r.m + " × " + e.v + "²";
+  $("outEn").textContent = fmt(r.E, 1) + " J"; $("outEn").className = "num " + (P ? "cep" : "cek");
+  $("thD").textContent = P ? "말뚝이 박힌 정도 (최대 245 J = 100 %)" : "나무 도막이 밀려난 거리 (= 에너지 ÷ 20 N)";
+  $("outEnD").textContent = P ? fmt(r.pct, 0) + " %" : fmt(r.d, 3) + " m";
+  $("cmpRef").textContent = P ? "기준: 질량 1 kg, 높이 1 m → 9.8 J" : "기준: 질량 1 kg, 속력 1 m/s → 0.5 J";
+  $("outCmp").textContent = P ? "질량 " + r.m + "배 × 높이 " + e.h + "배 = 에너지 " + r.m * e.h + "배" :
+    "질량 " + r.m + "배 × 속력 " + e.v + "배의 제곱(" + e.v * e.v + ") = 에너지 " + r.m * e.v * e.v + "배";
+  $("enNote").innerHTML = P ? "에너지가 모두 말뚝을 미는 일에 쓰인다고 <b>단순화한 그림</b>입니다. 말뚝 깊이는 과장했습니다. 높이는 <b>기준면</b>(처음 말뚝 머리)에서 재요." :
+    "에너지가 모두 나무 도막을 미는 일에 쓰인다고 <b>단순화한 그림</b>입니다. 나무 도막은 20 N의 힘으로 밀려난다고 가정했습니다. (나무 도막의 질량은 생각하지 않아요.)";
+  $("modeEp").classList.toggle("active", P); $("modeEk").classList.toggle("active", !P);
+  $("modeEp").setAttribute("aria-pressed", P); $("modeEk").setAttribute("aria-pressed", !P);
+  $("enRun").textContent = e.done ? "다시 하기" : P ? "추 떨어뜨리기" : "수레 출발"; $("enRun").disabled = e.run;
+  $("graphTitle").textContent = P ? "높이와 위치 에너지" : "속력과 운동 에너지";
+  $("recX").innerHTML = P ? "높이<br>(m)" : "속력<br>(m/s)"; $("recD").innerHTML = P ? "깊이<br>(%)" : "거리<br>(m)";
+  $("recBody").innerHTML = recs.map(q => `<tr><td class="num">${q.m}</td><td class="num">${q.x}</td><td class="num">${fmt(q.E, 1)}</td><td class="num">${P ? fmt(q.D, 0) : fmt(q.D, 3)}</td></tr>`).join("");
+  $("recMsg").textContent = e.msg || "기록 " + recs.length + " / 5줄";
+  drawEnergy(); drawGraph();
+}
+function resetEnergy(){ const e = S.e; e.t = 0; e.run = e.done = false; e.msg = ""; updEnergy(); }
+function stepEnergy(dt){
+  const e = S.e, r = enVals(); e.t += e.mode === "Ep" ? dt / 2 : dt;
+  const T = e.mode === "Ep" ? Math.sqrt(e.h / 4.9) + HITT : APPROACH / e.v + e.v * e.mK / FRIC;
+  if (e.t >= T){ e.run = false; e.done = true; updEnergy(); } else drawEnergy();
+}
+
+/* ================= 에너지 막대 (③④ 공통) ================= */
+function drawBars(cv, bars, max, maxText){
+  const g = fit(cv); if (!g) return;
+  const { c, W, H } = g, B = H - 52, T = 32, L = 14, n = bars.length, sl = (W - L * 2) / n, bw = Math.min(64, sl * 0.56);
+  line(c, L, T, W - L, T, "#8fa5bb", 1.5, [6, 5]);
+  text(c, maxText, L, 15, C.muted, 14, "left");
+  bars.forEach((b, i) => {
+    const cx = L + sl * (i + 0.5); let y = B;
+    c.fillStyle = "#132435"; c.fillRect(cx - bw / 2, T, bw, B - T);
+    for (const [v, col] of b.parts){ const h = max > 0 ? (B - T) * v / max : 0; c.fillStyle = col; c.fillRect(cx - bw / 2, y - h, bw, h); y -= h; }
+    c.strokeStyle = "#4b6480"; c.lineWidth = 1.5; c.strokeRect(cx - bw / 2, T, bw, B - T);
+    text(c, b.name, cx, B + 16, b.col, 14, "center", true);
+    text(c, b.val, cx, B + 38, C.text, 15, "center", true);
+  });
+  line(c, L, B, W - L, B, C.muted, 2);
+}
+
+/* ================= ③ 낙하 ================= */
+function drawFall(){
+  const g = fit($("cvFall")); if (!g) return;
+  const { c, W, H } = g, f = S.f, gy = H - 40, sc = (gy - 46) / 10, bx = Math.min(135, W * 0.33), R = 13;
+  ground(c, W, H, gy);
+  text(c, "기준면 = 지면 (높이 0 m)", 14, gy + 21, C.muted, 14, "left");
+  line(c, 52, gy, 52, gy - 10 * sc, C.muted, 2);
+  for (let i = 0; i <= 10; i++){ line(c, 45, gy - i * sc, 52, gy - i * sc, C.muted, 2); text(c, i + " m", 41, gy - i * sc - (i ? 0 : 7), C.muted, 14, "right"); }
+  const yH = gy - f.H * sc; line(c, 52, yH, W - 10, yH, C.F, 1.5, [6, 5]);
+  text(c, "처음 높이 " + f.H + " m", W - 12, yH - 13, C.F, 14, "right", true);
+  const d = calcFall(f.m, f.H, rnd(f.h, 1)), y = gy - f.h * sc, cy = y - R;
+  if (d.v > 0.05) arrow(c, bx - 28, cy - d.v * 4.5, bx - 28, cy + 4, C.ek, 5);
+  c.fillStyle = "#e8684f"; c.beginPath(); c.arc(bx, cy, R, 0, 7); c.fill(); c.strokeStyle = "#ffd0c4"; c.lineWidth = 2; c.stroke();
+  // 라벨: 처음 높이 선과 겹치지 않도록 공 아래쪽 또는 위쪽에 둔다
+  const low = f.h * sc < 48, ly = low ? Math.min(cy - 28, gy - 44) : y + 14;
+  const near0 = f.h < 0.05;
+  if (near0) text(c, "땅에 닿기 직전", bx + 24, gy - 56, C.F, 14, "left", true);
+  const yy = near0 ? gy - 34 : low ? gy - 36 : ly;
+  text(c, "현재 높이 " + fmt(f.h, 1) + " m", bx + 24, yy, C.ep, 14, "left", true);
+  text(c, "속력 " + vText(d.v), bx + 24, yy + 21, C.ek, 14, "left", true);
+}
+function updFall(){
+  const f = S.f; f.h = clamp(f.h, 0, f.H);
+  const h = rnd(f.h, 1), r = calcFall(f.m, f.H, h); // 화면에 표시한 높이로 계산
+  $("fallMval").textContent = f.m + " kg"; $("fallH0val").textContent = f.H + " m";
+  $("fallhval").textContent = fmt(h, 1) + " m"; $("fallh").max = f.H; $("fallh").value = h;
+  $("outFEp").textContent = fmt(r.Ep, 1) + " J"; $("outFEk").textContent = fmt(r.Ek, 1) + " J";
+  $("outFE").textContent = fmt(r.E, 1) + " J"; $("outFv").textContent = vText(r.v);
+  $("fallMsg").innerHTML = h >= f.H ? "<b>놓기 전:</b> 속력이 0이므로 역학적 에너지가 모두 위치 에너지예요." :
+    h <= 0 ? "<b>땅에 닿기 직전:</b> 위치 에너지가 모두 운동 에너지로 전환됐어요. 땅에 부딪친 뒤에는 열, 소리 등 다른 에너지로 전환돼요." :
+    "감소한 위치 에너지 " + fmt(r.Ek, 1) + " J = 증가한 운동 에너지 " + fmt(r.Ek, 1) + " J" +
+    (Math.abs(h - f.H / 2) < 1e-6 ? "<br><b>처음 높이의 절반</b>이라 두 에너지가 같아요." : "<br>두 에너지의 합은 처음과 같아요.");
+  $("fallRun").disabled = f.run; $("fallPause").disabled = !f.run;
+  $("fallRun").textContent = f.run || h >= f.H ? "놓기" : h <= 0 ? "다시 놓기" : "이어서 낙하";
+  drawFall();
+  drawBars($("cvFallBar"), [
+    { name: "위치", col: C.ep, val: fmt(r.Ep, 1) + " J", parts: [[r.Ep, C.ep]] },
+    { name: "운동", col: C.ek, val: fmt(r.Ek, 1) + " J", parts: [[r.Ek, C.ek]] },
+    { name: "역학적(합)", col: C.text, val: fmt(r.E, 1) + " J", parts: [[r.Ep, C.ep], [r.Ek, C.ek]] },
+  ], r.E, "최댓값 " + fmt(r.E, 1) + " J");
+}
+function stepFall(dt){
+  const f = S.f, t = Math.sqrt(Math.max(0, f.H - f.h) / 4.9) + dt / 2;
+  f.h = f.H - 4.9 * t * t;
+  if (f.h <= 0){ f.h = 0; f.run = false; }
+  updFall();
+}
+
+/* ================= ④ 롤러코스터 ================= */
+function drawCoaster(){
+  const g = fit($("cvCoaster")); if (!g) return;
+  const { c, W, H } = g, s = S.c, ml = 82, gy = H - 40, sc = Math.min((W - ml - 82) / 18, (gy - 62) / 10); // 가로·세로 같은 축척
+  const ox = (W - 18 * sc) / 2, X = x => ox + x * sc, Y = x => gy - railY(x, s.H) * sc;
+  ground(c, W, H, gy);
+  for (let x = 0; x <= 18; x += 1.5) line(c, X(x), gy, X(x), Y(x), "#3f566d", 3);
+  line(c, X(0), Y(0), W - 10, Y(0), C.F, 1.5, [6, 5]);
+  text(c, "처음 높이 " + s.H + " m", W - 12, Y(0) - 13, C.F, 15, "right", true);
+  c.strokeStyle = "#cfdbe8"; c.lineWidth = 5; c.beginPath();
+  for (let i = 0; i <= 180; i++) c[i ? "lineTo" : "moveTo"](X(i / 10), Y(i / 10)); c.stroke();
+  for (const x of [0, 6, 12, 18]){ c.fillStyle = C.F; c.beginPath(); c.arc(X(x), Y(x), 6, 0, 7); c.fill(); }
+  text(c, "A 출발", X(0) - 12, Y(0) + 34, C.text, 15, "right", true);
+  text(c, "B 가장 낮은 곳", X(6), gy + 21, C.text, 15, "center", true);
+  text(c, "C 두 번째 언덕", X(12), Y(12) + 50, C.text, 15, "center", true, true);
+  text(c, "D 끝 지점", X(18) + 12, Y(18) + 14, C.text, 15, "left", true);
+  text(c, "기준면 (높이 0 m)", W - 12, gy + 21, C.muted, 14, "right");
+  // 열차 (레일 위쪽에 놓임)
+  const r = calcCoaster(s.m, s.H, rnd(s.x, 1), s.fric), a = Math.atan(-railSlope(s.x, s.H)), tx = X(s.x), ty = Y(s.x);
+  c.save(); c.translate(tx, ty); c.rotate(a);
+  for (const o of [-11, 11]){ c.fillStyle = "#10202f"; c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.beginPath(); c.arc(o, -6, 4.5, 0, 7); c.fill(); c.stroke(); }
+  box(c, -19, -25, 38, 16, "#c4453c", "#ffd0c4"); c.restore();
+  const valley = s.x > 4 && s.x < 8; // 골짜기에서는 양쪽 레일의 가운데에 둔다
+  // 비탈에서는 레일이 없는 쪽으로 라벨을 비켜 놓는다
+  text(c, "속력 " + vText(r.v), valley ? X(6) : tx - clamp(railSlope(s.x, s.H) * 1.3, -1, 1) * 72, valley ? Math.min(ty - 46, gy - 66) : ty - 46, C.ek, 15, "center", true, true);
+}
+function updCoaster(){
+  const s = S.c, x = rnd(s.x, 1), r = calcCoaster(s.m, s.H, x, s.fric);
+  $("coMval").textContent = s.m + " kg"; $("coHval").textContent = s.H + " m"; $("coXval").textContent = fmt(x, 1) + " m"; $("coX").value = x;
+  $("outCy").textContent = fmt(r.y, 2) + " m"; $("outCv").textContent = vText(r.v);
+  const J = v => fmt(v, 0) + " J";
+  $("outCEp").textContent = J(r.Ep); $("outCEk").textContent = J(r.Ek); $("outCEm").textContent = J(r.Em); $("outCQ").textContent = J(r.Q); $("outCT").textContent = J(r.E0);
+  $("rowQ").classList.toggle("hidden", !s.fric); $("rowT").classList.toggle("hidden", !s.fric);
+  $("fricOn").classList.toggle("active", s.fric); $("fricOff").classList.toggle("active", !s.fric);
+  $("fricOn").setAttribute("aria-pressed", s.fric); $("fricOff").setAttribute("aria-pressed", !s.fric);
+  const h = s.fric ? " 일부는 열에너지로도 전환돼요." : "";
+  const m = x <= 0 ? "<b>A 출발:</b> 가만히 있다가 출발해요. 에너지가 모두 위치 에너지예요." :
+    x < 6 ? "<b>A → B 내려가는 구간:</b> 위치 에너지가 운동 에너지로 전환되면서 빨라져요." + h :
+    x === 6 ? "<b>B 가장 낮은 곳:</b> 기준면이라 위치 에너지가 0이고, " + (s.fric ? "마찰로 생긴 열에너지를 뺀 나머지가 모두 운동 에너지예요." : "운동 에너지가 가장 커요.") :
+    x < 12 ? "<b>B → C 올라가는 구간:</b> 운동 에너지가 위치 에너지로 전환되면서 느려져요." + h :
+    x === 12 ? "<b>C 두 번째 언덕:</b> 처음 높이보다 낮아서 운동 에너지가 남아 있어요. 그래서 넘어갈 수 있어요." :
+    x < 18 ? "<b>C → D 내려가는 구간:</b> 다시 위치 에너지가 운동 에너지로 전환돼요." + h :
+    "<b>D 끝 지점:</b> 여기까지 관찰해요. 열차가 멈춘 것이 아니라 계속 달리는 중이에요.";
+  $("coMsg").innerHTML = m + "<br>" + (s.fric ? "마찰이 있으면 역학적 에너지는 감소하지만, 열에너지까지 더한 전체 에너지는 일정해요." : "마찰이 없으면 역학적 에너지는 어디서나 일정해요.");
+  $("coRun").disabled = s.run; $("coPause").disabled = !s.run;
+  $("coRun").textContent = s.run || x <= 0 ? "출발" : x >= 18 ? "다시 출발" : "이어서 달리기";
+  drawCoaster();
+  const bars = [
+    { name: "위치", col: C.ep, val: J(r.Ep), parts: [[r.Ep, C.ep]] },
+    { name: "운동", col: C.ek, val: J(r.Ek), parts: [[r.Ek, C.ek]] }];
+  if (s.fric) bars.push({ name: "열", col: C.q, val: J(r.Q), parts: [[r.Q, C.q]] });
+  bars.push({ name: s.fric ? "전체 에너지" : "역학적 에너지", col: C.text, val: J(r.E0), parts: [[r.Ep, C.ep], [r.Ek, C.ek], [r.Q, C.q]] });
+  drawBars($("cvCoBar"), bars, r.E0, "최댓값 = 처음 역학적 에너지 " + J(r.E0));
+  $("coBarNote").textContent = s.fric ? "열에너지는 레일이 받치는 힘을 단순화해 계산한 값이에요. 표시한 높이와 속력은 반올림한 값이에요." : "합계 막대는 위치 + 운동. 표시한 높이와 속력은 반올림한 값이에요.";
+}
+function stepCoaster(dt){
+  const s = S.c, n = 20, k = dt / 2 / n;
+  if (s.x < 0.001) s.x = 0.001;
+  for (let i = 0; i < n && s.x < 18; i++){
+    const v = calcCoaster(s.m, s.H, s.x, s.fric).v;
+    s.x += v / Math.sqrt(1 + railSlope(s.x, s.H) ** 2) * k;
+  }
+  if (s.x >= 18){ s.x = 18; s.run = false; }
+  updCoaster();
+}
+
+/* ================= 실행 루프 ================= */
+let raf = 0, last = 0;
+function loop(ts){
+  const dt = clamp((ts - last) / 1000, 0, 0.05); last = ts; raf = 0;
+  if (S.w.run) stepWork(dt);
+  if (S.e.run) stepEnergy(dt);
+  if (S.f.run) stepFall(dt);
+  if (S.c.run) stepCoaster(dt);
+  if (S.w.run || S.e.run || S.f.run || S.c.run) raf = requestAnimationFrame(loop);
+}
+function start(){ if (!raf){ last = performance.now(); raf = requestAnimationFrame(loop); } }
+const UPD = { Work: updWork, Energy: updEnergy, Fall: updFall, Coaster: updCoaster };
+const TABS = ["Work", "Energy", "Fall", "Coaster", "Concept", "Think"];
+function showTab(t){
+  // 탭을 떠나면 애니메이션을 멈춘다 (①②는 처음으로, ③④는 그 자리에서 정지)
+  if (S.w.run) resetWork(); if (S.e.run) resetEnergy();
+  S.f.run = S.c.run = false; S.tab = t;
+  for (const k of TABS){ $("panel" + k).classList.toggle("hidden", k !== t); $("tab" + k).setAttribute("aria-selected", k === t); }
+  if (UPD[t]) UPD[t]();
+}
+
+/* ================= 이벤트 ================= */
+for (const t of TABS) $("tab" + t).onclick = () => showTab(t);
+const on = (id, f) => $(id).addEventListener("input", ev => f(+ev.target.value));
+const SIT = { push: "sitPush", lift: "sitLift", wall: "sitWall", carry: "sitCarry", ice: "sitIce" };
+for (const k in SIT) $(SIT[k]).onclick = () => {
+  S.w.sit = k; for (const j in SIT){ $(SIT[j]).classList.toggle("active", j === k); $(SIT[j]).setAttribute("aria-pressed", j === k); } resetWork();
+};
+on("workF", v => { S.w.F = v; resetWork(); }); on("workM", v => { S.w.m = v; resetWork(); });
+on("workS", v => { S.w.s = v; resetWork(); }); on("workH", v => { S.w.h = v; resetWork(); });
+$("workRun").onclick = () => { S.w.p = 0; S.w.run = true; updWork(); start(); };
+$("workReset").onclick = resetWork;
+
+$("modeEp").onclick = () => { S.e.mode = "Ep"; resetEnergy(); }; $("modeEk").onclick = () => { S.e.mode = "Ek"; resetEnergy(); };
+on("enM", v => { S.e[S.e.mode === "Ep" ? "mP" : "mK"] = v; resetEnergy(); });
+on("enH", v => { S.e.h = v; resetEnergy(); }); on("enV", v => { S.e.v = v; resetEnergy(); });
+$("enRun").onclick = () => { S.e.t = 0; S.e.done = false; S.e.run = true; updEnergy(); start(); };
+$("enReset").onclick = resetEnergy;
+$("enRecord").onclick = () => {
+  const e = S.e, r = enVals(), a = e.rec[e.mode];
+  if (a.some(q => q.m === r.m && q.x === r.x)) e.msg = "이미 기록한 조건이에요.";
+  else if (a.length >= 5) e.msg = "5줄이 찼어요. 지우고 다시 기록하세요.";
+  else { a.push({ m: r.m, x: r.x, E: r.E, D: e.mode === "Ep" ? r.pct : r.d }); e.msg = ""; }
+  updEnergy();
+};
+$("enClear").onclick = () => { S.e.rec[S.e.mode] = []; S.e.msg = ""; updEnergy(); };
+
+on("fallM", v => { S.f.m = v; updFall(); });
+on("fallH0", v => { S.f.H = S.f.h = v; S.f.run = false; updFall(); });
+on("fallh", v => { S.f.h = v; S.f.run = false; updFall(); });
+$("fallRun").onclick = () => { if (S.f.h < 0.05) S.f.h = S.f.H; S.f.run = true; updFall(); start(); };
+$("fallPause").onclick = () => { S.f.run = false; S.f.h = rnd(S.f.h, 1); updFall(); };
+$("fallReset").onclick = () => { S.f.run = false; S.f.h = S.f.H; updFall(); };
+
+const goX = x => { S.c.run = false; S.c.x = x; updCoaster(); };
+on("coM", v => { S.c.m = v; updCoaster(); }); on("coH", v => { S.c.H = v; goX(0); }); on("coX", goX);
+$("coRun").onclick = () => { if (S.c.x >= 17.95) S.c.x = 0; S.c.run = true; updCoaster(); start(); };
+$("coPause").onclick = () => goX(rnd(S.c.x, 1)); $("coReset").onclick = () => goX(0);
+$("goA").onclick = () => goX(0); $("goB").onclick = () => goX(6); $("goC").onclick = () => goX(12); $("goD").onclick = () => goX(18);
+$("fricOn").onclick = () => { S.c.fric = true; updCoaster(); }; $("fricOff").onclick = () => { S.c.fric = false; updCoaster(); };
+
+for (let i = 1; i <= 5; i++) $("btnAns" + i).onclick = () => {
+  const open = $("ans" + i).classList.contains("closed");
+  for (let k = 1; k <= 5; k++){ const o = open && k === i; $("ans" + k).classList.toggle("closed", !o); $("btnAns" + k).textContent = o ? "답 닫기" : "답 보기"; $("btnAns" + k).setAttribute("aria-expanded", o); }
+};
+window.addEventListener("resize", () => { if (UPD[S.tab]) UPD[S.tab](); });
+showTab("Work");
+</script>
+</body>
+</html>

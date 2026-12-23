@@ -2,6 +2,15 @@
 // 새 실험을 만들면 아래 배열에 항목을 하나 추가합니다.
 window.EXPERIMENTS = [
   {
+    slug: "work-and-mechanical-energy",
+    title: "일과 역학적 에너지",
+    unit: "운동과 에너지",
+    grade: "중3",
+    keywords: ["일", "에너지", "위치 에너지", "운동 에너지", "역학적 에너지", "에너지 보존", "롤러코스터", "낙하", "마찰"],
+    description: "힘과 이동 거리로 일을 구하고, 낙하 물체와 롤러코스터에서 위치 에너지와 운동 에너지가 서로 바뀌는 과정을 봅니다.",
+    added: "2026-12-23"
+  },
+  {
     slug: "humidity-and-clouds",
     title: "상대 습도와 구름 생성",
     unit: "날씨와 기후변화",

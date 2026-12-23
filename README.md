@@ -14,6 +14,7 @@
 | 복사 평형과 온실 효과 | 날씨와 기후변화 | [열기](experiments/greenhouse-effect/index.html) |
 | 기압·전선과 날씨 | 날씨와 기후변화 | [열기](experiments/pressure-and-fronts/index.html) |
 | 상대 습도와 구름 생성 | 날씨와 기후변화 | [열기](experiments/humidity-and-clouds/index.html) |
+| 일과 역학적 에너지 | 운동과 에너지 | [열기](experiments/work-and-mechanical-energy/index.html) |
 
 ## 새 실험 만들기 (Claude Code)
 
