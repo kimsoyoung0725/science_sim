@@ -2,6 +2,15 @@
 // 새 실험을 만들면 아래 배열에 항목을 하나 추가합니다.
 window.EXPERIMENTS = [
   {
+    slug: "mendelian-genetics",
+    title: "멘델 유전",
+    unit: "생식과 유전",
+    grade: "중3",
+    keywords: ["유전", "멘델", "우성", "열성", "분리의 법칙", "독립의 법칙", "유전자형", "표현형", "혈액형", "가계도", "중간 유전"],
+    description: "부모의 유전자형을 골라 자손의 비율을 예상하고, 무작위 자손과 비교하며, 혈액형과 가계도로 사람의 유전을 추론합니다.",
+    added: "2026-12-23"
+  },
+  {
     slug: "work-and-mechanical-energy",
     title: "일과 역학적 에너지",
     unit: "운동과 에너지",

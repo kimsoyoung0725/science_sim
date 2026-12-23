@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>멘델 유전 - 분리의 법칙, 독립의 법칙, 혈액형, 가계도</title>
+<style>
+  :root{
+    --bg:#0f1a24; --panel:#18283a; --panel2:#1f3349; --line:#36506e;
+    --text:#eef4fb; --muted:#b4c4d6; --accent:#7fe0a8; --warn:#ffd166;
+    --th:#6cc8ff; --thbg:#143650; --ob:#ffab5c; --obbg:#4a2f17;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:15px;word-break:keep-all}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  h1{margin:0;padding-bottom:9px;font-size:21px;line-height:1.2;white-space:nowrap}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;
+    padding:5px 13px;font-size:15px;font-family:inherit;cursor:pointer;min-height:40px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--accent);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:12px 0 12px 12px;
+    padding:10px;display:grid;gap:10px;grid-template-rows:minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 12px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h3{margin:0 0 4px;font-size:16px;flex:none}
+  .grow{flex:1}
+  .cv{position:relative;flex:1;min-height:0}
+  .cv canvas,.cv svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  svg text{font-family:inherit;fill:var(--text)}
+  .small{color:var(--muted);font-size:14px;line-height:1.4}
+  .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+  .row.sp{justify-content:space-between}
+  .lab{font-weight:700;white-space:nowrap}
+  button.b{font-size:15px;min-height:36px;padding:3px 12px;border-radius:9px;border:2px solid var(--line);
+    background:#25405c;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit;white-space:nowrap}
+  button.b:hover:not(:disabled){border-color:var(--accent)}
+  button.b.make{background:var(--obbg);border-color:var(--ob)}
+  button.b.on{background:#155a3c;border-color:var(--accent)}
+  button.b:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  .seg{display:inline-flex}
+  .seg button.b{border-radius:0;margin-left:-2px}
+  .seg button.b:first-child{border-radius:9px 0 0 9px;margin-left:0}
+  .seg button.b:last-child{border-radius:0 9px 9px 0}
+  .seg button.b.on{position:relative;z-index:1}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:left}
+  th{font-weight:600}
+  .data td{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .data thead th{text-align:right;font-size:14px}
+  .data thead th:first-child{text-align:left}
+  .data tbody th{white-space:nowrap}
+  .data svg.ic{vertical-align:middle;margin-right:6px}
+  .data .t{background:var(--thbg);color:#d6efff}
+  .data .o{background:var(--obbg);color:#ffe6cd}
+  .tag{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700;font-size:14px;white-space:nowrap}
+  .tag.t{background:var(--thbg);color:var(--th);border:2px dashed var(--th)}
+  .tag.o{background:var(--obbg);color:var(--ob);border:2px solid var(--ob)}
+  .explain{background:#10263a;border-left:6px solid var(--accent);border-radius:8px;padding:7px 12px;line-height:1.45}
+  .notice{color:var(--warn);font-weight:700}
+  .hidden{display:none !important}
+  .cell{cursor:pointer}
+  .cell:focus{outline:none}
+  .cell:focus-visible rect{stroke:var(--warn);stroke-width:4}
+  .bar{position:relative;height:16px;background:#0c1722;border-radius:4px;min-width:90px}
+  .bar i{position:absolute;left:0;top:3px;bottom:3px;background:var(--ob);border-radius:0 3px 3px 0}
+  .bar b{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:var(--th)}
+
+  #panelOne{grid-template-columns:44fr 56fr}
+  #panelTwo{grid-template-columns:45fr 55fr}
+  #panelAbo,#panelPed{grid-template-columns:1fr 1fr}
+  .low{display:grid;grid-template-columns:1fr 296px;gap:8px;flex:1;min-height:0}
+  .low2{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0}
+  .low2 .data td,.low2 .data th{padding:2px 6px}
+  .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .chip{border:2px solid var(--line);border-radius:10px;text-align:center;padding:8px 4px;color:var(--muted)}
+  .chip b{display:block;font-size:20px}
+  .chip.yes{border-color:var(--accent);background:#134631;color:var(--text)}
+  .abar{display:grid;grid-template-columns:52px 1fr 66px;gap:10px;align-items:center;margin:9px 0;font-weight:700}
+  .abar .tr{height:24px;background:#0c1722;border-radius:5px;overflow:hidden}
+  .abar .tr i{display:block;height:100%;background:repeating-linear-gradient(135deg,#6cc8ff 0 7px,#4a9fd4 7px 14px)}
+  .abar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .combo td,.combo th{padding:12px 8px;font-size:16px}
+  .step{border:2px solid var(--line);border-radius:10px;padding:7px 12px}
+  .step.off{opacity:.45}
+  .step h3{font-size:16px;margin:0 0 5px;color:var(--accent)}
+  .why{margin:4px 0 0;padding-left:20px;line-height:1.5}
+  .why li{margin-bottom:3px}
+
+  #panelConcept{grid-template-columns:1.12fr 1fr 1fr}
+  #panelConcept h3{color:var(--accent)}
+  #panelConcept .card{font-size:16px;line-height:1.48}
+  #panelConcept p{margin:0 0 7px}
+  #panelConcept td,#panelConcept th{vertical-align:top;padding:4px 6px}
+  #panelConcept th{white-space:nowrap;color:#d6efff}
+  .miscon{background:#2b2236;border-left:6px solid #ff7b8a;border-radius:8px;padding:5px 10px;margin-top:6px;line-height:1.43}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--accent);border-radius:8px;padding:5px 10px;font-size:14px;line-height:1.43}
+  #panelThink{display:flex;flex-direction:column}
+  .q{background:var(--panel);border-radius:10px;padding:8px 14px}
+  .q button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:none;color:var(--text);font:inherit;
+    font-size:17px;font-weight:700;cursor:pointer;padding:6px 0;align-items:center}
+  .q button span:last-child{margin-left:auto;color:var(--accent);white-space:nowrap;font-size:15px}
+  .q .no{color:var(--accent)}
+  .ans{background:#10263a;border-left:6px solid var(--accent);border-radius:8px;padding:9px 14px;margin:4px 0 6px;font-size:16px;line-height:1.55}
+
+  /* 창이 낮거나 좁으면 스크롤 허용 */
+  @media (max-height:730px),(max-width:1200px){
+    html,body{overflow:auto;height:auto}
+    body{height:auto;min-height:100vh}
+    main{flex:none;height:680px}
+  }
+  @media (max-width:1200px){
+    header.top{flex-wrap:wrap}
+    .tabs{justify-content:flex-start;margin-left:0}
+    main{height:auto}
+    .panel{grid-template-columns:minmax(0,1fr) !important;grid-template-rows:none;height:auto;border-radius:0 0 12px 12px}
+    .cv{min-height:290px}
+    .cv.tall{min-height:min(600px,88vw)}
+  }
+  @media (max-width:700px){
+    .low,.low2{grid-template-columns:minmax(0,1fr)}
+    .card{overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>멘델 유전</h1>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabOne" role="tab" aria-controls="panelOne" aria-selected="true">① 한 형질의 유전</button>
+    <button class="tab" id="tabTwo" role="tab" aria-controls="panelTwo" aria-selected="false">② 두 형질의 유전</button>
+    <button class="tab" id="tabAbo" role="tab" aria-controls="panelAbo" aria-selected="false">③ ABO식 혈액형</button>
+    <button class="tab" id="tabPed" role="tab" aria-controls="panelPed" aria-selected="false">④ 가계도 추론</button>
+    <button class="tab" id="tabConcept" role="tab" aria-controls="panelConcept" aria-selected="false">⑤ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-controls="panelThink" aria-selected="false">⑥ 생각해 보기</button>
+  </nav>
+</header>
+<main>
+<!-- ① -->
+<section class="panel" id="panelOne" role="tabpanel" aria-labelledby="tabOne">
+  <div class="col">
+    <div class="card grow">
+      <div class="row sp"><h3>퍼넷 사각형: 생식세포의 모든 만남</h3><span class="tag t">이론</span></div>
+      <div class="cv tall"><svg id="oneSvg" viewBox="0 0 600 530" role="group" aria-label="한 형질 퍼넷 사각형"></svg></div>
+    </div>
+    <div class="explain" id="oneCellMsg" aria-live="polite" style="min-height:58px"></div>
+  </div>
+  <div class="col">
+    <div class="card" style="gap:6px">
+      <div class="row"><span class="lab">형질</span><span class="seg" id="oneTrait"></span></div>
+      <div class="row" style="gap:6px 24px">
+        <span class="row"><span class="lab">부모 1</span><span class="seg" id="oneP1"></span></span>
+        <span class="row"><span class="lab">부모 2</span><span class="seg" id="oneP2"></span></span>
+      </div>
+    </div>
+    <div class="card">
+      <table class="data">
+        <thead>
+          <tr><th>표현형</th><th class="t">이론: 칸 수</th><th class="t">이론 %</th><th class="o">관찰: 자손 수</th><th class="o">관찰 %</th></tr>
+        </thead>
+        <tbody id="oneBody"></tbody>
+      </table>
+      <div class="row" style="margin-top:6px">
+        <span><span class="tag t">이론</span> <span id="oneTheory"></span></span>
+        <span><span class="tag o">관찰</span> <span id="oneObs"></span></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <span class="lab">무작위 자손 만들기</span>
+        <button class="b make" id="oneAdd1">1개</button>
+        <button class="b make" id="oneAdd10">10개</button>
+        <button class="b make" id="oneAdd100">100개</button>
+        <button class="b make" id="oneAdd1000">1000개</button>
+        <button class="b" id="oneClear">지우기</button>
+        <span class="small">모두 <b id="oneN">0</b>개</span>
+      </div>
+    </div>
+    <div class="low">
+      <div class="card">
+        <div class="row sp"><h3 id="oneGraphTitle"></h3></div>
+        <div class="cv"><canvas id="oneGraph" role="img" aria-label="자손 수에 따른 관찰 비율 그래프"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="row sp"><h3>나온 자손</h3><span class="tag o">관찰</span></div>
+        <div class="cv"><svg id="oneRecent" viewBox="0 0 272 172" role="img" aria-label="최근 자손 그림"></svg></div>
+        <div class="small" id="oneRecentMsg" style="flex:none"></div>
+      </div>
+    </div>
+    <div class="explain" id="oneMsg" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ② -->
+<section class="panel hidden" id="panelTwo" role="tabpanel" aria-labelledby="tabTwo">
+  <div class="col">
+    <div class="card grow">
+      <div class="row sp"><h3>두 형질의 퍼넷 사각형 (16칸)</h3><span class="tag t">이론</span></div>
+      <div class="cv tall"><svg id="twoSvg" viewBox="0 0 620 560" role="group" aria-label="두 형질 퍼넷 사각형"></svg></div>
+      <div class="row small" id="twoLegend" style="justify-content:center;gap:4px 16px;flex:none;padding-top:4px"></div>
+    </div>
+    <div class="explain" id="twoCellMsg" aria-live="polite"></div>
+  </div>
+  <div class="col">
+    <div class="card" style="gap:6px">
+      <div class="row"><span class="lab">부모 1</span><span>모양</span><span class="seg" id="twoS1"></span><span>색</span><span class="seg" id="twoC1"></span></div>
+      <div class="row"><span class="lab">부모 2</span><span>모양</span><span class="seg" id="twoS2"></span><span>색</span><span class="seg" id="twoC2"></span></div>
+    </div>
+    <div class="card">
+      <table class="data">
+        <thead><tr><th>표현형</th><th class="t">이론: 칸 수</th><th class="t">이론 %</th><th class="o">관찰: 자손 수</th><th class="o">관찰 %</th>
+          <th style="text-align:left;width:22%"><span style="color:var(--ob)">■ 관찰</span> <span style="color:var(--th)">┃이론</span></th></tr></thead>
+        <tbody id="twoBody"></tbody>
+      </table>
+      <div class="row" style="margin-top:7px">
+        <span class="lab">무작위 자손</span>
+        <button class="b make" id="twoAdd16">16개</button>
+        <button class="b make" id="twoAdd160">160개</button>
+        <button class="b make" id="twoAdd1600">1600개</button>
+        <button class="b" id="twoClear">지우기</button>
+        <span class="small">모두 <b id="twoN">0</b>개 <span id="twoRound"></span></span>
+      </div>
+    </div>
+    <div class="low2">
+      <div class="card">
+        <h3>한 형질씩 묶어 보기</h3>
+        <div id="twoSplit" style="line-height:1.6"></div>
+      </div>
+      <div class="card">
+        <button class="b" id="twoMendel" aria-expanded="false" style="align-self:flex-start">멘델의 실제 결과 보기</button>
+        <div id="twoMendelBox" style="margin-top:5px"></div>
+      </div>
+    </div>
+    <div class="explain" id="twoMsg" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ③ -->
+<section class="panel hidden" id="panelAbo" role="tabpanel" aria-labelledby="tabAbo">
+  <div class="col">
+    <div class="card grow">
+      <div class="row sp"><h3 id="aboLeftTitle"></h3><span class="tag t" id="aboTag">이론</span></div>
+      <div class="cv tall" id="aboSvgBox"><svg id="aboSvg" viewBox="0 0 600 530" role="group" aria-label="혈액형 퍼넷 사각형"></svg></div>
+      <div id="aboCombos" class="hidden"></div>
+    </div>
+    <div class="explain" id="aboCellMsg" aria-live="polite" style="min-height:58px"></div>
+  </div>
+  <div class="col">
+    <div class="card" style="gap:7px">
+      <div class="row"><span class="lab">부모에 대해 아는 것</span><span class="seg" id="aboMode"></span></div>
+      <div class="row"><span class="lab">가상의 부모 1</span><span class="seg" id="aboP1"></span></div>
+      <div class="row"><span class="lab">가상의 부모 2</span><span class="seg" id="aboP2"></span></div>
+    </div>
+    <div class="card">
+      <h3 id="aboResTitle"></h3>
+      <div id="aboRes"></div>
+    </div>
+    <div class="explain" id="aboMsg" aria-live="polite"></div>
+    <div class="card grow">
+      <h3>ABO식 혈액형의 대립유전자</h3>
+      <div>대립유전자는 A, B, O <b>세 가지</b>이지만, 한 사람은 그중 <b>두 개만</b> 가져요. A와 B 사이에는 우열이 없고, 둘 다 O에 대해 우성이에요.</div>
+      <div style="margin-top:6px">AB형은 A와 B의 특징이 모두 나타나는 것이지, 섞여서 중간이 된 것이 아니에요.</div>
+      <div class="small" style="margin-top:auto;padding-top:6px;color:var(--warn)" id="aboCaution">가상의 부모입니다. 실제로는 드문 예외가 있어 이 결과로 가족 관계를 판단할 수 없습니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ -->
+<section class="panel hidden" id="panelPed" role="tabpanel" aria-labelledby="tabPed">
+  <div class="col">
+    <div class="card grow">
+      <div class="row sp"><span class="seg" id="pedPick"></span><span class="lab" id="pedTitle"></span></div>
+      <div class="cv tall"><svg id="pedSvg" viewBox="0 0 640 520" role="group" aria-label="가계도"></svg></div>
+      <div class="row small" id="pedLegend" style="justify-content:center;flex:none;gap:4px 18px"></div>
+    </div>
+    <div class="explain" id="pedNote"></div>
+  </div>
+  <div class="col">
+    <div class="step" id="pedStep1">
+      <h3>(1) 색칠한 형질은 우성일까, 열성일까?</h3>
+      <div class="row"><span class="seg" id="pedDom"></span><span id="pedDomMsg" aria-live="polite"></span></div>
+    </div>
+    <div class="step" id="pedStep2">
+      <h3 id="pedStep2Title"></h3>
+      <div style="margin-bottom:6px" id="pedSel"></div>
+      <div class="row" id="pedOpts" style="gap:6px"></div>
+      <div class="row" style="margin-top:9px">
+        <button class="b on" id="pedCheck">확인</button>
+        <button class="b" id="pedReset">다시 풀기</button>
+        <button class="b" id="pedWhy" aria-expanded="false">근거 보기</button>
+      </div>
+      <div id="pedMsg" aria-live="polite" style="margin-top:7px;min-height:44px"></div>
+    </div>
+    <div class="card grow">
+      <h3 id="pedWhyTitle">(3) 근거</h3>
+      <div id="pedWhyBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ -->
+<section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+  <div class="card">
+    <h3>용어</h3>
+    <table>
+      <tr><th>형질</th><td>생물이 지닌 모양, 색 같은 특성</td></tr>
+      <tr><th>대립 형질</th><td>서로 뚜렷하게 구별되는 형질 (둥근 것과 주름진 것)</td></tr>
+      <tr><th>표현형</th><td>겉으로 드러나는 형질 (둥근 완두)</td></tr>
+      <tr><th>유전자형</th><td>유전자 구성을 기호로 나타낸 것 (RR, Rr, rr)</td></tr>
+      <tr><th>대립유전자</th><td>상동 염색체의 같은 위치에 있으며 한 형질을 결정하는 유전자</td></tr>
+      <tr><th>순종</th><td>한 형질의 유전자 구성이 같은 개체 (RR, rr)</td></tr>
+      <tr><th>잡종</th><td>한 형질의 유전자 구성이 다른 개체 (Rr)</td></tr>
+      <tr><th>우성</th><td>대립 형질이 다른 순종끼리 교배했을 때 잡종 1대에서 나타나는 형질</td></tr>
+      <tr><th>열성</th><td>이때 잡종 1대에서 나타나지 않는 형질</td></tr>
+    </table>
+    <div class="more" style="margin-top:auto"><b style="color:var(--accent)">이 실험의 가정</b><br>
+      부모가 만드는 생식세포의 종류별 확률과 수정될 확률은 모두 같다고 봐요. 완두 씨 하나(분꽃 한 그루)가 자손 하나예요. 그림은 단순하게 나타낸 것이에요.</div>
+  </div>
+  <div class="card">
+    <h3>멘델이 밝힌 유전 원리</h3>
+    <p><b>우성과 열성</b><br>RR × rr → 잡종 1대는 모두 Rr이고, 모두 둥근 완두예요.</p>
+    <p><b>분리의 법칙</b><br>쌍을 이룬 대립유전자가 <b>생식세포를 만들 때</b> 분리되어 서로 다른 생식세포로 들어가요. 3 : 1은 Rr × Rr에서 그 결과로 나타나는 비율이에요.</p>
+    <p><b>독립의 법칙</b><br>두 가지 이상의 형질이 함께 유전될 때, 한 형질의 대립유전자 쌍이 다른 형질의 쌍에 영향을 주지 않고 각각 분리돼요. RrYy의 생식세포는 RY : Ry : rY : ry = <span style="white-space:nowrap">1 : 1 : 1 : 1</span>이에요.</p>
+    <div class="more"><b style="color:var(--accent)">더 알아보기(참고용)</b> 독립의 법칙은 두 유전자가 서로 다른 염색체에 있을 때 성립해요. 같은 염색체에 가까이 있으면 성립하지 않을 수 있어요.</div>
+    <h3 style="margin-top:9px">확률 구하기</h3>
+    <div>자손이 나올 확률 = 해당 칸 수 ÷ 전체 칸 수<br>기대 개수 = 자손 수 × 확률<br><span class="small">실제 개수는 우연 때문에 달라져요.</span></div>
+  </div>
+  <div class="card">
+    <h3>중간 유전 (분꽃의 꽃 색)</h3>
+    <p>대립유전자 사이의 우열 관계가 뚜렷하지 않아 잡종이 중간 형질(분홍색)을 나타내요. 분홍색끼리 교배하면 빨간색 : 분홍색 : 흰색 = 1 : 2 : 1이고, 분리의 법칙은 그대로 성립해요.</p>
+    <h3>ABO식 혈액형 (A = B &gt; O)</h3>
+    <table>
+      <tr><th>A형</th><td>AA, AO</td><th>B형</th><td>BB, BO</td></tr>
+      <tr><th>AB형</th><td>AB</td><th>O형</th><td>OO</td></tr>
+    </table>
+    <div class="small" style="margin-top:4px">AB형은 A와 B의 특징이 모두 나타나므로 중간 유전이 아니에요.</div>
+    <h3 style="margin:8px 0 0">흔한 오해</h3>
+    <div class="miscon"><b>"우성은 뛰어나거나 흔한 형질이다"</b><br>우성은 잡종에서 겉으로 나타나는 형질이라는 뜻일 뿐이에요.</div>
+    <div class="miscon"><b>"3 : 1이면 4개 중 꼭 3개가 우성이다"</b><br>3 : 1은 확률이에요. 4개가 모두 우성일 수도 있어요.</div>
+    <div class="miscon"><b>"중간 유전에서는 유전자가 섞인다"</b><br>분홍색끼리 교배하면 빨간색과 흰색이 다시 나와요.</div>
+  </div>
+</section>
+
+<!-- ⑥ -->
+<section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink"></section>
+</main>
+
+<script>
+"use strict";
+/* ================= 계산 (그리기와 분리) ================= */
+const ORDER = "ABORrWYy";                       // 유전자형 표기 순서
+const sortG = s => [...s].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join("");
+const gametes = g => [g[0], g[1]];              // RR도 R, R 두 칸으로 둔다
+const pick = a => a[Math.random() < 0.5 ? 0 : 1];
+const cross = (p1, p2) => gametes(p2).map(b => gametes(p1).map(a => sortG(a + b))); // [행: 부모 2][열: 부모 1]
+const child = (p1, p2) => sortG(pick(gametes(p1)) + pick(gametes(p2)));
+const gametes2 = (s, c) => gametes(s).flatMap(a => gametes(c).map(b => a + b)); // RY, Ry, rY, ry
+const cell2 = (a, b) => sortG(a[0] + b[0]) + sortG(a[1] + b[1]);
+const countBy = (list, f, keys) => { const o = Object.fromEntries(keys.map(k => [k, 0])); list.forEach(x => o[f(x)]++); return o; };
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const reduce = a => { const g = a.reduce((x, y) => gcd(x, y), 0) || 1; return a.map(x => x / g); };
+const pct = (x, n, d = 1) => n > 0 ? (x / n * 100).toFixed(d) : "-";
+const roundOff = (arr, n) => n > 0 && arr.reduce((s, x) => s + Math.round(Number(pct(x, n)) * 10), 0) !== 1000;
+
+const TRAITS = {
+  pea: { name: "완두 씨 모양", genos: ["RR", "Rr", "rr"], keys: ["round", "wrinkled"],
+    label: { round: "둥근 완두", wrinkled: "주름진 완두" }, ph: g => g.includes("R") ? "round" : "wrinkled",
+    watch: "round", watchName: "둥근 완두의 비율" },
+  flower: { name: "분꽃 색", genos: ["RR", "RW", "WW"], keys: ["red", "pink", "white"],
+    label: { red: "빨간색 꽃", pink: "분홍색 꽃", white: "흰색 꽃" }, ph: g => g === "RR" ? "red" : g === "RW" ? "pink" : "white",
+    watch: "pink", watchName: "분홍색 꽃의 비율" }
+};
+const PH2 = ["RY", "Ry", "rY", "ry"];
+const PH2NAME = { RY: "둥글고 노란색", Ry: "둥글고 초록색", rY: "주름지고 노란색", ry: "주름지고 초록색" };
+const ph2 = g => (g.slice(0, 2).includes("R") ? "R" : "r") + (g.slice(2).includes("Y") ? "Y" : "y");
+const BT = ["A", "B", "AB", "O"];
+const btype = g => g === "AB" ? "AB" : g.includes("A") ? "A" : g.includes("B") ? "B" : "O";
+const BTG = { A: ["AA", "AO"], B: ["BB", "BO"], AB: ["AB"], O: ["OO"] };
+const MAX1 = 10000, MAX2 = 16000;
+
+/* ================= 공통 그리기 ================= */
+const $ = id => document.getElementById(id);
+const PEA_Y = "#f2cf4a", PEA_G = "#6fbf4a";
+function peaIcon(x, y, r, round, color = PEA_Y, letter = "") {
+  let s;
+  if (round) {
+    s = `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="#fff6d0" stroke-width="1.5"/>`;
+    if (!letter) s += `<ellipse cx="${x - r * .32}" cy="${y - r * .38}" rx="${r * .26}" ry="${r * .16}" fill="#fff" opacity=".75"/>`;
+  } else {
+    // 불규칙하게 쭈그러진 윤곽
+    const n = 9, K = [1.12, .86, 1.0, .8, 1.16, .9, 1.02, .84, 1.1, .78, .98, .88, 1.14, .82, 1.02, .9, 1.06, .8], p = [];
+    for (let i = 0; i < n * 2; i++) {
+      const a = Math.PI * i / n + (i % 4 === 2 ? .09 : 0), k = r * K[i];
+      p.push([x + k * Math.cos(a), y + k * Math.sin(a)]);
+    }
+    let d = "";
+    for (let i = 0; i < p.length; i += 2) {
+      const a = p[(i + p.length - 1) % p.length], c = p[i], b = p[i + 1];
+      d += (i ? "" : `M${a[0].toFixed(1)} ${a[1].toFixed(1)}`) + `Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+    }
+    s = `<path d="${d}Z" fill="${color}" stroke="#fff6d0" stroke-width="1.5"/>`;
+    s += `<path d="${[1, 3, 7, 9, 13, 17].map(i => `M${p[i].map(v => v.toFixed(1)).join(" ")}L${(x + (p[i][0] - x) * .72).toFixed(1)} ${(y + (p[i][1] - y) * .72 + r * .04).toFixed(1)}`).join("")}" stroke="#5d4708" stroke-width="${Math.max(1.3, r * .08)}" stroke-linecap="round"/>`;
+    if (!letter) s += `<path d="M${x - r * .5} ${y - r * .25}q${r * .3} ${r * .35} ${r * .55} 0t${r * .45} ${r * .05}M${x - r * .4} ${y + r * .3}q${r * .3} ${-r * .3} ${r * .5} ${r * .05}t${r * .35} ${-r * .1}" fill="none" stroke="#7a5c10" stroke-width="${Math.max(1.3, r * .09)}"/>`;
+  }
+  if (letter) s += `<text x="${x}" y="${y + 5.5}" text-anchor="middle" font-size="${r > 20 ? 18 : 14}" font-weight="700" style="fill:#14210c">${letter}</text>`;
+  return s;
+}
+const FL = { red: ["#e23b4a", "빨", "#fff"], pink: ["#f59ab8", "분", "#3a0d1c"], white: ["#ffffff", "흰", "#222"] };
+function flowerIcon(x, y, r, k) {
+  const [c, t, tc] = FL[k];
+  let s = "";
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * .4;
+    s += `<circle cx="${x + r * .52 * Math.cos(a)}" cy="${y + r * .52 * Math.sin(a)}" r="${r * .5}" fill="${c}" stroke="#8496a8" stroke-width="1.5"/>`; }
+  return s + `<circle cx="${x}" cy="${y}" r="${r * .58}" fill="${c}"/><text x="${x}" y="${y + 5.5}" text-anchor="middle" font-size="${r > 20 ? 18 : r > 13 ? 16 : 14}" font-weight="700" style="fill:${tc}">${t}</text>`;
+}
+const icon1 = (trait, k, x, y, r) => trait === "pea" ? peaIcon(x, y, r, k === "round") : flowerIcon(x, y, r, k);
+const icon2 = (k, x, y, r) => peaIcon(x, y, r, k[0] === "R", k[1] === "Y" ? PEA_Y : PEA_G, k[1] === "Y" ? "노" : "초");
+const btIcon = (k, x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#8f2f3f" stroke="#ffc9d0" stroke-width="2"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="700">${k}형</text>`;
+const inline = (r, body) => `<svg class="ic" aria-hidden="true" width="${r * 2 + 4}" height="${r * 2 + 4}" viewBox="${-r - 2} ${-r - 2} ${r * 2 + 4} ${r * 2 + 4}">${body}</svg>`;
+
+function seg(id, opts, get, set) {      // 선택 버튼 묶음
+  const el = $(id);
+  el.setAttribute("role", "group");
+  el.innerHTML = opts.map(([v, t]) => `<button class="b" id="${id}_${v}" data-v="${v}">${t}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { if (String(get()) !== b.dataset.v) set(b.dataset.v); });
+  segSync(id, get());
+}
+function segSync(id, v) {
+  $(id).querySelectorAll("button").forEach(b => { const on = b.dataset.v === String(v); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+}
+function bindCells(svg, onPick) {
+  svg.querySelectorAll(".cell").forEach(c => {
+    const go = () => { onPick(+c.dataset.i, +c.dataset.j); const n = svg.querySelector(`[data-i="${c.dataset.i}"][data-j="${c.dataset.j}"]`); if (n) n.focus({ preventScroll: true }); };
+    c.onclick = go;
+    c.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+  });
+}
+// 2x2 퍼넷 사각형 (탭 ①, ③). sel = [행, 열] 또는 null
+function draw2x2(svg, idp, p1, p2, icon, name, desc, sel, onPick) {
+  const gx = [288, 492], gy = [238, 426], X0 = 188, Y0 = 146, W = 204, H = 188;
+  const [G1, G2, C] = [gametes(p1), gametes(p2), cross(p1, p2)];
+  const hot = on => on ? "#ffd166" : "#7d95ad", w = on => on ? 4 : 2;
+  let s = `<text x="8" y="26" font-size="16" style="fill:#b4c4d6">생식세포를 만들 때</text><text x="8" y="47" font-size="16" style="fill:#b4c4d6">대립유전자 쌍이</text><text x="8" y="68" font-size="16" style="fill:#b4c4d6">분리돼요</text>`;
+  G1.forEach((g, j) => { const on = sel && sel[1] === j;
+    s += `<path d="M${390 + (j ? 20 : -20)} 62L${gx[j]} 116" stroke="${hot(on)}" stroke-width="${w(on)}"/>`; });
+  G2.forEach((g, i) => { const on = sel && sel[0] === i;
+    s += `<path d="M84 ${332 + (i ? 20 : -20)}L150 ${gy[i]}" stroke="${hot(on)}" stroke-width="${w(on)}"/>`; });
+  s += icon(p1, 390, 36, 29) + `<text x="432" y="31" font-size="18" font-weight="700">부모 1: ${p1}</text><text x="432" y="54" font-size="16">${desc(p1)}</text>`;
+  s += icon(p2, 55, 332, 29) + `<text x="6" y="388" font-size="18" font-weight="700">부모 2: ${p2}</text>` + desc(p2).split(" (").map((t, i) => `<text x="6" y="${411 + i * 22}" font-size="16">${i ? "(" + t : t}</text>`).join("");
+  const gam = (x, y, g, on) => `<circle cx="${x}" cy="${y}" r="20" fill="#25405c" stroke="${hot(on)}" stroke-width="${w(on)}"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700">${g}</text>`;
+  G1.forEach((g, j) => s += gam(gx[j], 120, g, sel && sel[1] === j));
+  G2.forEach((g, i) => s += gam(158, gy[i], g, sel && sel[0] === i));
+  s += `<text x="390" y="125" text-anchor="middle" font-size="16" style="fill:#b4c4d6">부모 1의 생식세포</text>`;
+  C.forEach((r, i) => r.forEach((g, j) => {
+    const x = X0 + j * W, y = Y0 + i * H, on = sel && sel[0] === i && sel[1] === j;
+    s += `<g class="cell" id="${idp}Cell${i}${j}" data-i="${i}" data-j="${j}" tabindex="0" role="button" aria-label="${g} ${name(g)}">
+      <rect x="${x + 2}" y="${y + 2}" width="${W - 4}" height="${H - 4}" rx="10" fill="${on ? "#24506e" : "#132233"}" stroke="${on ? "#ffd166" : "#6cc8ff"}" stroke-width="${on ? 4 : 2}"/>
+      ${icon(g, x + W / 2, y + 60, 35)}<text x="${x + W / 2}" y="${y + 131}" text-anchor="middle" font-size="25" font-weight="700">${g}</text>
+      <text x="${x + W / 2}" y="${y + 158}" text-anchor="middle" font-size="17">${name(g)}</text></g>`;
+  }));
+  svg.innerHTML = s;
+  bindCells(svg, onPick);
+}
+
+/* ================= 탭 ① ================= */
+const one = { trait: "pea", p1: "Rr", p2: "Rr", n: 0, cnt: {}, recent: [], hist: [], sel: null, note: "" };
+const T1 = () => TRAITS[one.trait];
+function oneClear() { one.n = 0; one.cnt = Object.fromEntries(T1().keys.map(k => [k, 0])); one.recent = []; one.hist = []; }
+function oneSetup() {
+  seg("oneTrait", Object.entries(TRAITS).map(([k, t]) => [k, t.name]), () => one.trait, v => {
+    const had = one.n > 0; one.trait = v; one.p1 = one.p2 = T1().genos[1]; one.sel = null; oneClear();
+    one.note = had ? "형질을 바꿔 기록을 지웠습니다." : ""; oneSetup(); oneRender(); });
+  ["p1", "p2"].forEach(p => seg(p === "p1" ? "oneP1" : "oneP2", T1().genos.map(g => [g, g]), () => one[p], v => {
+    const had = one.n > 0; one[p] = v; one.sel = null; oneClear(); one.note = had ? "부모를 바꿔 기록을 지웠습니다." : ""; oneRender(); }));
+}
+function oneAdd(k) {
+  if (one.n + k > MAX1) return;
+  const t = T1(); one.note = "";
+  for (let i = 0; i < k; i++) {
+    const ph = t.ph(child(one.p1, one.p2));
+    one.cnt[ph]++; one.n++; one.recent.push(ph);
+    const last = one.hist.length ? one.hist[one.hist.length - 1][0] : 0;
+    if (one.n <= 100 || one.n >= last * 1.01 || i === k - 1) one.hist.push([one.n, one.cnt[t.watch] / one.n]);
+  }
+  one.recent = one.recent.slice(-40);
+  oneRender();
+}
+function stageMsg(n, single) {
+  if (single) return "이 부모에게서는 한 가지 표현형만 나옵니다. 자손 수와 관계없이 늘 같아요.";
+  if (n === 0) return "자손 만들기 버튼을 눌러 보세요. 생식세포를 하나씩 무작위로 뽑아 자손을 만들어요.";
+  if (n < 20) return "자손이 적을 때는 이론값과 많이 다를 수 있어요.";
+  if (n < 1000) return "자손이 늘어나면 비율이 이론값에 가까워지는 경향이 있어요.";
+  return "이론값에 가까워지는 경향이 있지만 꼭 같아지지는 않아요.";
+}
+const kindOf = g => g[0] === g[1] ? "순종" : "잡종";
+function oneRender() {
+  const t = T1(), cells = cross(one.p1, one.p2).flat();
+  segSync("oneTrait", one.trait); segSync("oneP1", one.p1); segSync("oneP2", one.p2);
+  const nm = g => t.label[t.ph(g)];
+  draw2x2($("oneSvg"), "one", one.p1, one.p2, (g, x, y, r) => icon1(one.trait, t.ph(g), x, y, r), nm, g => `${nm(g)} (${kindOf(g)})`, one.sel,
+    (i, j) => { one.sel = one.sel && one.sel[0] === i && one.sel[1] === j ? null : [i, j]; oneRender(); });
+  if (one.sel) {
+    const [i, j] = one.sel, a = gametes(one.p1)[j], b = gametes(one.p2)[i], g = sortG(a + b);
+    $("oneCellMsg").innerHTML = `부모 1의 생식세포 <b>${a}</b> × 부모 2의 생식세포 <b>${b}</b> → 유전자형 <b>${g}</b>, <b>${nm(g)}</b><br>이 칸이 나올 확률은 1/4이에요.`;
+  } else $("oneCellMsg").textContent = "칸을 누르면 어느 생식세포끼리 만났는지 볼 수 있어요. 네 칸은 나올 확률이 모두 같아요(각각 1/4).";
+
+  const th = countBy(cells, t.ph, t.keys), single = t.keys.some(k => th[k] === 4), n = one.n;
+  $("oneBody").innerHTML = t.keys.map(k => `<tr><th>${inline(12, icon1(one.trait, k, 0, 0, 11))}${t.label[k]}</th>
+    <td class="t" id="oneTh_${k}">${th[k]} / 4</td><td class="t" id="oneThPct_${k}">${pct(th[k], 4, 0)}%</td>
+    <td class="o" id="oneCnt_${k}">${n ? one.cnt[k] : "-"}</td><td class="o" id="onePct_${k}">${n ? pct(one.cnt[k], n) + "%" : "-"}</td></tr>`).join("");
+  const gc = countBy(cells, g => g, t.genos), gs = t.genos.filter(g => gc[g]);
+  const ks = t.keys.filter(k => th[k]), short = k => t.label[k].replace(" 완두", "").replace(" 꽃", "");
+  $("oneTheory").innerHTML = (gs.length > 1 ? `${gs.join(" : ")} = <b>${reduce(gs.map(g => gc[g])).join(" : ")}</b>` : `모두 <b>${gs[0]}</b>`) + ", " +
+    (ks.length > 1 ? `${ks.map(short).join(" : ")} = <b>${reduce(ks.map(k => th[k])).join(" : ")}</b>` : `모두 <b>${t.label[ks[0]]}</b>`);
+  let ob = "아직 자손이 없어요";
+  if (n) {
+    if (one.trait === "pea") {
+      const { round: a, wrinkled: b } = one.cnt;
+      ob = b === 0 ? "주름진 완두(열성) 없음" : a === 0 ? "둥근 완두(우성) 없음" : `둥근 : 주름진 ≈ <b>${(a / b).toFixed(2)} : 1</b>`;
+    } else ob = `${ks.map(short).join(" : ")} = <b>${ks.map(k => one.cnt[k]).join(" : ")}</b>` + (ks.length > 1 ? "" : " (개)");
+    if (roundOff(t.keys.map(k => one.cnt[k]), n)) ob += ' <span class="small">(반올림 때문에 %의 합이 100과 조금 달라요)</span>';
+  }
+  $("oneObs").innerHTML = ob;
+  $("oneN").textContent = n;
+  [1, 10, 100, 1000].forEach(k => $("oneAdd" + k).disabled = n + k > MAX1);
+  $("oneClear").disabled = n === 0;
+  $("oneMsg").innerHTML = (one.note ? `<span class="notice">${one.note}</span> ` : "") + stageMsg(n, single) +
+    (n + 1000 > MAX1 ? ` <span class="notice">자손은 ${MAX1}개까지만 만들 수 있어 넘는 버튼은 껐어요.</span>` : "");
+  $("oneGraphTitle").textContent = t.watchName + "의 변화";
+  $("oneRecent").innerHTML = one.recent.map((k, i) => icon1(one.trait, k, 17 + (i % 8) * 34, 17 + Math.floor(i / 8) * 34, 14.5)).join("");
+  $("oneRecentMsg").textContent = (n > 40 ? "최근 40개만 그림. " : "") + (one.trait === "pea" ? "씨 하나가 자손 하나예요." : "꽃 하나가 자손 한 그루예요.");
+  drawGraph(th[t.watch] / 4);
+}
+function drawGraph(theory) {
+  const c = $("oneGraph"), w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  const d = window.devicePixelRatio || 1; c.width = w * d; c.height = h * d;
+  const g = c.getContext("2d"); g.scale(d, d);
+  const F = getComputedStyle(document.body).fontFamily, L = 48, R = w - 84, T = 12, B = h - 40;
+  const X = n => L + (R - L) * Math.log10(n) / 4, Y = p => B - (B - T) * p;
+  g.fillStyle = "#0c1722"; g.fillRect(L, T, R - L, B - T);
+  g.font = "14px " + F; g.lineWidth = 1;
+  [0, .25, .5, .75, 1].forEach(p => { g.strokeStyle = "#2b4058"; g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(R, Y(p)); g.stroke();
+    g.fillStyle = "#b4c4d6"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(p * 100 + "%", L - 5, Y(p)); });
+  [1, 10, 100, 1000, 10000].forEach(n => { g.strokeStyle = "#2b4058"; g.beginPath(); g.moveTo(X(n), T); g.lineTo(X(n), B); g.stroke();
+    g.fillStyle = "#b4c4d6"; g.textAlign = n === 10000 ? "right" : "center"; g.textBaseline = "top"; g.fillText(n, X(n) + (n === 10000 ? 4 : 0), B + 4); });
+  g.textAlign = "center";
+  g.fillText("자손 수(개, 한 눈금마다 10배)", (L + R) / 2, B + 22);
+  g.strokeStyle = "#6cc8ff"; g.lineWidth = 2.5; g.setLineDash([8, 5]); g.beginPath(); g.moveTo(L, Y(theory)); g.lineTo(R, Y(theory)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#6cc8ff"; g.textAlign = "left"; g.textBaseline = "middle"; g.font = "700 14px " + F; g.fillText("이론 " + theory * 100 + "%", R + 10, Y(theory));
+  if (one.hist.length) {
+    g.strokeStyle = "#ffab5c"; g.lineWidth = 2.5; g.lineJoin = "round"; g.beginPath();
+    one.hist.forEach(([n, p], i) => i ? g.lineTo(X(n), Y(p)) : g.moveTo(X(n), Y(p))); g.stroke();
+    const [n, p] = one.hist[one.hist.length - 1];
+    g.fillStyle = "#ffab5c"; g.beginPath(); g.arc(X(n), Y(p), 5, 0, 7); g.fill();
+  }
+  // '관찰' 이름표는 오른쪽 여백에서 이론값 이름표와 떨어진 자리에 둔다
+  const ly = theory > .5 ? Y(theory) + 26 : Y(theory) - 26;
+  g.fillStyle = "#ffab5c"; g.fillText("━ 관찰", R + 10, ly);
+}
+
+/* ================= 탭 ② ================= */
+const two = { s1: "Rr", c1: "Yy", s2: "Rr", c2: "Yy", n: 0, cnt: {}, sel: null, note: "", mendel: false };
+function twoClear() { two.n = 0; two.cnt = Object.fromEntries(PH2.map(k => [k, 0])); }
+const MENDEL = { RY: 315, Ry: 108, rY: 101, ry: 32 };
+function twoAdd(k) {
+  if (two.n + k > MAX2) return;
+  two.note = "";
+  for (let i = 0; i < k; i++) two.cnt[ph2(child(two.s1, two.s2) + child(two.c1, two.c2))]++;
+  two.n += k; twoRender();
+}
+function twoRender() {
+  [["twoS1", "s1"], ["twoC1", "c1"], ["twoS2", "s2"], ["twoC2", "c2"]].forEach(([i, k]) => segSync(i, two[k]));
+  const G1 = gametes2(two.s1, two.c1), G2 = gametes2(two.s2, two.c2), X0 = 100, Y0 = 78, W = 128, H = 119;
+  const sel = two.sel, n = two.n, all = [];
+  const box = (x, y, t, on) => `<rect x="${x - 34}" y="${y - 17}" width="68" height="34" rx="17" fill="#25405c" stroke="${on ? "#ffd166" : "#7d95ad"}" stroke-width="${on ? 4 : 2}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="18" font-weight="700">${t}</text>`;
+  let s = `<text x="${X0 + W * 2}" y="22" text-anchor="middle" font-size="17" font-weight="700">부모 1 (${two.s1}${two.c1})의 생식세포</text>
+    <text x="50" y="34" text-anchor="middle" font-size="16" font-weight="700">부모 2</text><text x="50" y="54" text-anchor="middle" font-size="16">(${two.s2}${two.c2})의</text><text x="50" y="74" text-anchor="middle" font-size="16">생식세포</text>`;
+  G1.forEach((g, j) => s += box(X0 + W * (j + .5), 52, g, sel && sel[1] === j));
+  G2.forEach((g, i) => s += box(50, Y0 + H * (i + .5), g, sel && sel[0] === i));
+  G2.forEach((b, i) => G1.forEach((a, j) => {
+    const g = cell2(a, b), k = ph2(g), x = X0 + W * j, y = Y0 + H * i, on = sel && sel[0] === i && sel[1] === j; all.push(g);
+    s += `<g class="cell" id="twoCell${i}${j}" data-i="${i}" data-j="${j}" tabindex="0" role="button" aria-label="${g} ${PH2NAME[k]}">
+      <rect x="${x + 2}" y="${y + 2}" width="${W - 4}" height="${H - 4}" rx="8" fill="${on ? "#24506e" : "#132233"}" stroke="${on ? "#ffd166" : "#6cc8ff"}" stroke-width="${on ? 4 : 1.5}"/>
+      ${icon2(k, x + W / 2, y + 46, 25)}<text x="${x + W / 2}" y="${y + 101}" text-anchor="middle" font-size="19" font-weight="700">${g}</text></g>`;
+  }));
+  $("twoSvg").innerHTML = s;
+  bindCells($("twoSvg"), (i, j) => { two.sel = sel && sel[0] === i && sel[1] === j ? null : [i, j]; twoRender(); });
+  if (sel) { const a = G1[sel[1]], b = G2[sel[0]], g = cell2(a, b);
+    $("twoCellMsg").innerHTML = `부모 1의 <b>${a}</b> × 부모 2의 <b>${b}</b> → <b>${g}</b>, ${PH2NAME[ph2(g)]} (확률 1/16)`; }
+  else $("twoCellMsg").textContent = "칸을 누르면 어느 생식세포끼리 만났는지 볼 수 있어요. 16칸의 확률은 모두 같아요.";
+
+  const th = countBy(all, ph2, PH2);
+  $("twoBody").innerHTML = PH2.map(k => `<tr><th>${inline(12, icon2(k, 0, 0, 11))}${PH2NAME[k]}</th>
+    <td class="t" id="twoTh_${k}">${th[k]} / 16</td><td class="t" id="twoThPct_${k}">${pct(th[k], 16, 2)}%</td>
+    <td class="o" id="twoCnt_${k}">${n ? two.cnt[k] : "-"}</td><td class="o" id="twoPct_${k}">${n ? pct(two.cnt[k], n) + "%" : "-"}</td>
+    <td><div class="bar"><i style="width:${n ? two.cnt[k] / n * 100 : 0}%"></i><b style="left:${th[k] / 16 * 100}%"></b></div></td></tr>`).join("");
+  const grp = (o, i, big) => PH2.filter(k => k[i] === big).reduce((x, k) => x + o[k], 0);
+  const line = (i, big, small, A, B) => {
+    const a = grp(th, i, big), b = grp(th, i, small), oa = grp(two.cnt, i, big), ob = grp(two.cnt, i, small);
+    const t = !b ? `모두 ${A}` : !a ? `모두 ${B}` : reduce([a, b]).join(" : ");
+    const o = !n ? "-" : !ob ? `${oa} : 0` : !oa ? `0 : ${ob}` : `${oa} : ${ob}<br><span class="small">약 ${(oa / ob).toFixed(2)} : 1</span>`;
+    return `<tr><th>${A} : ${B}</th><td class="t">${t}</td><td class="o">${o}</td></tr>`;
+  };
+  $("twoSplit").innerHTML = `<table class="data"><thead><tr><th>형질</th><th class="t">이론</th><th class="o">관찰(개)</th></tr></thead><tbody id="twoSplitBody">${line(0, "R", "r", "둥근", "주름진")}${line(1, "Y", "y", "노란색", "초록색")}</tbody></table>`;
+  $("twoN").textContent = n;
+  $("twoRound").textContent = roundOff(PH2.map(k => two.cnt[k]), n) ? "(반올림 때문에 %의 합이 100과 조금 달라요)" : "";
+  [16, 160, 1600].forEach(k => $("twoAdd" + k).disabled = n + k > MAX2);
+  $("twoClear").disabled = n === 0;
+  $("twoMsg").innerHTML = (two.note ? `<span class="notice">${two.note}</span> ` : "") + stageMsg(n, PH2.some(k => th[k] === 16)) +
+    (n + 1600 > MAX2 ? ` <span class="notice">자손은 ${MAX2}개까지만 만들 수 있어 넘는 버튼은 껐어요.</span>` : "");
+
+  const di = two.s1 + two.c1 + two.s2 + two.c2 === "RrYyRrYy", show = di && two.mendel, mb = $("twoMendel");
+  mb.disabled = !di; mb.textContent = show ? "멘델의 실제 결과 닫기" : "멘델의 실제 결과 보기"; mb.setAttribute("aria-expanded", show); mb.classList.toggle("on", show);
+  $("twoMendelBox").innerHTML = !di ? '<span class="small">부모가 RrYy × RrYy일 때만 볼 수 있어요.</span>'
+    : !show ? '<span class="small">멘델이 RrYy끼리 교배해 얻은 씨 556개의 결과와 비교해 보세요.</span>'
+    : `<table class="data" style="font-size:14px"><thead><tr><th>합 556개</th><th class="o">실제</th><th class="t">이론(기대)</th></tr></thead><tbody>${PH2.map(k => `<tr><th>${PH2NAME[k]}</th><td class="o">${MENDEL[k]}</td><td class="t">${(556 * th[k] / 16).toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ================= 탭 ③ ================= */
+const abo = { mode: "geno", g1: "AO", g2: "BO", t1: "A", t2: "B", sel: null };
+function aboSetup() {
+  const g = abo.mode === "geno", o = g ? Object.values(BTG).flat().map(x => [x, x]) : BT.map(x => [x, x + "형"]);
+  [["aboP1", g ? "g1" : "t1"], ["aboP2", g ? "g2" : "t2"]].forEach(([id, k]) => seg(id, o, () => abo[k], v => { abo[k] = v; abo.sel = null; aboRender(); }));
+}
+function aboRender() {
+  const geno = abo.mode === "geno";
+  segSync("aboMode", abo.mode); segSync("aboP1", geno ? abo.g1 : abo.t1); segSync("aboP2", geno ? abo.g2 : abo.t2);
+  $("aboSvgBox").classList.toggle("hidden", !geno); $("aboCombos").classList.toggle("hidden", geno);
+  $("aboLeftTitle").textContent = geno ? "퍼넷 사각형: 가상의 부모와 자녀" : "가능한 유전자형 조합";
+  $("aboTag").classList.toggle("hidden", !geno);
+  if (geno) {
+    const c = countBy(cross(abo.g1, abo.g2).flat(), btype, BT), yes = BT.filter(k => c[k]);
+    draw2x2($("aboSvg"), "abo", abo.g1, abo.g2, (g, x, y, r) => btIcon(btype(g), x, y, r), g => btype(g) + "형", g => btype(g) + "형", abo.sel,
+      (i, j) => { abo.sel = abo.sel && abo.sel[0] === i && abo.sel[1] === j ? null : [i, j]; aboRender(); });
+    if (abo.sel) { const a = gametes(abo.g1)[abo.sel[1]], b = gametes(abo.g2)[abo.sel[0]], g = sortG(a + b);
+      $("aboCellMsg").innerHTML = `부모 1에게서 <b>${a}</b>, 부모 2에게서 <b>${b}</b>를 받으면 유전자형 <b>${g}</b>, <b>${btype(g)}형</b>이에요. 이 칸의 확률은 1/4이에요.`; }
+    else $("aboCellMsg").textContent = "칸을 누르면 부모에게서 어떤 대립유전자를 하나씩 받았는지 볼 수 있어요.";
+    $("aboResTitle").innerHTML = '자녀의 혈액형별 확률 <span class="tag t">이론</span>';
+    $("aboRes").innerHTML = BT.map(k => `<div class="abar"><span>${k}형</span><div class="tr"><i style="width:${c[k] * 25}%"></i></div><span id="aboPct_${k}">${c[k] * 25}%</span></div>`).join("");
+    $("aboMsg").innerHTML = (c.O && abo.g1 !== "OO" && abo.g2 !== "OO" ? "두 부모가 모두 O를 하나씩 가지고 있어, O형이 아닌 부모에게서도 O형 자녀가 나올 수 있어요. "
+      : yes.length === 1 ? `이 부모에게서는 ${yes[0]}형 자녀만 나와요. ` : `나올 수 있는 혈액형은 ${yes.map(k => k + "형").join(", ")}이에요. `) +
+      (yes.length > 1 ? "확률은 자녀가 한 명 태어날 때마다 똑같이 적용돼요. 자녀 4명의 혈액형을 정해 주는 값이 아니에요." : "");
+  } else {
+    const rows = BTG[abo.t1].flatMap(a => BTG[abo.t2].map(b => [a, b, countBy(cross(a, b).flat(), btype, BT)]));
+    const can = BT.filter(k => rows.some(r => r[2][k]));
+    $("aboCombos").innerHTML = `<table class="combo"><thead><tr><th>부모 1</th><th>부모 2</th><th>자녀가 가질 수 있는 혈액형</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b> (${abo.t1}형)</td><td><b>${r[1]}</b> (${abo.t2}형)</td><td>${BT.filter(k => r[2][k]).map(k => k + "형").join(", ")}</td></tr>`).join("")}</tbody></table>`;
+    $("aboCellMsg").textContent = rows.length > 1 ? `혈액형만으로는 유전자형을 하나로 정할 수 없어서 가능한 조합 ${rows.length}가지를 모두 살펴봐요.` : "두 혈액형 모두 유전자형이 하나뿐이라 조합도 한 가지예요.";
+    $("aboResTitle").textContent = "자녀가 가질 수 있는 혈액형 (모든 조합을 합친 것)";
+    $("aboRes").innerHTML = `<div class="chips">${BT.map(k => `<div class="chip ${can.includes(k) ? "yes" : ""}" id="aboCan_${k}"><b>${k}형</b>${can.includes(k) ? "가능" : "나올 수 없음"}</div>`).join("")}</div>`;
+    $("aboMsg").textContent = rows.length > 1 ? "부모의 유전자형이 각각 얼마나 되는지 모르기 때문에 확률은 계산하지 않아요." : "이 모드에서는 가능한 혈액형만 보여 줘요. 확률은 [유전자형을 알 때]에서 볼 수 있어요.";
+  }
+}
+
+/* ================= 탭 ④ ================= */
+const U = "AA 또는 Aa", UA = "AA 또는 AO", UB = "BB 또는 BO";
+const LAY_A = { pos: { 1: [160, 65], 2: [320, 65], 3: [140, 245], 4: [340, 245], 5: [500, 245], 6: [340, 425], 7: [500, 425] }, fam: [[1, 2, [3, 4]], [4, 5, [6, 7]]] };
+const PED = {
+  1: { title: "형질 ㉮", sex: "MFMFMMF", fill: [4, 6], dom: "열성", lay: LAY_A,
+    ans: { 1: "Aa", 2: "Aa", 3: U, 4: "aa", 5: "Aa", 6: "aa", 7: "Aa" }, opts: ["AA", "Aa", "aa", U],
+    why: ["색칠되지 않은 1과 2 사이에서 색칠된 4가 나왔어요. 그래서 색칠한 형질이 <b>열성</b>이고 4는 aa예요.", "4는 1과 2에게서 a를 하나씩 받았으므로 1과 2는 모두 Aa예요.",
+      "3은 우성 형질을 나타내므로 AA일 수도, Aa일 수도 있어요. <b>확정할 수 없어요.</b>", "6은 aa예요. a 하나는 5에게서 받았으므로 5는 Aa예요.", "7은 우성 형질을 나타내고 4(aa)에게서 a를 받으므로 Aa예요."] },
+  2: { title: "형질 ㉯", sex: "MFMFMFMF", fill: [1, 2, 3, 5, 8], dom: "우성",
+    lay: { pos: { 1: [150, 65], 2: [310, 65], 3: [75, 245], 4: [230, 245], 5: [385, 245], 6: [540, 245], 7: [385, 425], 8: [540, 425] }, fam: [[1, 2, [3, 4, 5]], [5, 6, [7, 8]]] },
+    ans: { 1: "Aa", 2: "Aa", 3: U, 4: "aa", 5: "Aa", 6: "aa", 7: "aa", 8: "Aa" }, opts: ["AA", "Aa", "aa", U],
+    why: ["색칠된 1과 2 사이에서 색칠되지 않은 4가 나왔어요. 그래서 색칠한 형질이 <b>우성</b>이고, 색칠되지 않은 4, 6, 7은 aa예요.", "4는 1과 2에게서 a를 하나씩 받았으므로 1과 2는 모두 Aa예요.",
+      "3은 우성 형질을 나타내므로 AA일 수도, Aa일 수도 있어요. <b>확정할 수 없어요.</b>", "7은 aa예요. a 하나는 5에게서 받았으므로 5는 Aa예요.", "8은 우성 형질을 나타내고 6(aa)에게서 a를 받으므로 Aa예요."] },
+  3: { title: "ABO식 혈액형", sex: "MFMFMMF", blood: { 1: "A", 2: "B", 3: "O", 4: "AB", 5: "A", 6: "A", 7: "B" }, lay: LAY_A,
+    ans: { 1: "AO", 2: "BO", 3: "OO", 4: "AB", 5: "AO", 6: UA, 7: "BO" }, opts: ["AA", "AO", "BB", "BO", "AB", "OO", UA, UB],
+    why: ["3은 O형이므로 OO예요. O를 1과 2에게서 하나씩 받았으므로 1은 AO, 2는 BO예요.", "4는 AB형이므로 유전자형은 AB뿐이에요.",
+      "7은 B형이에요. B는 4에게서, 나머지 하나는 A형인 5에게서 받았는데, 5가 A를 주었다면 AB형이 돼요. 그래서 5에게서 O를 받았고, 7은 BO, 5는 AO예요.",
+      "6은 A형이에요. 4에게서 A를 받고 5(AO)에게서 A 또는 O를 받을 수 있어 AA일 수도, AO일 수도 있어요. <b>확정할 수 없어요.</b>"] }
+};
+const ped = { q: 1, dom: "", sel: 1, pick: {}, checked: null, why: false };
+const pedLocked = () => ped.q !== 3 && ped.dom !== PED[ped.q].dom;
+const uncertain = o => o.includes("또는");
+function pedReset() { ped.dom = ""; ped.sel = 1; ped.pick = {}; ped.checked = null; ped.why = false; }
+function pedRender() {
+  const P = PED[ped.q], ids = Object.keys(P.ans).map(Number), pos = P.lay.pos, lock = pedLocked();
+  segSync("pedPick", ped.q); segSync("pedDom", ped.dom);
+  $("pedTitle").textContent = `가상의 가족: ${P.title}`;
+  let s = ""; const L = 'stroke="#cfdcea" stroke-width="2.5" fill="none"';
+  P.lay.fam.forEach(([a, b, kids]) => {
+    const [x1, y] = pos[a], [x2] = pos[b], mid = (x1 + x2) / 2, by = pos[kids[0]][1] - 54, xs = kids.map(k => pos[k][0]);
+    s += `<path d="M${x1} ${y}H${x2}M${mid} ${y}V${by}M${Math.min(...xs)} ${by}H${Math.max(...xs)}${xs.map(x => `M${x} ${by}V${by + 54}`).join("")}" ${L}/>`;
+  });
+  ids.forEach(i => {
+    const [x, y] = pos[i], male = P.sex[i - 1] === "M", fill = P.fill && P.fill.includes(i) ? "#c77dff" : "#132233", on = ped.sel === i && !lock;
+    const st = `fill="${fill}" stroke="${on ? "#ffd166" : "#eef4fb"}" stroke-width="${on ? 5 : 2.5}"`;
+    const ck = ped.checked && ped.checked[i];
+    s += `<g class="cell" id="pedMember${i}" data-i="${i}" data-j="0" tabindex="0" role="button" aria-label="${i}번 ${male ? "남자" : "여자"}${P.fill ? (P.fill.includes(i) ? " 색칠됨" : " 색칠 안 됨") : " " + P.blood[i] + "형"}">
+      <rect x="${x - 62}" y="${y - 34}" width="124" height="112" fill="transparent"/>
+      ${male ? `<rect x="${x - 26}" y="${y - 26}" width="52" height="52" ${st}/>` : `<circle cx="${x}" cy="${y}" r="28" ${st}/>`}
+      ${P.blood ? `<text x="${x}" y="${y + 7}" text-anchor="middle" font-size="18" font-weight="700">${P.blood[i]}형</text>` : ""}
+      <text x="${x}" y="${y + 48}" text-anchor="middle" font-size="16" font-weight="700" style="fill:#b4c4d6">${i}번</text>
+      <text id="pedGeno${i}" x="${x}" y="${y + 70}" text-anchor="middle" font-size="18" font-weight="700" style="fill:${ped.pick[i] ? "#ffd166" : "#b4c4d6"}">${ped.pick[i] || "?"}</text>
+      ${ck ? `<text id="pedMark${i}" x="${x + 34}" y="${y - 16}" font-size="16" font-weight="700" style="fill:${ck === "ok" ? "#7fe0a8" : "#ff9aa6"}">${ck === "ok" ? "✓ 맞음" : "✗ 다시"}</text>` : ""}</g>`;
+  });
+  $("pedSvg").innerHTML = s;
+  bindCells($("pedSvg"), i => { if (pedLocked()) return; ped.sel = i; pedRender(); });
+
+  const I = b => `<svg width="22" height="22" style="vertical-align:-5px" aria-hidden="true">${b}</svg>`;
+  $("pedLegend").innerHTML = `<span>${I('<rect x="3" y="3" width="16" height="16" fill="none" stroke="#eef4fb" stroke-width="2"/>')} 남자</span><span>${I('<circle cx="11" cy="11" r="9" fill="none" stroke="#eef4fb" stroke-width="2"/>')} 여자</span>` +
+    (P.fill ? `<span>${I('<rect x="1" y="4" width="9" height="14" fill="#c77dff"/><circle cx="16" cy="11" r="5.5" fill="#c77dff"/>')} 색칠: ${P.title}를 나타냄</span>` : "<span>도형 안 글자: 혈액형</span>");
+  $("pedNote").textContent = P.fill ? "가상의 가족과 가상의 형질입니다. 유전자는 상염색체에 있고 대립유전자는 두 가지(A, a)라고 가정합니다. A는 우성, a는 열성 대립유전자예요."
+    : "가상의 가족입니다. 대립유전자 A, B, O. 실제로는 드문 예외가 있어 이런 추론으로 실제 가족 관계를 판단할 수 없습니다.";
+  $("pedStep1").classList.toggle("hidden", !P.fill);
+  $("pedDomMsg").innerHTML = !ped.dom ? "부모에게 없던 모습이 자녀에게 나타난 곳을 찾아보세요." : lock ? "✗ 다시 생각해 보세요. 부모 1, 2와 자녀 4를 비교해 보세요." : "✓ 맞아요. 이제 유전자형을 골라 보세요.";
+  $("pedStep2").classList.toggle("off", lock);
+  $("pedStep2Title").textContent = (P.fill ? "(2) " : "(1) ") + "사람을 누르고 유전자형 고르기";
+  $("pedWhyTitle").textContent = (P.fill ? "(3) " : "(2) ") + "근거";
+  $("pedSel").innerHTML = lock ? "먼저 (1)에서 우성인지 열성인지 맞혀 보세요." : `지금 고르는 사람: <b style="color:var(--warn)">${ped.sel}번</b> (${P.sex[ped.sel - 1] === "M" ? "남자" : "여자"}, ${P.fill ? (P.fill.includes(ped.sel) ? "색칠됨" : "색칠 안 됨") : P.blood[ped.sel] + "형"})`;
+  $("pedOpts").innerHTML = P.opts.map((o, k) => `<button class="b ${ped.pick[ped.sel] === o && !lock ? "on" : ""}" id="pedOpt${k}" data-o="${o}" ${lock ? "disabled" : ""}>${uncertain(o) ? o + "로 확정할 수 없음" : o}</button>`).join("");
+  $("pedOpts").querySelectorAll("button").forEach((b, k) => b.onclick = () => { ped.pick[ped.sel] = b.dataset.o; ped.checked = null; pedRender(); $("pedOpt" + k).focus(); });
+  $("pedCheck").disabled = lock;
+  $("pedWhy").disabled = !ped.checked && !ped.why;
+  $("pedWhy").textContent = ped.why ? "근거 닫기" : "근거 보기"; $("pedWhy").setAttribute("aria-expanded", ped.why);
+  $("pedWhyBox").innerHTML = ped.why ? `<ul class="why">${P.why.map(w => `<li>${w}</li>`).join("")}</ul>` : '<span class="small">유전자형을 고르고 [확인]을 누르면 근거를 볼 수 있어요. 모두 맞히지 못해도 볼 수 있어요.</span>';
+  let m = "";
+  if (!lock) {
+    const empty = ids.filter(i => !ped.pick[i]), bad = ids.filter(i => ped.pick[i] && ped.pick[i] !== P.ans[i]);
+    if (!ped.checked) m = empty.length ? `아직 고르지 않은 사람: ${empty.join(", ")}번` : "모두 골랐어요. [확인]을 눌러 보세요.";
+    else if (!bad.length && !empty.length) m = '<b style="color:var(--accent)">모두 맞았어요!</b> 근거를 읽고 내 생각과 비교해 보세요.';
+    else {
+      const fits = i => { const o = ped.pick[i].split(" ")[0]; return P.blood ? btype(o) === P.blood[i] : o.includes("A") === (P.fill.includes(i) === (P.dom === "우성")); };
+      const clash = bad.filter(i => !fits(i)), over = bad.filter(i => fits(i) && uncertain(P.ans[i])), rest = bad.filter(i => fits(i) && !uncertain(P.ans[i]));
+      m = [empty.length ? `아직 비어 있어요: ${empty.join(", ")}번.` : "", clash.length ? `${clash.join(", ")}번: 겉으로 드러난 형질과 맞지 않아요.` : "",
+        over.length ? `${over.join(", ")}번: 다른 유전자형일 가능성은 없을까요?` : "", rest.length ? `${rest.join(", ")}번: 부모나 자녀와 주고받은 유전자를 살펴보세요.` : ""].filter(Boolean).join(" ");
+    }
+  }
+  $("pedMsg").innerHTML = m;
+}
+
+/* ================= 탭 ⑥ ================= */
+const QA = [
+  ["둥근 완두(Rr)끼리 교배해 씨 4개를 얻었더니 모두 둥글었다. 분리의 법칙이 틀린 것일까?", "아니에요. 3 : 1은 확률이므로 자손이 적으면 우연히 벗어날 수 있어요. 4개가 모두 둥글 확률도 약 32%(81/256)예요. 자손이 많을수록 비율이 3 : 1에 가까워지는 경향이 있어요."],
+  ["둥근 완두가 순종인지 잡종인지 알려면 어떤 완두와 교배하면 좋을까?", "주름진 완두(rr)와 교배해요. 주름진 자손이 하나라도 나오면 잡종(Rr)이에요. 충분히 많은 자손이 모두 둥글면 순종(RR)으로 볼 수 있어요."],
+  ["분홍색 분꽃끼리 교배했더니 빨간색과 흰색도 나왔다. 무엇을 알 수 있을까?", "빨간색 유전자와 흰색 유전자는 섞여 없어지지 않고, 생식세포가 만들어질 때 분리돼요. 중간 유전에서도 분리의 법칙이 성립해요."],
+  ["가상의 부모가 A형과 B형일 때 O형 자녀가 태어날 수 있을까?", "두 사람의 유전자형이 AO와 BO이면 가능해요(확률 25%). 한쪽이라도 AA나 BB이면 O형은 나올 수 없어요."],
+  ["우성 형질은 항상 열성 형질보다 많이 나타날까?", "아니에요. 우성은 잡종에서 겉으로 나타나는 형질이라는 뜻이에요. 얼마나 흔한지는 집단에 그 유전자가 얼마나 있는지에 달려 있어요."]
+];
+let openQ = 0;
+function thinkSetup() {
+  $("panelThink").innerHTML = QA.map(([q, a], i) => `<div class="q"><button id="btnAns${i + 1}" aria-controls="ans${i + 1}"><span class="no">Q${i + 1}.</span><span>${q}</span><span class="tg"></span></button><div class="ans" id="ans${i + 1}">${a}</div></div>`).join("") +
+    '<div class="explain" style="font-size:16px"><b style="color:var(--accent)">실험으로 확인해 보기</b><br>Q1, Q3은 ① 탭에서 자손을 만들어 보고, Q2는 ① 탭에서 부모 2를 rr로 바꿔 부모 1이 RR일 때와 Rr일 때를 비교해 보세요. Q4는 ③ 탭의 [혈액형만 알 때]에서 확인해 보세요.</div>';
+  QA.forEach((_, i) => $("btnAns" + (i + 1)).onclick = () => { openQ = openQ === i + 1 ? 0 : i + 1; thinkSync(); });
+  thinkSync();
+}
+function thinkSync() {
+  QA.forEach((_, i) => { const on = openQ === i + 1; $("ans" + (i + 1)).classList.toggle("hidden", !on); const b = $("btnAns" + (i + 1)); b.setAttribute("aria-expanded", on); b.querySelector(".tg").textContent = on ? "답 닫기" : "답 보기"; });
+}
+
+/* ================= 시작 ================= */
+const TABS = ["One", "Two", "Abo", "Ped", "Concept", "Think"];
+function showTab(t) {
+  TABS.forEach(k => { $("panel" + k).classList.toggle("hidden", k !== t); $("tab" + k).setAttribute("aria-selected", k === t); });
+  if (t === "One") oneRender();
+}
+TABS.forEach(k => $("tab" + k).onclick = () => showTab(k));
+oneClear(); oneSetup();
+[1, 10, 100, 1000].forEach(k => $("oneAdd" + k).onclick = () => oneAdd(k));
+$("oneClear").onclick = () => { oneClear(); one.note = ""; oneRender(); };
+twoClear();
+[["twoS1", "s1", ["RR", "Rr", "rr"]], ["twoC1", "c1", ["YY", "Yy", "yy"]], ["twoS2", "s2", ["RR", "Rr", "rr"]], ["twoC2", "c2", ["YY", "Yy", "yy"]]].forEach(([id, k, o]) =>
+  seg(id, o.map(x => [x, x]), () => two[k], v => { const had = two.n > 0; two[k] = v; two.sel = null; two.mendel = false; twoClear(); two.note = had ? "부모를 바꿔 기록을 지웠습니다." : ""; twoRender(); }));
+[16, 160, 1600].forEach(k => $("twoAdd" + k).onclick = () => twoAdd(k));
+$("twoClear").onclick = () => { twoClear(); two.note = ""; twoRender(); };
+$("twoMendel").onclick = () => { two.mendel = !two.mendel; twoRender(); };
+$("twoLegend").innerHTML = PH2.map(k => `<span>${inline(12, icon2(k, 0, 0, 11)).replace("<svg", '<svg style="vertical-align:-7px"')} ${PH2NAME[k]}</span>`).join("");
+seg("aboMode", [["geno", "유전자형을 알 때"], ["type", "혈액형만 알 때"]], () => abo.mode, v => { abo.mode = v; abo.sel = null; aboSetup(); aboRender(); });
+aboSetup();
+seg("pedPick", [["1", "문제 1"], ["2", "문제 2"], ["3", "문제 3"]], () => ped.q, v => { ped.q = +v; pedReset(); pedRender(); });
+seg("pedDom", [["우성", "우성"], ["열성", "열성"]], () => ped.dom, v => { ped.dom = v; ped.pick = {}; ped.checked = null; ped.why = false; pedRender(); });
+$("pedCheck").onclick = () => { ped.checked = {}; Object.entries(PED[ped.q].ans).forEach(([i, a]) => { if (ped.pick[i]) ped.checked[i] = ped.pick[i] === a ? "ok" : "no"; }); pedRender(); };
+$("pedReset").onclick = () => { pedReset(); pedRender(); };
+$("pedWhy").onclick = () => { ped.why = !ped.why; pedRender(); };
+twoRender(); aboRender(); pedRender(); thinkSetup(); oneRender();
+window.addEventListener("resize", () => { if (!$("panelOne").classList.contains("hidden")) oneRender(); });
+</script>
+</body>
+</html>
