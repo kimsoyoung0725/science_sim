@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상대 습도·이슬점과 구름 생성</title>
+<style>
+  :root{
+    --bg:#0e1926; --panel:#17273a; --panel2:#1e3249; --line:#38526f;
+    --text:#eef4fb; --muted:#b7c7d9; --temp:#ff9d5c; --dew:#62c8ff; --sat:#ffd166;
+    --ok:#7fe0a8; --bad:#ff7b8a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:0.95rem}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  h1{margin:0;font-size:1.3rem;line-height:1.2;padding-bottom:10px;white-space:nowrap}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;
+    border-radius:10px 10px 0 0;padding:6px 14px;font-size:1rem;font-family:inherit;cursor:pointer;min-height:42px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--dew);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:12px 0 12px 12px;
+    padding:10px;display:grid;gap:10px;grid-template-rows:minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 12px;min-width:0;min-height:0;display:flex;flex-direction:column;flex:none}
+  .card.grow{flex:1}
+  h3{margin:0 0 4px;font-size:1.05rem}
+  .cv{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#0a131d}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.35}
+  label{display:block;font-weight:600}
+  .val{font-weight:700}
+  .ct{color:var(--temp)} .cd{color:var(--dew)} .cs{color:var(--sat)} .cg{color:var(--ok)}
+  input[type=range]{width:100%;height:26px;margin:0 0 2px;accent-color:var(--dew);cursor:pointer}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button.b{font-size:0.95rem;min-height:38px;padding:4px 14px;border-radius:10px;border:2px solid var(--line);
+    background:#25405c;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit}
+  button.b:hover:not(:disabled){border-color:var(--dew)}
+  button.b.primary{background:#14567c;border-color:var(--dew)}
+  button.b.active{background:#155a3c;border-color:var(--ok)}
+  button.b:disabled{opacity:0.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--sat);outline-offset:2px}
+  .explain{background:#10263a;border-left:6px solid var(--dew);border-radius:8px;padding:8px 12px;line-height:1.5;flex:none}
+  .hidden{display:none !important}
+  .legend{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:0.9rem;color:var(--muted);flex:none;margin-bottom:4px}
+  .k{display:inline-block;margin-right:5px;vertical-align:2px;width:20px;height:0;border-top:4px solid}
+  .k.dot{width:12px;height:12px;border:3px solid;border-radius:50%;vertical-align:-1px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
+  .st{background:var(--panel);border-radius:8px;padding:4px 10px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+  .st span{color:var(--muted);font-size:0.88rem;line-height:1.25}
+  .st b{font-size:1.1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .st.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+  .formula{background:#0b1622;border-radius:6px;padding:4px 8px;display:block;text-align:center;font-weight:700;margin:4px 0}
+
+  #panelHum{grid-template-columns:1.2fr 1fr}
+  #panelCloud{grid-template-columns:1.05fr 1fr}
+  #panelRain{grid-template-columns:1.6fr 1fr}
+  #humMsg{height:6.1rem}
+  #cldMsg{height:4.4rem}
+  .steps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .steps li{border:2px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--muted)}
+  .steps li.on{border-color:var(--sat);color:var(--text);background:#2a3a3a}
+  #panelConcept{grid-template-columns:1fr 1fr 1.15fr}
+  #panelConcept h3{color:var(--sat)}
+  #panelConcept ul,#panelConcept ol{margin:2px 0;padding-left:20px}
+  #panelConcept li{margin-bottom:3px}
+  .flow{display:grid;gap:3px;text-align:center;margin-bottom:8px}
+  .flow div{background:#22405c;border-radius:6px;padding:3px 6px;font-weight:600}
+  .flow i{font-style:normal;color:var(--dew);line-height:1;font-size:0.9rem}
+  .miscon{background:#2b2236;border-left:6px solid var(--bad);border-radius:8px;padding:5px 10px;margin-top:6px}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--ok);border-radius:8px;padding:6px 10px;margin-top:auto;font-size:0.92rem}
+  table.cmp{width:100%;border-collapse:collapse}
+  .cmp th,.cmp td{border-bottom:1px solid var(--line);padding:3px 5px;text-align:left;vertical-align:top;font-size:0.92rem;font-weight:500}
+  .cmp th{color:var(--muted);white-space:nowrap}
+  .cmp thead th{color:var(--text);font-weight:700}
+  #panelThink{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .qcard{background:var(--panel);border-radius:10px;padding:12px 16px;min-height:0}
+  .qcard .q{font-size:1.05rem;font-weight:700;margin:0 0 8px}
+  .qcard .q span{color:var(--sat)}
+  .ans{background:#10263a;border-left:6px solid var(--ok);border-radius:8px;padding:6px 12px;margin-top:8px}
+
+  @media (max-width:1180px),(max-height:700px){
+    html,body{height:auto;overflow:auto}
+    body{min-height:100vh}
+    header.top{flex-wrap:wrap}
+    .tabs{margin-left:0;justify-content:flex-start}
+    main{flex:none}
+    .panel{height:auto;border-radius:0 12px 12px 12px}
+    .cv{flex:none;height:400px}
+    #humMsg,#cldMsg{height:auto;min-height:6.1rem}
+    .more{margin-top:8px}
+    #panelThink{grid-template-rows:none}
+  }
+  @media (max-width:1180px){
+    #panelHum,#panelCloud,#panelRain,#panelConcept,#panelThink{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>상대 습도·이슬점과 구름 생성</h1>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabHum" role="tab" aria-selected="true" aria-controls="panelHum">① 습도와 이슬점</button>
+    <button class="tab" id="tabCloud" role="tab" aria-selected="false" aria-controls="panelCloud">② 구름 만들기</button>
+    <button class="tab" id="tabRain" role="tab" aria-selected="false" aria-controls="panelRain">③ 비와 눈</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">④ 개념 정리·공식</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑤ 생각해 보기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ① -->
+  <section class="panel" id="panelHum" role="tabpanel" aria-labelledby="tabHum">
+    <div class="col">
+      <div class="card grow">
+        <h3>기온과 포화 수증기량 (지표 부근 기압)</h3>
+        <div class="legend">
+          <span><i class="k cs"></i>포화 수증기량 곡선</span>
+          <span><i class="k dot ct" style="background:currentColor"></i>현재 공기</span>
+          <span><i class="k dot cd"></i>물이 모두 수증기일 때</span>
+          <span><i class="k cg"></i>응결량</span>
+        </div>
+        <div class="cv"><canvas id="cvHum" role="img" aria-label="기온에 따른 포화 수증기량 그래프와 현재 공기의 상태"></canvas></div>
+      </div>
+      <div class="explain" id="humMsg" aria-live="polite"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="humT">기온: <span class="val ct" id="humTval"></span></label>
+        <input type="range" id="humT" min="0" max="35" step="1" value="25">
+        <label for="humM">공기 1 kg 속 물의 양(수증기 + 물방울): <span class="val cd" id="humMval"></span></label>
+        <input type="range" id="humM" min="4" max="30" step="0.1" value="10.6">
+        <div class="btns">
+          <button class="b primary" id="humCool">냉각하기</button>
+          <button class="b" id="humReset">처음으로</button>
+          <span class="small">냉각하기: 5 ℃까지 서서히 식혀요.</span>
+        </div>
+      </div>
+      <div class="card grow">
+        <h3>밀폐 용기 속 공기 (모형)</h3>
+        <div class="cv"><canvas id="cvBox" role="img" aria-label="밀폐 용기 속 수증기와 물방울, 수증기량 막대"></canvas></div>
+        <div class="small" style="margin-top:4px">수증기는 실제로는 눈에 보이지 않아요. 파란 점은 모형이에요.</div>
+      </div>
+      <div class="stats">
+        <div class="st"><span>포화 수증기량</span><b class="cs" id="outWs"></b></div>
+        <div class="st"><span>실제 수증기량</span><b class="ct" id="outVapor"></b></div>
+        <div class="st"><span>상대 습도</span><b id="outRH"></b></div>
+        <div class="st"><span>처음 이슬점<br>(응결 시작 온도)</span><b class="cd" id="outTdStart"></b></div>
+        <div class="st"><span>현재 이슬점<br>(남은 수증기 기준)</span><b class="cd" id="outTdNow"></b></div>
+        <div class="st"><span>응결량</span><b class="cg" id="outCond"></b></div>
+        <div class="st wide"><span>상태</span><b id="outState"></b><span>값은 반올림해 나타냄</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② -->
+  <section class="panel hidden" id="panelCloud" role="tabpanel" aria-labelledby="tabCloud">
+    <div class="col">
+      <div class="card grow">
+        <h3>상승하는 공기 덩어리 <span class="small">(크기 변화는 과장함, 외부와 열 출입 없음)</span></h3>
+        <div class="cv"><canvas id="cvSky" role="img" aria-label="공기 덩어리가 상승하며 팽창하고 구름이 생기는 모습"></canvas></div>
+        <div class="small" style="margin-top:4px">높이는 공기 덩어리의 아랫부분을 기준으로 나타냈어요.</div>
+      </div>
+      <div class="explain" id="cldMsg" aria-live="polite"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="cldT0">지표 기온: <span class="val ct" id="cldT0val"></span></label>
+        <input type="range" id="cldT0" min="15" max="35" step="1" value="25">
+        <label for="cldTd0">지표 이슬점(처음 이슬점): <span class="val cd" id="cldTd0val"></span> <span class="small" id="cldRange"></span></label>
+        <input type="range" id="cldTd0" min="5" max="25" step="1" value="15">
+        <label for="cldZ">높이: <span class="val" id="cldZval"></span></label>
+        <input type="range" id="cldZ" min="0" max="4000" step="10" value="0">
+        <div class="btns">
+          <button class="b primary" id="cldUp">상승시키기</button>
+          <button class="b" id="cldStop">멈춤</button>
+          <button class="b" id="cldGround">지표로</button>
+        </div>
+      </div>
+      <div class="card grow">
+        <div class="legend"><span><i class="k ct"></i>기온</span><span><i class="k cd"></i>현재 이슬점</span><span>옅은 선: 더 상승할 때</span></div>
+        <div class="cv"><canvas id="cvProf" role="img" aria-label="높이에 따른 기온과 이슬점 그래프"></canvas></div>
+        <div class="small" style="margin-top:4px">상승하면 기압이 낮아져 이슬점도 조금 낮아져요. 구름 속 기온 변화는 단순화한 값이에요.</div>
+      </div>
+      <div class="stats">
+        <div class="st"><span>기압</span><b id="outP"></b></div>
+        <div class="st"><span>부피 (지표와 비교)</span><b id="outVol"></b></div>
+        <div class="st"><span>구름이 생기는 높이</span><b id="outZc"></b></div>
+        <div class="st"><span>기온</span><b class="ct" id="outT"></b></div>
+        <div class="st"><span>현재 이슬점</span><b class="cd" id="outTd"></b></div>
+        <div class="st"><span>상대 습도</span><b id="outRH2"></b></div>
+        <div class="st"><span>처음 수증기량</span><b id="outM2"></b></div>
+        <div class="st"><span>현재 수증기량</span><b id="outVap2"></b></div>
+        <div class="st"><span>응결량</span><b class="cg" id="outCond2"></b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ -->
+  <section class="panel hidden" id="panelRain" role="tabpanel" aria-labelledby="tabRain">
+    <div class="col">
+      <div class="card grow">
+        <h3 id="rainTitle"></h3>
+        <div class="cv"><canvas id="cvRain" role="img" aria-label="구름 속에서 비와 눈이 만들어지는 과정"></canvas></div>
+        <div class="small" style="margin-top:4px">알갱이의 크기와 개수, 떨어지는 빠르기는 실제 비율과 달라요.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>지역 (비가 만들어지는 과정)</h3>
+        <div class="btns">
+          <button class="b active" id="rainWarm" aria-pressed="true">저위도: 병합설</button>
+          <button class="b" id="rainCold" aria-pressed="false">중위도·고위도: 빙정설</button>
+        </div>
+        <h3 style="margin-top:10px">지표 부근 기온</h3>
+        <div class="btns">
+          <button class="b" id="rainAbove" aria-pressed="false">영상 → 비</button>
+          <button class="b" id="rainBelow" aria-pressed="false">영하 → 눈</button>
+          <button class="b primary" id="rainPlay" style="margin-left:auto">멈춤</button>
+        </div>
+        <div class="small" id="rainNote" style="margin-top:6px"></div>
+      </div>
+      <div class="card grow">
+        <h3>노란 원 안의 알갱이를 따라가 보기</h3>
+        <ol class="steps" id="rainSteps"></ol>
+        <div class="explain" id="rainMsg" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h3>실제 크기 비교</h3>
+        <div>구름 물방울 지름 약 0.02 mm, 빗방울 지름 약 2 mm</div>
+        <div class="small">지름이 약 100배이므로 부피는 약 100만 배예요. 구름 물방울이 아주 많이 모여야 빗방울 하나가 돼요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card">
+      <h3>용어와 공식</h3>
+      <ul>
+        <li><b>포화 수증기량</b>(g/kg): 포화된 공기 1 kg에 들어 있는 수증기의 양. 기온이 높을수록 많아요.</li>
+        <li><b>이슬점</b>(℃): 공기가 냉각되어 수증기가 응결하기 시작할 때의 온도. 기압이 같으면 실제 수증기량이 많을수록 높아요.</li>
+        <li><b>처음 이슬점과 현재 이슬점</b>: 응결이 일어나면 공기 속 수증기가 줄어 이슬점도 낮아져요. 응결 중인 공기의 현재 이슬점은 현재 기온과 같아요.</li>
+      </ul>
+      <div class="formula">상대 습도(%) = 실제 수증기량 ÷ 현재 기온의<br>포화 수증기량 × 100</div>
+      <div class="small">예: 25 ℃, 10.6 g/kg → 10.6 ÷ 20.0 × 100 = 약 53 %</div>
+      <div class="formula" style="margin-top:8px">응결량 = 처음 수증기량 − 냉각된 기온의<br>포화 수증기량</div>
+      <div class="small">예: 10 ℃로 냉각 → 10.6 − 7.6 = 3.0 g/kg<br>이슬점보다 낮게 냉각되었을 때만 응결해요.</div>
+    </div>
+    <div class="card">
+      <h3>구름이 만들어지는 과정</h3>
+      <div class="flow">
+        <div>공기 상승</div><i>▼</i><div>주위 기압이 낮아짐</div><i>▼</i>
+        <div>부피 팽창 (단열 팽창)</div><i>▼</i><div>기온 하강</div><i>▼</i>
+        <div>이슬점 도달</div><i>▼</i><div>수증기 응결 → 구름</div>
+      </div>
+      <div><b>단열 팽창</b>: 외부와 열을 주고받지 않고 부피가 팽창하면서 온도가 낮아지는 현상</div>
+      <div><b>응결핵</b>: 먼지, 소금 입자, 연기처럼 응결을 돕는 작은 입자</div>
+      <h3 style="margin-top:8px">공기가 상승하는 경우</h3>
+      <ul>
+        <li>지표의 일부가 강하게 가열될 때</li>
+        <li>공기가 산을 타고 오를 때</li>
+        <li>찬 공기와 따뜻한 공기가 만날 때</li>
+        <li>저기압 중심으로 공기가 모일 때</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>비와 눈이 내리는 과정</h3>
+      <table class="cmp">
+        <thead><tr><th></th><th>병합설</th><th>빙정설</th></tr></thead>
+        <tbody>
+          <tr><th>지역</th><td>저위도(열대) 지방</td><td>중위도·고위도 지방</td></tr>
+          <tr><th>구름</th><td>전체가 0 ℃보다 높아 물방울로만 이루어짐</td><td>위쪽은 얼음 알갱이, 가운데는 물방울과 얼음 알갱이, 아래쪽은 물방울</td></tr>
+          <tr><th>성장</th><td>크고 작은 물방울이 부딪쳐 합쳐짐</td><td>물방울에서 증발한 수증기가 얼음 알갱이에 달라붙음</td></tr>
+          <tr><th>강수</th><td>비</td><td>녹지 않으면 눈, 녹으면 비</td></tr>
+        </tbody>
+      </table>
+      <h3 style="margin-top:8px">흔한 오해</h3>
+      <div class="miscon" style="margin-top:0"><b>"구름은 수증기이다"</b><br>수증기는 보이지 않아요. 구름은 작은 물방울이나 얼음 알갱이예요.</div>
+      <div class="miscon"><b>"상승한 공기는 찬 공기에 열을 빼앗겨 식는다"</b><br>외부와 열을 주고받지 않아도 팽창하면서 식어요.</div>
+      <div class="miscon"><b>"상대 습도가 같으면 수증기량도 같다"</b><br>상대 습도 50 %일 때 10 ℃는 3.8 g/kg, 30 ℃는 약 13.6 g/kg이에요.</div>
+      <div class="more"><b class="cg">더 알아보기(참고용)</b><br>구름이 생기는 높이(m) ≈ 125 × (지표 기온 − 지표 이슬점)</div>
+    </div>
+  </section>
+
+  <!-- ⑤ -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink"></section>
+</main>
+
+<script>
+"use strict";
+/* ================= 계산 (그리기와 분리) ================= */
+const P0 = 1013.25;                                         // hPa
+const es  = T => 6.112 * Math.exp(17.62 * T / (243.12 + T));
+const Ws  = (T, p = P0) => 622 * es(T) / (p - es(T));       // g/kg
+const dew = (m, p = P0) => { const e = m * p / (622 + m), L = Math.log(e / 6.112); return 243.12 * L / (17.62 - L); };
+const Pz  = z => P0 * Math.pow(1 - 2.25577e-5 * z, 5.2559);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const r1 = x => { const v = Math.round(x * 10 + 1e-9) / 10; return v === 0 ? 0 : v; };
+const f1 = x => Number.isFinite(x) ? r1(x).toFixed(1) : "-";
+
+// 탭 ①: 상태 판정은 화면에 보이는 반올림 값과 어긋나지 않게 한다
+function calcHum(T, m){
+  m = r1(m);
+  const W = Ws(T), Wd = r1(W);
+  const cond = r1(Math.max(0, m - Wd));
+  const wet = cond > 0;
+  const RH = wet ? 100 : Math.min(100, 100 * m / W);
+  const state = wet ? "wet" : (m < Wd ? "dry" : (r1(RH) >= 100 ? "sat" : "near"));
+  const TdStart = wet ? dew(m) : Math.min(dew(m), T);    // 반올림 때문에 이슬점이 기온보다 높게 보이지 않게
+  return { T, m, W: Wd, vapor: wet ? Wd : m, cond, RH, state, TdStart, TdNow: wet ? T : TdStart };
+}
+// 탭 ②: 구름이 생기는 높이
+function cloudBase(T0, m){
+  let a = 0, b = 4000;
+  for (let i = 0; i < 50; i++){ const c = (a + b) / 2; if (Ws(T0 - 0.01 * c, Pz(c)) > m) a = c; else b = c; }
+  return (a + b) / 2;
+}
+function calcParcel(T0, Td0, z, zcGiven){
+  const m = Ws(Td0), zc = zcGiven === undefined ? cloudBase(T0, m) : zcGiven;
+  const zcShow = Math.round(zc / 10) * 10;                  // 화면 표시와 판정에 함께 쓰는 값
+  const T = z <= zc ? T0 - 0.01 * z : T0 - 0.01 * zc - 0.005 * (z - zc);
+  const P = Pz(z), W = Ws(T, P), reached = z >= zcShow;
+  const mShow = r1(m), vapor = z > zcShow ? r1(Math.min(m, W)) : mShow;
+  return { z, m: mShow, zc, zcShow, T, P, reached, vapor, cond: r1(mShow - vapor),
+    Td: reached ? T : Math.min(T, dew(m, P)), RH: reached ? 100 : Math.min(100, 100 * m / W),
+    vol: (P0 / P) * (T + 273.15) / (T0 + 273.15) };
+}
+
+/* ================= 공통 그리기 도구 ================= */
+const $ = id => document.getElementById(id);
+const C = { text:"#eef4fb", muted:"#b7c7d9", grid:"#24384e", temp:"#ff9d5c", dew:"#62c8ff", sat:"#ffd166", ok:"#7fe0a8", bg:"rgba(10,19,29,0.86)" };
+const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const labelBoxes = {};      // 겹침 점검용: 캔버스별 글자 영역
+function begin(id){
+  const cv = $(id), w = cv.clientWidth, h = cv.clientHeight, d = window.devicePixelRatio || 1;
+  if (w < 40 || h < 40) return null;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const g = cv.getContext("2d");
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  g.lineCap = "round"; g.lineJoin = "round";
+  labelBoxes[id] = { w, h, list: [] };
+  return { g, w, h, boxes: labelBoxes[id].list };
+}
+function setFont(g, o){ g.font = (o.bold ? "700 " : "500 ") + (o.size || 14) + "px " + FONT; }
+function text(k, s, x, y, o = {}){            // y는 글자 세로 가운데
+  const g = k.g; setFont(g, o);
+  const tw = g.measureText(s).width, sz = o.size || 14, a = o.align || "left";
+  let bx = a === "left" ? x : a === "right" ? x - tw : x - tw / 2;
+  if (o.keep) bx = clamp(bx, 2, k.w - tw - 2);
+  if (o.box){ g.fillStyle = C.bg; g.fillRect(bx - 4, y - sz / 2 - 3, tw + 8, sz + 6); }
+  g.fillStyle = o.color || C.text; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(s, bx, y);
+  k.boxes.push({ s, x: bx, y: y - sz / 2, w: tw, h: sz });
+}
+function line(g, pts, color, width = 2, dash = []){
+  g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash); g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]);
+}
+function disc(g, x, y, r, fill, stroke, w = 2){
+  g.beginPath(); g.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2);
+  if (fill){ g.fillStyle = fill; g.fill(); }
+  if (stroke){ g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); }
+}
+// 후보 자리 중 다른 글자·점·선과 가장 덜 겹치는 곳에 글자를 놓는다
+function place(k, s, cands, soft, area, o){
+  setFont(k.g, o);
+  const width = t => Math.max(...t.split("\n").map(q => k.g.measureText(q).width));
+  const hit = (a, b, p) => a.x - p < b.x + b.w && a.x + a.w + p > b.x && a.y - p < b.y + b.h && a.y + a.h + p > b.y;
+  let best = null;
+  cands.forEach((c, i) => {              // c[3]: 좁은 곳에 쓰는 여러 줄 글
+    const str = c[3] || s, w = width(str), h = 14 + 18 * (str.split("\n").length - 1);
+    const x0 = c[2] === "right" ? c[0] - w : c[2] === "center" ? c[0] - w / 2 : c[0];
+    const b = { x: clamp(x0, area.x + 5, area.x + area.w - w - 5), y: clamp(c[1] - h / 2, area.y + 5, area.y + area.h - h - 5), w, h };
+    let sc = i + (Math.abs(b.x - x0) + Math.abs(b.y - c[1] + h / 2)) * 0.3;
+    k.boxes.forEach(q => { if (hit(b, q, 6)) sc += 5000; });
+    soft.forEach(q => { if (hit(b, q, 4)) sc += q.cost || 8; });
+    if (!best || sc < best.sc) best = { sc, b, str };
+  });
+  best.str.split("\n").forEach((q, i) => text(k, q, best.b.x, best.b.y + 7 + 18 * i, Object.assign({ box: true }, o)));
+}
+const seed = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+
+/* ================= 탭 ① ================= */
+const hum = { T: 25, m: 10.6, cooling: false, acc: 0, clock: 0 };
+function drawHumGraph(){
+  const k = begin("cvHum"); if (!k) return;
+  const g = k.g, s = calcHum(hum.T, hum.m);
+  const A = { x: 46, y: 30, w: k.w - 46 - 24, h: k.h - 30 - 84 };
+  const X = t => A.x + t / 40 * A.w, Y = v => A.y + A.h - v / 40 * A.h, yb = A.y + A.h;
+  for (let i = 0; i <= 40; i += 5){
+    line(g, [[X(i), A.y], [X(i), yb]], C.grid, 1);
+    line(g, [[A.x, Y(i)], [A.x + A.w, Y(i)]], C.grid, 1);
+    if (i % 10 === 0) text(k, String(i), A.x - 8, Y(i), { align: "right", color: C.muted });
+  }
+  line(g, [[A.x, A.y], [A.x, yb], [A.x + A.w, yb]], C.muted, 2);
+  text(k, "수증기량(g/kg)", 4, 12, { color: C.muted });
+  text(k, "기온(℃)", k.w - 4, yb + 74, { align: "right", color: C.muted });
+  const curve = []; for (let t = 0; t <= 35; t += 0.5) curve.push([X(t), Y(Ws(t))]);
+  line(g, curve, C.sat, 4);
+
+  const cx = X(s.T), cy = Y(s.vapor), my = Y(s.m), dx = X(clamp(s.TdStart, 0, 40));
+  const soft = curve.map(p => ({ x: p[0] - 3, y: p[1] - 3, w: 6, h: 6, cost: 40 }));
+  const dot = (x, y) => soft.push({ x: x - 9, y: y - 9, w: 18, h: 18, cost: 300 });
+  line(g, [[cx, cy], [cx, yb + 24]], C.temp, 1.5, [3, 5]);
+  line(g, [[dx, my], [dx, yb + 46]], C.dew, 1.5, [3, 5]);
+  line(g, [[cx, my], [dx, my]], C.dew, 2, [7, 5]);
+  soft.push({ x: Math.min(cx, dx), y: my - 1, w: Math.abs(cx - dx), h: 2, cost: 20 });
+  dot(cx, cy); dot(dx, my);
+  if (s.state === "wet"){
+    line(g, [[cx, my], [cx, cy]], C.ok, 7);
+    dot(cx, my); soft.push({ x: cx - 4, y: my, w: 8, h: cy - my, cost: 60 });
+    disc(g, cx, my, 7, "#0a131d", C.dew, 3);
+  } else if (s.state === "dry"){
+    line(g, [[cx, cy], [cx, Y(s.W)]], C.sat, 2, [7, 5]);
+    soft.push({ x: cx - 2, y: Y(s.W), w: 4, h: cy - Y(s.W), cost: 60 });
+  }
+  disc(g, dx, my, 5, C.dew);
+  disc(g, cx, cy, 8, C.temp, "#fff", 2);
+  for (let i = 0; i <= 40; i += 5) text(k, String(i), X(i), yb + 14, { align: "center", color: C.muted, box: true });
+  // 축 아래 두 줄은 자리를 나눠 두어 서로 겹치지 않는다
+  text(k, s.state === "wet" ? `현재 기온 = 현재 이슬점 ${s.T} ℃` : `현재 기온 ${s.T} ℃`, cx, yb + 34, { align: "center", color: C.temp, bold: true, keep: true, box: true });
+  const same = s.state !== "wet";
+  const lw = 100;
+  text(k, (same ? "이슬점 " : "처음 이슬점 ") + f1(s.TdStart) + " ℃", clamp(dx, 2, k.w - lw - 90), yb + 56, { align: "center", color: C.dew, bold: true, keep: true, box: true });
+
+  const around = (x, y) => [[x + 14, y + 22], [x - 14, y + 22, "right"], [x + 14, y - 18], [x - 14, y - 18, "right"], [x + 16, y], [x - 16, y, "right"],
+    [x + 14, y + 40], [x - 14, y + 40, "right"], [x + 14, y - 40], [x - 14, y - 40, "right"], [x + 14, y + 62], [x - 14, y - 62, "right"]];
+  const AR = { x: A.x, y: A.y, w: k.w - A.x, h: A.h };   // 오른쪽 여백까지 쓴다
+  place(k, `현재 공기 ${f1(s.vapor)}`, around(cx, cy).concat([[cx + 12, cy + 32, "left", `현재 공기\n${f1(s.vapor)}`]]), soft, AR, { color: C.temp, bold: true });
+  if (s.state === "wet"){
+    place(k, `물의 양 ${f1(s.m)}`, [[cx + 14, my - 18]].concat(around(cx, my)), soft, A, { color: C.dew, bold: true });
+    const mid = (my + cy) / 2;
+    place(k, `응결량 ${f1(s.cond)}`, [[cx + 12, mid], [cx - 12, mid, "right"]].concat(around(cx, mid), [[cx + 14, my - 40], [cx + 14, my - 62]]), soft, A, { color: C.ok, bold: true });
+  } else if (s.state === "dry"){
+    const mid = (Y(s.W) + cy) / 2;
+    place(k, `더 들어갈 수 있는 양 ${f1(s.W - s.m)}`, [[cx + 12, mid], [cx - 12, mid, "right"]].concat(around(cx, mid), [[cx + 12, mid, "left", `더 들어갈 수\n있는 양 ${f1(s.W - s.m)}`], [cx + 12, mid - 18, "left", `더 들어갈 수\n있는 양 ${f1(s.W - s.m)}`]]), soft, AR, { color: C.sat, bold: true });
+  }
+}
+function drawBox(){
+  const k = begin("cvBox"); if (!k) return;
+  const g = k.g, s = calcHum(hum.T, hum.m), t = hum.clock;
+  const bw = Math.min(k.w * 0.46, 250), B = { x: 14, y: 12, w: bw, h: k.h - 24 };
+  g.fillStyle = "#122a40"; g.fillRect(B.x, B.y, B.w, B.h);
+  const total = Math.round(s.m * 2);
+  const drops = s.cond > 0 ? clamp(Math.round(s.cond * 2), 1, total) : 0;
+  for (let i = 0; i < total - drops; i++){
+    const px = 0.5 + 0.5 * Math.sin(seed(i) * 40 + t * (0.25 + seed(i + 70) * 0.35)), py = 0.5 + 0.5 * Math.sin(seed(i + 30) * 40 + t * (0.2 + seed(i + 99) * 0.4));
+    disc(g, B.x + 16 + px * (B.w - 32), B.y + 14 + py * (B.h - 44), 2.6, "#62c8ff");
+  }
+  // 물방울: 바닥 두 칸마다 벽에 한 개씩
+  const nb = 18;
+  for (let i = 0; i < drops; i++){
+    let x, y;
+    if (i % 3 !== 2){ const j = Math.floor(i / 3) * 2 + i % 3, row = Math.floor(j / nb); x = B.x + 12 + ((j * 7) % nb) * (B.w - 24) / (nb - 1); y = B.y + B.h - 7 - row * 9; }
+    else { const j = Math.floor(i / 3); x = j % 2 ? B.x + B.w - 6 : B.x + 6; y = B.y + B.h - 26 - Math.floor(j / 2) * Math.min(18, (B.h - 50) / 9); }
+    disc(g, x, y, 4.6, "#d6f1ff", "#4aa8dd", 1.2);
+  }
+  g.strokeStyle = "#cfe0f0"; g.lineWidth = 4; g.strokeRect(B.x, B.y, B.w, B.h);
+  // 막대: 포화 수증기량과 물의 양
+  const L = B.x + B.w + 26, R = k.w - 14, base = k.h - 28, top = 48, H = base - top, sc = H / 40;
+  const w = Math.min(64, (R - L) / 3.4), x1 = L + (R - L) * 0.25 - w / 2, x2 = L + (R - L) * 0.75 - w / 2;
+  text(k, "공기 1 kg 기준 (g/kg)", (L + R) / 2, 12, { align: "center", color: C.muted });
+  line(g, [[L, base], [R, base]], C.muted, 2);
+  g.strokeStyle = C.sat; g.lineWidth = 3; g.fillStyle = "rgba(255,209,102,0.18)";
+  g.fillRect(x1, base - s.W * sc, w, s.W * sc); g.strokeRect(x1, base - s.W * sc, w, s.W * sc);
+  g.fillStyle = C.temp; g.fillRect(x2, base - s.vapor * sc, w, s.vapor * sc);
+  if (s.cond > 0){ g.fillStyle = C.ok; g.fillRect(x2, base - s.m * sc, w, s.cond * sc); }
+  line(g, [[x1, base - s.W * sc], [x2 + w, base - s.W * sc]], C.sat, 1.5, [5, 5]);
+  text(k, f1(s.W), x1 + w / 2, base - s.W * sc - 12, { align: "center", color: C.sat, bold: true });
+  text(k, s.cond > 0 ? `${f1(s.vapor)} + ${f1(s.cond)}` : f1(s.vapor), x2 + w / 2, base - s.m * sc - 12, { align: "center", color: s.cond > 0 ? C.ok : C.temp, bold: true, box: true });
+  const wide = R - L >= 210;
+  text(k, wide ? "포화 수증기량" : "포화", x1 + w / 2, base + 14, { align: "center" });
+  text(k, !wide ? "실제" : s.cond > 0 ? "수증기+물방울" : "수증기량", x2 + w / 2, base + 14, { align: "center" });
+}
+function updateHum(){
+  const s = calcHum(hum.T, hum.m);
+  $("humT").value = hum.T; $("humM").value = hum.m;
+  $("humTval").textContent = hum.T + " ℃"; $("humMval").textContent = f1(s.m) + " g/kg";
+  $("outWs").textContent = f1(s.W) + " g/kg"; $("outVapor").textContent = f1(s.vapor) + " g/kg";
+  $("outRH").textContent = f1(s.RH) + " %"; $("outCond").textContent = f1(s.cond) + " g/kg";
+  $("outTdStart").textContent = f1(s.TdStart) + " ℃"; $("outTdNow").textContent = f1(s.TdNow) + " ℃";
+  $("outState").textContent = { dry: "불포화", near: "거의 포화", sat: "포화", wet: "포화, 응결 일어남" }[s.state];
+  const td = f1(s.TdStart);
+  let msg;
+  if (s.state === "dry"){
+    msg = `<b>불포화</b>: 기온 ${s.T} ℃가 이슬점 ${td} ℃보다 높아요. 수증기가 ${f1(s.W - s.m)} g/kg 더 들어갈 수 있어요.<br>` +
+      (s.T === 5 ? `수증기량이 적어 이슬점이 5 ℃보다 낮으므로 5 ℃에서도 응결하지 않아요.`
+        : `이슬점보다 낮아지기 전까지는 기온이 변해도 수증기량과 이슬점은 그대로이고, 포화 수증기량과 상대 습도만 달라져요.`);
+  } else if (s.state === "wet"){
+    msg = `<b>응결</b>: ${r1(s.TdStart) > s.T ? `처음 이슬점 ${td} ℃보다 낮게 식어` : `처음 이슬점 ${td} ℃에 막 도달해`} ${f1(s.m)} − ${f1(s.W)} = ${f1(s.cond)} g/kg이 물방울이 되었어요.<br>` +
+      `남은 수증기는 ${f1(s.vapor)} g/kg이라 <b>현재 이슬점은 기온과 같은 ${s.T} ℃</b>예요. 밀폐 용기이므로 다시 가열하면 물방울이 증발해 수증기로 돌아가요.`;
+  } else {
+    msg = `<b>${s.state === "sat" ? "포화" : "거의 포화"}</b>: 기온이 이슬점 ${td} ℃${s.state === "sat" ? "에 도달했어요" : "와 거의 같아요"}. 여기서 더 식히면 수증기가 응결하기 시작해요.`;
+  }
+  $("humMsg").innerHTML = msg;
+  $("humCool").textContent = hum.cooling ? "냉각 멈춤" : "냉각하기";
+  $("humCool").disabled = !hum.cooling && hum.T <= 5;
+  drawHumGraph(); drawBox();
+}
+$("humT").addEventListener("input", e => { hum.cooling = false; hum.T = +e.target.value; updateHum(); });
+$("humM").addEventListener("input", e => { hum.m = r1(+e.target.value); updateHum(); });
+$("humCool").addEventListener("click", () => { hum.cooling = !hum.cooling && hum.T > 5; hum.acc = 0; updateHum(); });
+$("humReset").addEventListener("click", () => { Object.assign(hum, { T: 25, m: 10.6, cooling: false }); updateHum(); });
+
+/* ================= 탭 ② ================= */
+const cld = { T0: 25, Td0: 15, z: 0, zf: 0, up: false };
+function drawSky(){
+  const k = begin("cvSky"); if (!k) return;
+  const g = k.g, s = calcParcel(cld.T0, cld.Td0, cld.z);
+  const r0 = 27, ground = k.h - 26, top = 108, Y = z => ground - z / 4000 * (ground - top);
+  const grd = g.createLinearGradient(0, 0, 0, ground); grd.addColorStop(0, "#123a6b"); grd.addColorStop(1, "#3f7fae");
+  g.fillStyle = grd; g.fillRect(0, 0, k.w, ground);
+  g.fillStyle = "#3d5a34"; g.fillRect(0, ground, k.w, k.h - ground);
+  g.fillStyle = "rgba(8,18,30,0.55)"; g.fillRect(0, 0, 62, ground); g.fillRect(k.w - 58, 0, 58, ground);
+  text(k, "높이(m)", 5, 14, {}); text(k, "기압(hPa)", k.w - 6, 14, { align: "right", box: true });
+  text(k, "지표", k.w / 2, ground + 13, { align: "center" });
+  for (let z = 0; z <= 4000; z += 500){
+    const y = Y(z);
+    line(g, [[54, y], [62, y]], "#fff", 1.5);
+    if (z % 1000 === 0){
+      const yy = z === 0 ? y - 8 : y;
+      text(k, String(z), 48, yy, { align: "right" });
+      text(k, String(Math.round(Pz(z))), k.w - 12, yy, { align: "right" });
+    }
+  }
+  const cx = 62 + (k.w - 120) * 0.5, yB = Y(s.zcShow), yz = Y(s.z), r = r0 * (1 + (s.vol - 1) * 1.1), cy = yz - r;
+  if (s.reached){                       // 뒤이어 올라온 공기까지 포함한 구름, 밑면은 평평하게
+    g.save(); g.beginPath(); g.rect(0, 0, k.w, yB); g.clip();
+    const topY = cy; g.beginPath();
+    for (let y = yB, i = 0; y >= topY; y -= 14, i++){
+      for (const sgn of [-1, 0, 1]){ const x = cx + sgn * (26 + seed(i * 2 + sgn) * 26), q = 20 + seed(i + 5) * 12; g.moveTo(x + q, y); g.arc(x, y, q, 0, 7); }
+    }
+    g.fillStyle = "rgba(226,234,242,0.9)"; g.fill(); g.restore();
+  }
+  line(g, [[62, yB], [k.w - 58, yB]], "#ffffff", 2, [8, 6]);
+  disc(g, cx, cy, r, s.reached ? "rgba(150,175,198,0.96)" : "rgba(255,157,92,0.28)", s.reached ? "#17324d" : C.temp, 3);
+  if (s.reached){
+    const n = Math.round(8 + s.cond * 9);
+    for (let i = 0; i < n; i++){ const a = i * 2.39996, q = Math.sqrt((i + 0.5) / n) * (r - 5); disc(g, cx + Math.cos(a) * q, cy + Math.sin(a) * q, 1.8, "#ffffff", "#2b6c9c", 0.8); }
+  } else {
+    for (let i = 0; i < 4; i++){        // 팽창 화살표
+      const a = Math.PI / 4 + i * Math.PI / 2, p = q => [cx + Math.cos(a) * q, cy + Math.sin(a) * q];
+      if (s.z > 0){ line(g, [p(r * 0.35), p(r * 0.8)], "#fff", 2.5);
+        const e = p(r * 0.85); line(g, [[e[0] - 6 * Math.cos(a - 0.5), e[1] - 6 * Math.sin(a - 0.5)], e, [e[0] - 6 * Math.cos(a + 0.5), e[1] - 6 * Math.sin(a + 0.5)]], "#fff", 2.5); }
+    }
+  }
+  // 왼쪽: 공기 덩어리 설명표, 오른쪽: 구름이 생기는 높이 (자리를 나눠 겹치지 않게)
+  const tx = 72, ty = clamp(cy, 46, ground - 36);
+  g.fillStyle = C.bg; g.fillRect(tx, ty - 33, 132, 66);
+  line(g, [[tx + 132, ty], [cx - r - 2, cy]], "#fff", 1.5);
+  text(k, `높이 ${s.z} m`, tx + 8, ty - 20, { bold: true });
+  text(k, `부피 ${s.vol.toFixed(2)}배`, tx + 8, ty, {});
+  text(k, s.reached ? "작은 물방울 보임" : "수증기는 안 보임", tx + 8, ty + 20, { color: s.reached ? C.ok : C.muted });
+  text(k, "구름이 생기는 높이", k.w - 68, yB - 32, { align: "right", box: true });
+  text(k, `약 ${s.zcShow} m`, k.w - 68, yB - 13, { align: "right", box: true, bold: true });
+}
+function drawProfile(){
+  const k = begin("cvProf"); if (!k) return;
+  const g = k.g, zc = cloudBase(cld.T0, Ws(cld.Td0)), s = calcParcel(cld.T0, cld.Td0, cld.z, zc);
+  const A = { x: 52, y: 28, w: k.w - 52 - 16, h: k.h - 28 - 26 };
+  const X = t => A.x + (t + 20) / 55 * A.w, Y = z => A.y + A.h - z / 4000 * A.h, yb = A.y + A.h;
+  for (let t = -20; t <= 35; t += 5){ line(g, [[X(t), A.y], [X(t), yb]], t === 0 ? "#5c7794" : C.grid, t === 0 ? 2 : 1); if (t % 10 === 0) text(k, String(t).replace("-", "−"), X(t), yb + 14, { align: "center", color: C.muted }); }
+  for (let z = 0; z <= 4000; z += 1000){ line(g, [[A.x, Y(z)], [A.x + A.w, Y(z)]], C.grid, 1); text(k, String(z), A.x - 7, Y(z), { align: "right", color: C.muted }); }
+  text(k, "높이(m)", 4, 10, { color: C.muted }); text(k, "온도(℃)", k.w - 4, 10, { align: "right", color: C.muted });
+  const path = (key, a, b) => { const p = []; for (let z = a; z < b; z += 50) p.push(z); p.push(b); return p.map(z => { const q = calcParcel(cld.T0, cld.Td0, z, zc); return [X(q[key]), Y(z)]; }); };
+  g.globalAlpha = 0.4; line(g, path("T", 0, 4000), C.temp, 2); line(g, path("Td", 0, 4000), C.dew, 2, [5, 5]); g.globalAlpha = 1;
+  if (s.z > 0){ line(g, path("T", 0, s.z), C.temp, 4); line(g, path("Td", 0, s.z), C.dew, 4, s.reached ? [7, 8] : []); }
+  const m = calcParcel(cld.T0, cld.Td0, s.zcShow, zc), mx = X(m.T), my = Y(s.zcShow);
+  line(g, [[A.x, my], [mx, my]], "#fff", 1.5, [5, 5]);
+  disc(g, mx, my, 5, "#fff");
+  text(k, "두 선이 만남", mx + 14, my - 30, { box: true, keep: true }); text(k, `약 ${s.zcShow} m`, mx + 14, my - 12, { box: true, bold: true, keep: true });
+  disc(g, X(s.Td), Y(s.z), 7, C.dew, "#fff", 2); disc(g, X(s.T), Y(s.z), s.reached ? 4 : 7, C.temp, "#fff", s.reached ? 1 : 2);
+}
+function updateCloud(){
+  const lo = Math.max(5, cld.T0 - 20), hi = Math.min(25, cld.T0 - 2);
+  cld.Td0 = clamp(cld.Td0, lo, hi);
+  const s = calcParcel(cld.T0, cld.Td0, cld.z);
+  $("cldT0").value = cld.T0; $("cldTd0").value = cld.Td0; $("cldZ").value = cld.z;
+  $("cldT0val").textContent = cld.T0 + " ℃"; $("cldTd0val").textContent = cld.Td0 + " ℃"; $("cldZval").textContent = cld.z + " m";
+  $("cldRange").textContent = `(이 기온에서는 ${lo}~${hi} ℃)`;
+  const neg = x => f1(x).replace("-", "−");
+  $("outP").textContent = Math.round(s.P) + " hPa"; $("outVol").textContent = s.vol.toFixed(2) + "배";
+  $("outZc").textContent = "약 " + s.zcShow + " m"; $("outT").textContent = neg(s.T) + " ℃"; $("outTd").textContent = neg(s.Td) + " ℃";
+  $("outRH2").textContent = f1(s.RH) + " %"; $("outM2").textContent = f1(s.m) + " g/kg"; $("outVap2").textContent = f1(s.vapor) + " g/kg"; $("outCond2").textContent = f1(s.cond) + " g/kg";
+  let msg;
+  if (s.z === 0) msg = `<b>지표</b>: 기온 ${cld.T0} ℃, 처음 이슬점 ${cld.Td0} ℃인 불포화 공기예요. [상승시키기]를 눌러 보세요.`;
+  else if (!s.reached) msg = f1(s.T) === f1(s.Td) ? `<b>이슬점에 거의 도달</b>: 조금만 더 상승하면 구름이 생겨요.`
+    : `<b>팽창하며 식는 중</b>: 주위 기압이 낮아져 부피가 커지고 기온이 내려가요. 수증기량은 그대로인데 상대 습도는 높아져요.`;
+  else if (s.cond === 0) msg = `<b>이슬점에 도달, 구름 생성 시작</b>: 수증기가 응결핵에 달라붙어 작은 물방울이 되기 시작해요.`;
+  else msg = `<b>응결이 계속되어 구름이 자람</b>: 수증기가 줄어 현재 이슬점도 기온과 함께 낮아져요.` +
+    (s.T < 0 ? ` 0 ℃ 아래에서는 실제로 물방울과 얼음 알갱이가 섞일 수 있어요(계산은 물 기준).` : ``);
+  $("cldMsg").innerHTML = msg;
+  $("cldUp").disabled = cld.up; $("cldStop").disabled = !cld.up;
+  drawSky(); drawProfile();
+}
+$("cldT0").addEventListener("input", e => { cld.up = false; cld.T0 = +e.target.value; updateCloud(); });
+$("cldTd0").addEventListener("input", e => { cld.up = false; cld.Td0 = +e.target.value; updateCloud(); });
+$("cldZ").addEventListener("input", e => { cld.up = false; cld.z = cld.zf = +e.target.value; updateCloud(); });
+$("cldUp").addEventListener("click", () => { if (cld.z >= 4000) cld.z = 0; cld.zf = cld.z; cld.up = true; updateCloud(); });
+$("cldStop").addEventListener("click", () => { cld.up = false; updateCloud(); });
+$("cldGround").addEventListener("click", () => { cld.up = false; cld.z = cld.zf = 0; updateCloud(); });
+
+/* ================= 탭 ③ ================= */
+const rain = { cold: false, snow: false, play: true, t: 0, step: -1 };
+const CYCLE = 11, LANES = 4;
+const STEPS = {
+  warm: ["구름 속에서 큰 물방울이 떨어지기 시작", "작은 물방울과 부딪쳐 합쳐지며 커짐", "무거워진 물방울이 비로 내림"],
+  rain: ["구름 위쪽의 얼음 알갱이가 떨어지기 시작", "수증기가 달라붙어 얼음 알갱이가 커짐", "0 ℃보다 높은 곳에서 녹아 비로 내림"],
+  snow: ["구름 위쪽의 얼음 알갱이가 떨어지기 시작", "수증기가 달라붙어 얼음 알갱이가 커짐", "녹지 않고 눈으로 내림"]
+};
+const smooth = (x, a, b) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+function flake(g, x, y, r, alpha){
+  if (alpha <= 0.02) return;
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.5, r / 6);
+  for (let i = 0; i < 6; i++){ g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r); if (r > 6){ g.moveTo(-r * 0.28, -r * 0.88); g.lineTo(0, -r * 0.6); g.lineTo(r * 0.28, -r * 0.88); } g.stroke(); }
+  g.restore();
+}
+const water = (g, x, y, r, a = 1) => { if (r > 0.3 && a > 0.02){ g.save(); g.globalAlpha = a; disc(g, x, y, r, "#58b9ee", "#d3efff", 1); g.restore(); } };
+function drawRain(){
+  const k = begin("cvRain"); if (!k) return;
+  const g = k.g, W = k.w, H = k.h, gy = H - 30;
+  const sky = g.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, "#142c49"); sky.addColorStop(1, rain.cold ? "#3d5a78" : "#2f6b8c");
+  g.fillStyle = sky; g.fillRect(0, 0, W, gy);
+  g.fillStyle = rain.cold && rain.snow ? "#dfe8f0" : "#3d5a34"; g.fillRect(0, gy, W, H - gy);
+  const y0 = 34, y3 = gy * 0.72, h = y3 - y0, y1 = y0 + h * 0.3, y2 = y0 + h * 0.72;
+  // 구름
+  g.beginPath(); const n = 9, cw = (W - 40) / n;
+  for (let i = 0; i < n; i++){ const x = 20 + cw * (i + 0.5); g.moveTo(x + cw * 0.62, y0 + 18); g.arc(x, y0 + 18, cw * 0.62 > 42 ? 42 : cw * 0.62, Math.PI, 0); }
+  g.fillStyle = "#4b6078"; g.fill(); g.fillRect(20, y0 + 16, W - 40, h - 16);
+  const lx = 32, cold = rain.cold, snow = cold && rain.snow;
+  if (cold){
+    g.fillStyle = "rgba(190,215,240,0.16)"; g.fillRect(20, y0 + 16, W - 40, y1 - y0 - 16);
+    line(g, [[20, y1], [W - 20, y1]], "rgba(255,255,255,0.45)", 1.5, [4, 6]);
+    if (!snow) line(g, [[8, y2], [W - 8, y2]], C.temp, 2.5, [9, 6]);
+    text(k, "얼음 알갱이", lx, (y0 + 16 + y1) / 2, { bold: true, box: true });
+    text(k, "물방울 +", lx, (y1 + y2) / 2 - 10, { bold: true, box: true }); text(k, "얼음 알갱이", lx, (y1 + y2) / 2 + 10, { bold: true, box: true });
+    if (snow) text(k, "모두 0 ℃보다 낮음", lx, y3 - 16, { color: C.dew, bold: true, box: true });
+    else { text(k, "0 ℃ 선", W - 24, y2 - 13, { align: "right", color: C.temp, bold: true, box: true }); text(k, "물방울", lx, (y2 + y3) / 2, { bold: true, box: true }); }
+  } else {
+    text(k, "구름 전체가", lx, (y0 + y3) / 2 - 20, { bold: true, box: true }); text(k, "0 ℃보다 높음", lx, (y0 + y3) / 2, { bold: true, color: C.temp, box: true }); text(k, "물방울만 있음", lx, (y0 + y3) / 2 + 20, { bold: true, box: true });
+  }
+  text(k, cold ? (snow ? "지표 부근 영하: 눈" : "지표 부근 영상: 비") : "지표: 비", W / 2, gy + 15, { align: "center", bold: true, color: snow ? "#15293c" : C.text });
+
+  const x0 = 180, gap = (W - x0 - 90) / LANES;
+  let mark = null;
+  for (let L = 0; L < LANES; L++){
+    const x = x0 + gap * (L + 0.5), p = ((rain.t / CYCLE + L * 0.27) % 1);
+    const sp = L * 50;
+    const back = smooth(p, 0.86, 0.98);              // 다음 순환을 위해 구름 물방울이 다시 채워짐
+    if (!cold){
+      const y = p < 0.7 ? y0 + 26 + (y3 - y0 - 26) * p / 0.7 : y3 + (gy - 8 - y3) * clamp((p - 0.7) / 0.18, 0, 1);
+      let eaten = 0; const N = 13;
+      for (let i = 0; i < N; i++){
+        const dy = y0 + 58 + (y3 - y0 - 70) * i / (N - 1), dx = (seed(sp + i) - 0.5) * 18;
+        if (y + 4 > dy) { eaten++; water(g, x + dx, dy, 4, back); } else water(g, x + dx, dy, 4);
+      }
+      for (let i = 0; i < 14; i++) water(g, x + (i % 2 ? 1 : -1) * (gap * 0.24 + seed(sp + 20 + i) * gap * 0.2), y0 + 30 + (h - 44) * (i + seed(sp + i)) / 14.5, 3 + seed(i) * 1.5);
+      const r = 6 + 9 * Math.cbrt(eaten / N) * (eaten / N * 0.4 + 0.6), a = p > 0.88 ? 0 : smooth(p, 0, 0.03);
+      water(g, x, y, r, a);
+      if (!L) mark = { x, y, r, a, st: p >= 0.7 ? 2 : eaten ? 1 : 0 };
+    } else {
+      const pc = snow ? 0.66 : 0.72, pe = snow ? 0.92 : 0.88;
+      const y = p < pc ? y0 + 24 + (y3 - y0 - 24) * p / pc : y3 + (gy - 10 - y3) * clamp((p - pc) / (pe - pc), 0, 1);
+      const yEnd = snow ? y3 : y2, grow = smooth(y, y1, yEnd), r = 5 + 10 * grow;
+      for (let i = 0; i < 5; i++){                   // 위층의 얼음 알갱이
+        flake(g, x + (seed(sp + i) - 0.5) * gap * 0.9, y0 + 20 + (y1 - y0 - 30) * seed(sp + i + 9), 4, 0.8);
+      }
+      const N = snow ? 10 : 8;
+      for (let i = 0; i < N; i++){                   // 물방울은 작아지고, 수증기는 얼음 알갱이로 이동
+        const side = i % 2 ? 1 : -1, dx = side * (28 + seed(sp + i) * 8), dy = y1 + 16 + (yEnd - y1 - 30) * i / (N - 1);
+        const u = smooth(y, dy - 45, dy + 30), rr = 6 * (1 - 0.8 * u);
+        water(g, x + dx, dy, back > 0 ? rr + (6 - rr) * back : rr);
+        if (u > 0.05 && u < 0.95 && p < pe) for (let j = 0; j < 3; j++){ const q = (rain.t * 0.9 + j / 3 + seed(i)) % 1; disc(g, x + dx * (1 - q * 0.8), dy + (y - dy) * q, 1.7, "#ffe08a"); }
+      }
+      if (!snow) for (let i = 0; i < 8; i++) water(g, x + (i % 2 ? 1 : -1) * (20 + seed(sp + 31 + i) * (gap / 2 - 26)), y2 + 14 + (y3 - y2 - 24) * (i + 0.5) / 8, 4);
+      const a = p > pe ? 0 : smooth(p, 0, 0.03), melt = snow ? 0 : smooth(y, y2 + 4, y2 + 46);
+      flake(g, x, y, r, a * (1 - melt)); water(g, x, y, r * (1 - 0.35 * melt), a * melt);
+      if (!L) mark = { x, y, r, a, st: y > yEnd ? 2 : y > y1 ? 1 : 0 };
+    }
+  }
+  if (mark && mark.a > 0.3) disc(g, mark.x, mark.y, mark.r + 7, null, C.sat, 2.5);
+  const st = mark.a > 0.02 ? mark.st : -1;
+  if (st !== rain.step){ rain.step = st; [...$("rainSteps").children].forEach((li, i) => li.classList.toggle("on", i === st)); }
+}
+function updateRain(){
+  const c = rain.cold, kind = c ? (rain.snow ? "snow" : "rain") : "warm";
+  const on = (id, v) => { $(id).classList.toggle("active", v); $(id).setAttribute("aria-pressed", v); };
+  on("rainWarm", !c); on("rainCold", c); on("rainAbove", c && !rain.snow); on("rainBelow", c && rain.snow);
+  $("rainAbove").disabled = $("rainBelow").disabled = !c;
+  $("rainPlay").textContent = rain.play ? "멈춤" : "재생";
+  $("rainTitle").textContent = c ? "중위도·고위도 지방의 구름 (빙정설)" : "저위도(열대) 지방의 구름 (병합설)";
+  $("rainNote").textContent = c ? "버튼을 눌러 비와 눈을 비교해 보세요." : "저위도의 따뜻한 구름에서는 비만 내리므로, 지표 부근 기온은 빙정설에서만 고를 수 있어요.";
+  $("rainSteps").innerHTML = STEPS[kind].map((s, i) => `<li>${i + 1}. ${s}</li>`).join("");
+  $("rainMsg").innerHTML = { warm: "크기가 다른 물방울은 떨어지는 빠르기가 달라서 서로 부딪쳐 합쳐져요.",
+    rain: "0 ℃보다 낮은 층에서 물방울은 증발해 작아지고, 얼음 알갱이는 그 수증기(노란 점, 모형)가 달라붙어 커져요. 떨어지다 녹으면 비가 돼요.",
+    snow: "물방울에서 증발한 수증기(노란 점, 모형)가 얼음 알갱이에 달라붙어 커져요. 지표까지 기온이 0 ℃보다 낮으면 녹지 않고 눈으로 내려요." }[kind];
+  rain.step = -2; drawRain();
+}
+$("rainWarm").addEventListener("click", () => { rain.cold = false; rain.t = 0; updateRain(); });
+$("rainCold").addEventListener("click", () => { rain.cold = true; rain.t = 0; updateRain(); });
+$("rainAbove").addEventListener("click", () => { rain.snow = false; updateRain(); });
+$("rainBelow").addEventListener("click", () => { rain.snow = true; updateRain(); });
+$("rainPlay").addEventListener("click", () => { rain.play = !rain.play; updateRain(); });
+
+/* ================= 탭 ⑤ ================= */
+const QA = [
+  ["맑은 날 수증기량이 거의 일정할 때, 낮에 기온이 오르면 상대 습도와 이슬점은 어떻게 될까?", "포화 수증기량이 커지므로 상대 습도는 낮아져요. 수증기량이 그대로이므로 이슬점은 거의 변하지 않아요."],
+  ["25 ℃, 수증기량 10.6 g/kg인 공기를 10 ℃로 냉각하면 응결량은 얼마일까?", "10 ℃의 포화 수증기량이 7.6 g/kg이므로 10.6 − 7.6 = 3.0 g/kg이에요. ① 탭에서 확인해 보세요."],
+  ["지표 기온이 같을 때 습한 공기와 건조한 공기 중 어느 쪽이 더 낮은 곳에서 구름을 만들까?", "습한 공기예요. 이슬점이 높아서 조금만 상승해 식어도 이슬점에 도달해요. ② 탭에서 지표 이슬점을 바꿔 보세요."],
+  ["페트병에 물과 향 연기를 조금 넣고 압축했다가 뚜껑을 갑자기 열면 왜 뿌옇게 흐려질까?", "부피가 팽창하며 온도가 낮아져 수증기가 응결하기 때문이에요. 향 연기는 응결핵 역할을 해요."],
+  ["열대 지방의 따뜻한 구름과 우리나라의 높은 구름에서 비가 만들어지는 과정은 어떻게 다를까?", "따뜻한 구름에서는 물방울끼리 합쳐져 커져요(병합설). 높은 구름에서는 얼음 알갱이에 수증기가 달라붙어 커진 뒤 떨어지다 녹아요(빙정설)."]
+];
+$("panelThink").innerHTML = QA.map((q, i) => `<div class="qcard"><p class="q"><span>Q${i + 1}.</span> ${q[0]}</p>
+  <button class="b" id="btnAns${i + 1}" aria-expanded="false" aria-controls="ans${i + 1}">답 보기</button><div class="ans hidden" id="ans${i + 1}">${q[1]}</div></div>`).join("") +
+  `<div class="qcard"><p class="q"><span>실험으로 확인해 보기</span></p>① 탭: 물의 양은 그대로 두고 기온만 바꿔 이슬점이 변하는지 보세요.<br>② 탭: 지표 기온을 25 ℃로 두고 지표 이슬점을 10 ℃, 20 ℃로 바꿔 구름이 생기는 높이를 비교해 보세요.</div>`;
+QA.forEach((_, i) => $("btnAns" + (i + 1)).addEventListener("click", () => {
+  const open = $("ans" + (i + 1)).classList.contains("hidden");
+  QA.forEach((__, j) => { const v = open && i === j; $("ans" + (j + 1)).classList.toggle("hidden", !v); $("btnAns" + (j + 1)).setAttribute("aria-expanded", v); $("btnAns" + (j + 1)).textContent = v ? "답 닫기" : "답 보기"; });
+}));
+
+/* ================= 탭 전환과 애니메이션 ================= */
+const TABS = ["Hum", "Cloud", "Rain", "Concept", "Think"];
+let active = "Hum";
+const refresh = () => { if (active === "Hum") updateHum(); else if (active === "Cloud") updateCloud(); else if (active === "Rain") updateRain(); };
+function show(name){
+  active = name; hum.cooling = false; cld.up = false;
+  TABS.forEach(t => { $("panel" + t).classList.toggle("hidden", t !== name); $("tab" + t).setAttribute("aria-selected", t === name); });
+  refresh();
+}
+TABS.forEach((t, i) => {
+  $("tab" + t).addEventListener("click", () => show(t));
+  $("tab" + t).addEventListener("keydown", e => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+    const n = TABS[(i + d + TABS.length) % TABS.length]; show(n); $("tab" + n).focus();
+  });
+});
+window.addEventListener("resize", refresh);
+let last = 0;
+function frame(now){
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
+  if (active === "Hum"){
+    hum.clock += dt;
+    if (hum.cooling && (hum.acc += dt) >= 0.45){ hum.acc = 0; hum.T = Math.max(5, hum.T - 1); if (hum.T <= 5) hum.cooling = false; updateHum(); }
+    else drawBox();
+  } else if (active === "Cloud" && cld.up){
+    cld.zf = Math.min(4000, cld.zf + dt * 330);
+    const z = Math.floor(cld.zf / 10) * 10; if (z >= 4000) cld.up = false;
+    if (z !== cld.z){ cld.z = z; updateCloud(); }
+  } else if (active === "Rain" && rain.play){ rain.t += dt; drawRain(); }
+  requestAnimationFrame(frame);
+}
+show("Hum");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
