@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복사 평형과 온실 효과 - 기권의 층상 구조, 지구 온난화</title>
+<style>
+  :root{
+    --bg:#0f1a24; --panel:#18283a; --panel2:#1f3349; --line:#36506e;
+    --text:#eef4fb; --muted:#b4c4d6; --p:#ffb547; --sun:#ffd24a; --ir:#ff7566;
+    --ok:#7fe0a8; --warn:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:0.95rem}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  .ttl{padding-bottom:6px}
+  h1{margin:0;font-size:1.3rem;line-height:1.2;white-space:nowrap}
+  .sub{color:var(--muted);font-size:0.9rem}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;font-family:inherit;
+    border-radius:10px 10px 0 0;padding:6px 13px;font-size:1rem;cursor:pointer;min-height:42px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--p);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:12px 0 12px 12px;
+    padding:10px;display:grid;gap:10px;grid-template-rows:minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 12px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h3{margin:0 0 4px;font-size:1.05rem;flex:none}
+  .grow{flex:1}
+  .cv{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#0a131c}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.38}
+  label,.lab{display:block;font-weight:600}
+  .val{color:var(--p);font-weight:700}
+  input[type=range]{width:100%;height:26px;margin:0 0 2px;accent-color:var(--p);cursor:pointer}
+  input[type=range]:disabled{opacity:0.35;cursor:not-allowed}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .btns+.btns{margin-top:6px}
+  button.b{font-size:0.95rem;min-height:36px;padding:3px 11px;border-radius:10px;border:2px solid var(--line);
+    background:#25405c;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit}
+  button.b:hover:not(:disabled){border-color:var(--p)}
+  button.b.primary{background:#7a4b12;border-color:var(--p)}
+  button.b.active{background:#155a3c;border-color:var(--ok)}
+  button.b:disabled{opacity:0.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  table{width:100%;border-collapse:collapse;font-size:0.95rem}
+  th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td{font-weight:700}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .explain{background:#10263a;border-left:6px solid var(--p);border-radius:8px;padding:8px 12px;line-height:1.55;font-size:1.02rem}
+  .explain.eq{border-color:var(--ok);background:#123528}
+  .note{border:1px dashed var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);font-size:0.9rem;line-height:1.38}
+  .hidden{display:none !important}
+  .bar{display:grid;grid-template-columns:62px 1fr 52px;gap:8px;align-items:center;margin-top:5px}
+  .bar .tr{height:18px;background:#0a131c;border-radius:4px;overflow:hidden}
+  .bar .fi{height:100%;border-radius:4px}
+  .bar b{text-align:right;font-variant-numeric:tabular-nums}
+  #aLegend{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px;font-size:0.9rem;color:var(--muted);min-height:2.6em;margin-top:4px;line-height:1.3}
+  #aLegend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:4px;margin-right:5px}
+  #aLegend .now{color:var(--text);font-weight:700}
+
+  #panelCup,#panelEarth,#panelAir{grid-template-columns:1.5fr 1fr}
+  #cupScene{flex:0 0 38%}
+  .tempRow{display:flex;gap:12px;align-items:center}
+  .tempRow svg{width:96px;height:160px;flex:none}
+  .bigT{font-size:2.1rem;font-weight:800;color:var(--p);line-height:1.15;white-space:nowrap}
+  .tag{display:inline-block;border-radius:8px;padding:2px 10px;font-weight:700;border:2px solid var(--ok);background:#155a3c}
+  .tag.warm{border-color:#ff7b8a;background:#6a2430}
+  .tag.none{border-color:var(--line);background:#25405c}
+
+  #panelConcept{grid-template-columns:1fr 1fr}
+  #panelConcept h3{color:var(--p)}
+  #panelConcept ul{margin:2px 0;padding-left:18px}
+  #panelConcept td{font-weight:500;vertical-align:top}
+  #panelConcept td,#panelConcept th{font-size:0.97rem;padding:4px 6px}
+  #panelConcept .card{font-size:1rem;line-height:1.5}
+  #panelConcept thead th{color:var(--text)}
+  .miscon{background:#2b2236;border-left:6px solid #ff7b8a;border-radius:8px;padding:5px 10px;font-size:0.98rem;line-height:1.48}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--ok);border-radius:8px;padding:5px 10px;font-size:0.98rem;line-height:1.48}
+  .budget{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:5px 0;font-weight:700;color:#1b1400;text-align:center}
+  .budget div{display:flex;align-items:center;justify-content:center}
+
+  #panelThink{display:flex;flex-direction:column}
+  .qcard{background:var(--panel);border-radius:10px;padding:12px 16px}
+  .qhead{display:flex;gap:14px;align-items:center;justify-content:space-between}
+  .qhead p{margin:0;font-size:1.1rem;font-weight:700}
+  .qhead p span{color:var(--p)}
+  .qhead button{flex:none}
+  .ans{background:#10263a;border-left:6px solid var(--ok);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:1.05rem;line-height:1.6}
+
+  dialog{background:var(--panel);color:var(--text);border:2px solid var(--p);border-radius:12px;max-width:620px;padding:16px 20px;line-height:1.6}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h3{margin:0 0 6px}
+
+  @media (max-width:1100px),(max-height:719px){
+    html,body{height:auto;overflow:auto}
+    body{min-height:100vh}
+    main{height:680px;flex:none}
+  }
+  @media (max-width:1100px){
+    main{height:auto}
+    header.top{flex-direction:column;align-items:flex-start;gap:4px}
+    .tabs{margin-left:0;justify-content:flex-start}
+    .panel{height:auto}
+    #panelCup,#panelEarth,#panelAir,#panelConcept{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+    #cupScene{flex:none}
+    #cupScene,.cv{min-height:270px}
+    #panelEarth .cv,#panelAir .cv{min-height:520px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">
+    <h1>복사 평형과 온실 효과</h1>
+    <div class="sub">기권의 층상 구조와 지구 온난화</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabCup" role="tab" aria-selected="true" aria-controls="panelCup">① 복사 평형 실험</button>
+    <button class="tab" id="tabEarth" role="tab" aria-selected="false" aria-controls="panelEarth">② 온실 효과 실험</button>
+    <button class="tab" id="tabAir" role="tab" aria-selected="false" aria-controls="panelAir">③ 높이별 기온 탐색</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">④ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑤ 생각해 보기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ① 복사 평형 -->
+  <section class="panel" id="panelCup" role="tabpanel" aria-labelledby="tabCup">
+    <div class="col">
+      <div class="card" id="cupScene"><div class="cv"><canvas id="cvCup" aria-label="전등과 검은색 알루미늄 컵"></canvas></div></div>
+      <div class="card grow">
+        <h3>시간에 따른 컵의 온도</h3>
+        <div class="cv"><canvas id="cvCupGraph" aria-label="시간-온도 그래프"></canvas></div>
+        <div id="aLegend"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="aDist">전등과 컵 사이의 거리: <span class="val" id="aDistVal">30 cm</span></label>
+        <input type="range" id="aDist" min="20" max="60" step="5" value="30">
+        <div class="btns"><span class="lab">컵의 처음 온도</span>
+          <button class="b" id="aT5">5 ℃</button><button class="b active" id="aT20">20 ℃</button><button class="b" id="aT60">60 ℃</button></div>
+        <div class="btns"><button class="b primary" id="aStart">전등 켜기(시작)</button>
+          <button class="b" id="aPause" disabled>일시 정지</button><button class="b" id="aReset">처음으로</button></div>
+        <div class="btns"><span class="lab">빠르게 재생</span>
+          <button class="b active" id="aSp60">×60</button><button class="b" id="aSp120">×120</button>
+          <button class="b" id="aClear">기록 지우기</button></div>
+        <div class="small" style="margin-top:5px">조건을 바꾸면 0분부터 새로 시작해요. 이전 곡선은 4개까지 남아요.</div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>시간</th><td class="num" id="aTime">0.0분</td><th>컵의 온도</th><td class="num" id="aTemp">20.0 ℃</td></tr>
+          <tr><th>주변 온도</th><td class="num">20 ℃</td><th>평형 온도</th><td class="num" id="aTeq">?</td></tr>
+        </table>
+        <div class="bar"><span>흡수량</span><div class="tr"><div class="fi" id="aAbsBar" style="background:var(--sun)"></div></div><b id="aAbs">100.0</b></div>
+        <div class="bar"><span>방출량</span><div class="tr"><div class="fi" id="aEmitBar" style="background:var(--ir)"></div></div><b id="aEmit">100.0</b></div>
+        <div class="small" style="margin-top:5px">같은 시간 동안의 에너지양(20 ℃ 컵의 방출량을 100으로 한 값). 흡수 = 전등에서 온 복사 + 주변에서 온 복사(100)</div>
+      </div>
+      <div class="explain grow" id="aMsg" aria-live="polite"></div>
+      <div class="note">복사만 고려한 단순화 모형입니다. 실제 실험 값은 전등, 컵, 공기의 영향으로 다릅니다. 그림의 크기는 실제 비율이 아닙니다.</div>
+    </div>
+  </section>
+
+  <!-- ② 온실 효과 -->
+  <section class="panel hidden" id="panelEarth" role="tabpanel" aria-labelledby="tabEarth">
+    <div class="col">
+      <div class="card grow">
+        <h3>지구에 들어오고 나가는 에너지 <span class="small" style="font-weight:400">(지구에 들어온 태양 복사 에너지 = 100)</span></h3>
+        <div class="cv"><canvas id="cvEarth" aria-label="지구의 에너지 출입 그림"></canvas></div>
+        <div class="note" style="margin-top:6px"><b>단순화한 모형입니다.</b> 대기를 한 층으로 보고, 태양 복사는 모두 지표가 흡수한다고 가정했습니다(실제로는 대기·구름 약 20, 지표 약 50). 기온은 오랜 시간 뒤 새 평형에 도달했을 때의 값이며, 실제로는 수십~수백 년 이상 걸립니다. 대기가 없을 때도 반사는 30으로 같다고 가정했습니다. 그림의 거리와 크기는 실제 비율이 아닙니다.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="btns"><span class="lab">대기</span>
+          <button class="b active" id="bAtmOn">대기 있음</button><button class="b" id="bAtmOff">대기 없음</button></div>
+        <label for="bCo2" style="margin-top:6px">이산화 탄소 농도: <span class="val" id="bCo2Val">280 ppm</span></label>
+        <input type="range" id="bCo2" min="180" max="1120" step="1" value="280">
+        <div class="btns"><button class="b" id="bC280">산업화 이전 280</button><button class="b" id="bC427">2025년 427</button><button class="b" id="bC560">2배 560</button></div>
+      </div>
+      <div class="card">
+        <div class="tempRow">
+          <svg viewBox="0 0 96 160" role="img" aria-label="지구 평균 기온 온도계">
+            <rect x="12" y="6" width="14" height="130" rx="7" fill="#0a131c" stroke="#b4c4d6" stroke-width="2"/>
+            <circle cx="19" cy="143" r="12" fill="#ff7566" stroke="#b4c4d6" stroke-width="2"/>
+            <rect id="bMerc" x="15" y="60" width="8" height="80" fill="#ff7566"/>
+            <g id="bScale" font-size="14" fill="#eef4fb"></g>
+          </svg>
+          <div style="flex:1;min-width:0">
+            <div class="small">지구 평균 기온</div>
+            <div class="bigT" id="bTemp">13.5 ℃</div>
+            <div class="small" id="bDiff"></div>
+            <div style="margin-top:6px"><span class="tag" id="bTag"></span></div>
+          </div>
+        </div>
+        <table style="margin-top:4px">
+          <tr><th>지구가 흡수</th><td class="num" id="bIn">70.0</td></tr>
+          <tr><th>우주로 방출 <span class="small" id="bOutSum"></span></th><td class="num" id="bOut">70.0</td></tr>
+        </table>
+      </div>
+      <div class="explain grow" id="bMsg" aria-live="polite"></div>
+      <button class="b" id="bHelp">도움말: 실제 기온 상승 폭과 왜 다를까?</button>
+    </div>
+  </section>
+
+  <!-- ③ 높이별 기온 -->
+  <section class="panel hidden" id="panelAir" role="tabpanel" aria-labelledby="tabAir">
+    <div class="col">
+      <div class="card grow">
+        <h3>높이에 따른 기온</h3>
+        <div class="cv"><canvas id="cvAir" aria-label="높이에 따른 기온 그래프"></canvas></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="cH">높이: <span class="val" id="cHVal">0 km</span></label>
+        <input type="range" id="cH" min="0" max="120" step="1" value="0">
+        <div class="btns"><button class="b" id="cGo5">대류권</button><button class="b" id="cGo35">성층권</button><button class="b" id="cGo65">중간권</button><button class="b" id="cGo100">열권</button></div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th style="width:38%">높이</th><td id="cOutH"></td></tr>
+          <tr><th>기온</th><td id="cOutT"></td></tr>
+          <tr><th>층</th><td id="cOutL"></td></tr>
+          <tr><th>위로 올라갈수록</th><td id="cOutTrend"></td></tr>
+        </table>
+      </div>
+      <div class="explain grow" id="cMsg" aria-live="polite"></div>
+      <div class="note">평균적인 값을 단순하게 나타낸 그래프입니다. 경계 높이는 위도와 계절에 따라 다르고, 열권 기온은 태양 활동에 따라 크게 달라집니다.</div>
+    </div>
+  </section>
+
+  <!-- ④ 개념 정리 -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="col">
+      <div class="card">
+        <h3>기권의 층상 구조: 높이에 따른 기온 변화로 구분</h3>
+        <table>
+          <thead><tr><th style="width:23%">층 (높이)</th><th style="width:36%">위로 갈수록 기온</th><th>특징</th></tr></thead>
+          <tbody>
+            <tr><td><b>열권</b><br>약 80 km 이상</td><td>높아진다 (태양 에너지에 직접 가열)</td><td>공기 매우 희박, 낮밤 기온 차 큼, 오로라</td></tr>
+            <tr><td><b>중간권</b><br>약 50~80 km</td><td>낮아진다</td><td>대류 있음, 수증기 거의 없어 기상 현상 없음, 유성</td></tr>
+            <tr><td><b>성층권</b><br>약 11~50 km</td><td>높아진다 (오존층이 자외선 흡수). 아래쪽은 거의 일정</td><td>대류 없음(안정), 장거리 비행기 항로</td></tr>
+            <tr><td><b>대류권</b><br>약 0~11 km</td><td>낮아진다 (지표에서 방출하는 에너지가 적게 도달)</td><td>대류 있음, 수증기 있음 → 기상 현상</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card grow">
+        <h3>복사 평형</h3>
+        <ul>
+          <li><b>복사</b>: 물질의 도움 없이 에너지가 직접 전달되는 현상. 온도가 높은 물체일수록 복사 에너지를 많이 방출해요.</li>
+          <li><b>복사 평형</b>: 흡수하는 복사 에너지양 = 방출하는 복사 에너지양 → 온도가 일정하게 유지되는 상태. <b class="val">이때도 흡수와 방출은 계속돼요.</b></li>
+          <li>흡수 &gt; 방출이면 온도 상승, 흡수 &lt; 방출이면 온도 하강</li>
+        </ul>
+        <div style="margin-top:4px"><b>지구의 복사 평형</b> (들어온 태양 복사 에너지 = 100)</div>
+        <div class="budget"><div style="width:30%;background:#fff0b8">반사 30</div><div style="width:20%;background:#ffdf7a;border-left:2px solid #18283a">대기·구름 20</div><div style="width:50%;background:#ffd24a;border-left:2px solid #18283a">지표 흡수 50</div></div>
+        <div>지구가 흡수 20 + 50 = <b>70</b> &nbsp;=&nbsp; 지구 복사 에너지로 우주에 방출 <b>70</b></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>온실 효과와 지구 온난화는 달라요</h3>
+        <table>
+          <thead><tr><th style="width:13%"></th><th style="width:45%">온실 효과 (자연 현상)</th><th>지구 온난화 (문제가 되는 것)</th></tr></thead>
+          <tbody>
+            <tr><th>뜻</th><td>대기가 지구 복사 에너지 일부를 흡수했다가 지표로 다시 방출해, 대기가 없을 때보다 기온이 높게 유지됨</td><td>온실 기체가 늘어 온실 효과가 <b>강화</b>되면서 지구 평균 기온이 상승함</td></tr>
+            <tr><th>결과</th><td>생물이 살기에 알맞은 기온<br>(약 −18 ℃ → 약 15 ℃)</td><td>빙하 감소, 해수면 상승(육지 빙하가 녹고 바닷물이 열팽창), 폭염·집중 호우</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:4px"><b>온실 기체</b>: 수증기, 이산화 탄소, 메테인 등 (질소와 산소는 온실 기체가 아니에요)</div>
+      </div>
+      <div class="card grow" style="gap:7px">
+        <h3 style="margin:0">흔한 오해</h3>
+        <div class="miscon"><b>"온실 기체는 열을 영원히 가둔다."</b> → 아니에요. 흡수한 뒤 위아래로 다시 방출해요. 평형에서는 흡수한 70만큼 우주로 나가요.</div>
+        <div class="miscon"><b>"오존층 구멍으로 햇빛이 더 들어와 온난화가 생긴다."</b> → 아니에요. 온난화의 주된 원인은 이산화 탄소 같은 온실 기체의 증가예요.</div>
+        <div class="miscon"><b>"열권은 기온이 높으니 뜨겁게 느껴진다."</b> → 아니에요. 공기 입자가 매우 드물어 전달되는 열이 적어요.</div>
+        <div class="more"><b>더 알아보기(참고용)</b><br>· 물체가 방출하는 복사 에너지양은 (절대 온도)⁴에 비례해요.<br>· 광원에서 받는 에너지양은 1/(거리)²에 비례해요.<br>· 이산화 탄소가 2배가 되면 오랜 시간 뒤 기온이 약 3 ℃ 오르는 것으로 추정해요(IPCC).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 생각해 보기 -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink"></section>
+</main>
+
+<dialog id="helpDlg">
+  <h3>실제 기온 상승 폭과 왜 다를까?</h3>
+  <p>이 모형에서 427 ppm일 때 기온은 15.3 ℃로, 산업화 이전보다 1.8 ℃ 높아요. 실제로 관측된 상승 폭은 약 1.4~1.6 ℃(2024~2025년)예요.</p>
+  <p>모형은 <b>오랜 시간이 지나 새 평형에 도달했을 때</b>의 값을 보여 주는데, 실제 지구는 아직 새 평형에 이르지 않았어요. 또 다른 온실 기체나 대기 중의 먼지처럼 이산화 탄소 말고도 기온에 영향을 주는 요인이 있어요.</p>
+  <button class="b primary" id="helpClose">닫기</button>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b) => Math.min(b, Math.max(a, x));
+const f1 = x => { const s = (Math.round(x*10)/10).toFixed(1); return (s === "-0.0" ? "0.0" : s).replace("-", "−"); };
+const r1 = x => Math.round(x*10)/10;
+
+/* ================= 계산 (그리기와 분리) ================= */
+const SIG = 5.67e-8, K = 273.15;
+const E20 = SIG*Math.pow(20+K,4);
+const cupAbs  = d => E20 + 199.6*Math.pow(20/d,2);
+const cupEmit = T => SIG*Math.pow(T+K,4);
+const cupTeq  = d => Math.pow(cupAbs(d)/SIG,0.25) - K;
+const cupStep = (T,d) => T + (cupAbs(d)-cupEmit(T))/1200;      // 모형 시간 1초
+const rel = E => 100*E/E20;
+
+const Te = Math.pow(240/SIG,0.25) - K;
+const earthTeq = (atm,C) => atm ? 13.5 + 3*Math.log2(C/280) : Te;
+const groundG  = T => 70*Math.pow((T+K)/(Te+K),4);
+const earthEps = (atm,C) => atm ? 2*(1-70/groundG(earthTeq(true,C))) : 0;
+function earthFlux(T,atm,C){
+  const G = groundG(T), eps = earthEps(atm,C), half = eps*G/2;
+  return {G, eps, back:half, up:half, through:(1-eps)*G, out:G-half};
+}
+// 화면 표시용: 반올림한 값끼리도 덧셈이 맞도록 통과·합계는 나머지로 구한다
+function earthShown(f){
+  const G = r1(f.G), back = r1(f.back);
+  return {G, back, up:back, absorbed:r1(2*back), through:r1(G-2*back), out:r1(G-back)};
+}
+
+const AIR = [[0,15],[11,-56.5],[20,-56.5],[32,-44.5],[50,-2.5],[80,-86.5],[90,-85],[100,-78],[110,-33],[120,87]];
+function airTemp(h){
+  h = clamp(h,0,120);
+  for (let i=1;i<AIR.length;i++) if (h <= AIR[i][0]){
+    const [h0,t0]=AIR[i-1],[h1,t1]=AIR[i]; return t0+(t1-t0)*(h-h0)/(h1-h0);
+  }
+  return AIR[AIR.length-1][1];
+}
+const airLayer = h => h<11 ? 0 : h<50 ? 1 : h<80 ? 2 : 3;
+const LAYERS = [
+  {n:"대류권", trend:"낮아진다", c:"#2c5a7d", msg:"지표에서 방출하는 에너지가 위로 갈수록 적게 도달해 기온이 낮아져요(1 km마다 약 6.5 ℃). 따뜻한 공기가 아래, 찬 공기가 위에 있어 <b>대류</b>가 일어나고, 수증기가 있어 구름, 비, 눈 같은 <b>기상 현상</b>이 나타나요. 공기의 대부분이 이 층에 모여 있어요."},
+  {n:"성층권", trend:"높아진다", c:"#2f4f78", msg:"높이 약 20~30 km에 많이 모여 있는 <b>오존층이 자외선을 흡수</b>해 위로 갈수록 기온이 높아져요(아래쪽은 거의 일정). 따뜻한 공기가 위에 있어 <b>대류가 일어나지 않고 안정</b>해서 장거리 비행기의 항로로 이용해요."},
+  {n:"중간권", trend:"낮아진다", c:"#2b3a66", msg:"지표와 오존층에서 멀어져 위로 갈수록 기온이 낮아져요. 대류는 일어나지만 <b>수증기가 거의 없어 기상 현상은 나타나지 않아요</b>. 유성이 관측되기도 해요."},
+  {n:"열권", trend:"높아진다", c:"#2a2850", msg:"태양 에너지에 직접 가열되어 위로 갈수록 기온이 높아져요. 공기가 매우 희박해서 낮과 밤의 기온 차가 크고, <b>기온이 높아도 뜨겁게 느껴지지 않아요</b>(공기 입자가 드물어 전달되는 열이 적어요). 오로라가 나타나기도 해요."}
+];
+const BOUND = {
+  11:{n:"대류권과 성층권의 경계<br>(대류권 계면)", trend:"낮아지던 기온이 거의 일정해진다", msg:"대류권이 끝나고 성층권이 시작되는 높이예요. 실제 높이는 위도에 따라 달라서 적도 부근은 약 16 km, 극 부근은 약 8 km예요."},
+  50:{n:"성층권과 중간권의 경계<br>(성층권 계면)", trend:"높아지던 기온이 낮아지기 시작한다", msg:"성층권에서 높아지던 기온이 이 높이를 지나면 다시 낮아져요. 기온 변화가 바뀌는 곳을 경계로 층을 나눠요."},
+  80:{n:"중간권과 열권의 경계<br>(중간권 계면)", trend:"낮아지던 기온이 다시 높아지기 시작한다", msg:"기권에서 기온이 가장 낮은 높이 부근이에요. 이 위로는 태양 에너지에 직접 가열되어 기온이 다시 높아져요."}
+};
+
+/* ================= 공통 그리기 ================= */
+const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+function fit(cv){
+  const w = cv.clientWidth, h = cv.clientHeight, r = window.devicePixelRatio||1;
+  if (w<10||h<10) return null;
+  const W = Math.round(w*r), H = Math.round(h*r);
+  if (cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const c = cv.getContext("2d"); c.setTransform(r,0,0,r,0,0); c.clearRect(0,0,w,h);
+  return {c,w,h};
+}
+function text(c,s,x,y,o={}){
+  c.font = `${o.b?700:500} ${o.s||14}px ${FONT}`; c.textAlign = o.a||"left"; c.textBaseline = "middle";
+  if (o.bg){ const tw=c.measureText(s).width, x0=o.a==="center"?x-tw/2:o.a==="right"?x-tw:x;
+    c.fillStyle=o.bg; c.fillRect(x0-4,y-(o.s||14)*0.68,tw+8,(o.s||14)*1.36); }
+  c.fillStyle = o.c||"#eef4fb"; c.fillText(s,x,y);
+}
+function line(c,pts,col,w,dash){
+  c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));
+  c.strokeStyle=col; c.lineWidth=w; c.lineJoin="round"; c.setLineDash(dash||[]); c.stroke(); c.setLineDash([]);
+}
+// 굵은 화살표: pts 를 따라가며 끝에 머리. 안쪽 갈매기 무늬가 진행 방향으로 움직인다
+function flow(c,pts,w,col,ph,head=true){
+  if (w<=0) return;
+  const n=pts.length, a=pts[n-2], b=pts[n-1], L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const ux=(b[0]-a[0])/L, uy=(b[1]-a[1])/L, hl=head?Math.max(10,w*0.45):0, hw=Math.max(7,w/2+6);
+  const end=[b[0]-ux*hl,b[1]-uy*hl], P=pts.slice(0,n-1).concat([end]);
+  line(c,P,col,Math.max(1.5,w));
+  if (head){ c.fillStyle=col; c.beginPath(); c.moveTo(b[0],b[1]);
+    c.lineTo(end[0]-uy*hw,end[1]+ux*hw); c.lineTo(end[0]+uy*hw,end[1]-ux*hw); c.fill(); }
+  const gap=26, q=clamp(w*0.28,2,8);
+  c.strokeStyle="rgba(30,10,0,.55)"; c.lineWidth=2; c.lineJoin="miter";
+  let off=ph%gap;
+  for (let i=1;i<P.length;i++){
+    const p=P[i-1],r=P[i],l=Math.hypot(r[0]-p[0],r[1]-p[1]); if(!l)continue;
+    const vx=(r[0]-p[0])/l,vy=(r[1]-p[1])/l;
+    for(;off<l;off+=gap){ if(off<q+2||off>l-2)continue;
+      const x=p[0]+vx*off,y=p[1]+vy*off;
+      c.beginPath(); c.moveTo(x-vx*q-vy*q,y-vy*q+vx*q); c.lineTo(x,y); c.lineTo(x-vx*q+vy*q,y-vy*q-vx*q); c.stroke(); }
+    off-=l;
+  }
+}
+// 물결 화살표 (진행 방향으로 물결이 이동)
+function wave(c,x0,y0,ang,L,w,col,ph){
+  c.save(); c.translate(x0,y0); c.rotate(ang);
+  c.beginPath(); for(let s=0;s<=L-10;s+=2){const y=5*Math.sin((s-ph)*0.32)*Math.min(1,s/8,(L-10-s)/8); s?c.lineTo(s,y):c.moveTo(s,y);}
+  c.strokeStyle=col;c.lineWidth=w;c.stroke();
+  c.fillStyle=col;c.beginPath();c.moveTo(L,0);c.lineTo(L-12,-6-w/3);c.lineTo(L-12,6+w/3);c.fill(); c.restore();
+}
+
+/* ================= ① 전등과 컵 ================= */
+const COLORS = ["#ffb547","#59c3ff","#7fe0a8","#e69bff","#ff8f8f"];
+const A = {d:30,T0:20,T:20,t:0,run:false,pause:false,eq:false,sp:60,acc:0,pts:[[0,20]],hist:[],col:COLORS[0],ph:0,
+  get done(){return this.t>=1200;}};
+function aSave(){
+  if (A.t<60) return;
+  A.hist = A.hist.filter(h=>!(h.d===A.d&&h.T0===A.T0));
+  A.hist.push({d:A.d,T0:A.T0,pts:A.pts,col:A.col,eq:A.eq,t:A.t});
+  if (A.hist.length>4) A.hist.shift();
+}
+function aReset(){
+  aSave();
+  A.col = COLORS.find(c=>!A.hist.some(h=>h.col===c));
+  A.T=A.T0;A.t=0;A.acc=0;A.run=false;A.pause=false;A.eq=false;A.pts=[[0,A.T0]]; aUI();
+}
+function aStart(){ if (A.run) return; if (A.t>0) aReset(); A.run=true; A.pause=false; aUI(); }
+function aTick(dt){
+  if (A.pause) return;
+  A.ph += dt*40;
+  if (!A.run) return;
+  A.acc += dt*A.sp;
+  while (A.acc>=1 && !A.done){
+    A.acc-=1; A.t+=1;
+    if (!A.eq){ A.T=cupStep(A.T,A.d); if (Math.abs(A.T-cupTeq(A.d))<0.1){A.eq=true;A.T=cupTeq(A.d);} }
+    if (A.t%10===0) A.pts.push([A.t/60,A.T]);
+  }
+  if (A.done) A.run=false;
+  aUI();
+}
+function aLegendHtml(h,now){
+  const res = h.eq ? `평형 ${f1(cupTeq(h.d))} ℃` : now ? (h.t>0?"측정 중":"시작 전") : `${Math.floor(h.t/60)}분까지`;
+  return `<div class="${now?"now":""}"><i style="background:${h.col}"></i>${h.d} cm, 처음 ${h.T0} ℃: ${res}</div>`;
+}
+let aLast="";
+function aUI(){
+  const on=A.t>0||A.run, abs=on?rel(cupAbs(A.d)):100, em=A.eq?abs:rel(cupEmit(A.T));
+  $("aDistVal").textContent=A.d+" cm";
+  [5,20,60].forEach(v=>$("aT"+v).classList.toggle("active",v===A.T0));
+  [60,120].forEach(v=>$("aSp"+v).classList.toggle("active",v===A.sp));
+  $("aStart").disabled=A.run; $("aStart").textContent=A.done?"다시 시작":"전등 켜기(시작)";
+  $("aPause").disabled=!A.run; $("aPause").textContent=A.pause?"계속하기":"일시 정지";
+  $("aClear").disabled=!A.hist.length;
+  $("aTime").textContent=(A.t/60).toFixed(1)+"분"; $("aTemp").textContent=f1(A.T)+" ℃";
+  $("aTeq").textContent=A.eq?f1(cupTeq(A.d))+" ℃":"?";
+  $("aAbs").textContent=f1(abs); $("aEmit").textContent=f1(em);
+  $("aAbsBar").style.width=abs/1.8+"%"; $("aEmitBar").style.width=em/1.8+"%";
+  let m;
+  if (!on) m=`<b>전등을 켜 보세요.</b><br>컵의 처음 온도를 ${A.T0} ℃로 맞춰 두었어요. 전등을 켜면 온도가 어떻게 변할지, 언제까지 변할지 먼저 예상해 보세요. (전등이 꺼져 있을 때는 주변에서 온 복사만 흡수해요.)`;
+  else if (A.eq) m=`<b>복사 평형: 흡수량 = 방출량</b><br>온도가 ${f1(A.T)} ℃로 일정해요. 온도가 변하지 않아도 <b>흡수와 방출은 멈추지 않고 같은 양으로 계속</b>되고 있어요.${A.done?" (20분 측정 끝) 거리나 처음 온도를 바꿔 비교해 보세요.":""}`;
+  else if (abs>em) m=`<b>흡수량 &gt; 방출량 → 온도 상승</b><br>온도가 높아질수록 방출량도 늘어나 흡수량을 점점 따라잡아요. 그래서 온도는 점점 느리게 올라가요.`;
+  else m=`<b>흡수량 &lt; 방출량 → 온도 하강</b><br>전등을 켜 두었지만 컵이 방출하는 에너지가 더 많아요. 온도가 낮아질수록 방출량이 줄어 흡수량에 가까워져요.`;
+  if (A.pause) m=m.replace("<br>"," (일시 정지)<br>");
+  if (m!==aLast){$("aMsg").innerHTML=m; aLast=m;}
+  $("aMsg").classList.toggle("eq",A.eq);
+  const lg=A.hist.map(h=>aLegendHtml(h,false)).join("")+aLegendHtml(A,true);
+  if ($("aLegend").dataset.k!==lg){$("aLegend").innerHTML=lg;$("aLegend").dataset.k=lg;}
+}
+function drawCup(){
+  const g=fit($("cvCup")); if(!g) return; const {c,w,h}=g;
+  const on=A.t>0||A.run, lx=62, sc=(w-lx-165)/60, cx=lx+A.d*sc, ty=h-46, cyc=ty-34;
+  c.fillStyle="#3b3227"; c.fillRect(0,ty,w,h-ty);
+  // 눈금자
+  for(let d=0;d<=60;d+=5){const x=lx+d*sc,b=d%10===0; line(c,[[x,ty+2],[x,ty+(b?12:7)]],"#d9c9a8",1.5); if(b)text(c,d+(d===60?" cm":""),x,ty+22,{a:"center",c:"#f2e6cc"});}
+  // 전등
+  line(c,[[lx-22,ty],[lx-22,cyc-50],[lx,cyc-50],[lx,cyc-26]],"#8fa3b8",5); line(c,[[lx-40,ty-2],[lx-6,ty-2]],"#8fa3b8",5);
+  if(on){const gr=c.createRadialGradient(lx,cyc,6,lx,cyc,46);gr.addColorStop(0,"rgba(255,220,110,.75)");gr.addColorStop(1,"rgba(255,220,110,0)");c.fillStyle=gr;c.beginPath();c.arc(lx,cyc,46,0,7);c.fill();}
+  c.fillStyle="#8fa3b8";c.fillRect(lx-9,cyc-30,18,14);
+  c.fillStyle=on?"#ffe58a":"#59636e";c.beginPath();c.arc(lx,cyc,17,0,7);c.fill();
+  text(c,on?"전등 켜짐":"전등 꺼짐",10,18,{b:1,c:on?"#ffd24a":"#b4c4d6"});
+  // 전등 → 컵
+  const k=0.13, lamp=rel(cupAbs(A.d))-100;
+  if(on){ flow(c,[[lx+24,cyc],[cx-30,cyc]],lamp*k,"#ffd24a",A.ph); text(c,"전등의 복사",(lx+cx)/2-3,cyc+19,{a:"center",c:"#ffd24a"}); }
+  // 주변 → 컵
+  flow(c,[[cx+108,cyc+10],[cx+30,cyc+10]],100*k,"#d8b95a",A.ph); text(c,"주변의 복사",cx+112,cyc-7,{a:"center",c:"#e6cd80"});
+  // 방출
+  const ew=rel(cupEmit(A.T))/4*k+0.5, L=56;
+  [[-24,-24,-2.55],[24,-24,-0.59],[-12,-30,-2.05],[12,-30,-1.09]].forEach(p=>wave(c,cx+p[0],cyc+p[1],p[2],L,ew,"#ff7566",A.ph));
+  text(c,"컵의 방출",cx+76,cyc-68,{c:"#ff9d92"});
+  // 온도계와 컵
+  const top=30, bot=cyc+10; c.fillStyle="#dfe9f3";c.fillRect(cx-5,top,10,bot-top); c.fillStyle="#0a131c";c.fillRect(cx-3,top+2,6,bot-top-2);
+  const lv=(cyc-34)-clamp(A.T/70,0,1)*(cyc-34-top-6); c.fillStyle="#ff4d4d";c.fillRect(cx-2.5,lv,5,bot-lv);
+  c.fillStyle="#1d1f22";c.strokeStyle="#8a929b";c.lineWidth=2;c.beginPath();c.moveTo(cx-26,cyc-28);c.lineTo(cx+26,cyc-28);c.lineTo(cx+22,ty);c.lineTo(cx-22,ty);c.closePath();c.fill();c.stroke();
+  text(c,"컵",cx,cyc+12,{a:"center",b:1});
+  text(c,f1(A.T)+" ℃",cx,15,{a:"center",b:1,s:17,c:"#ffb547"});
+}
+function drawCupGraph(){
+  const g=fit($("cvCupGraph")); if(!g) return; const {c,w,h}=g;
+  const L=52,R=w-104,Tp=32,B=h-34, X=t=>L+t/20*(R-L), Y=T=>B-T/70*(B-Tp);
+  for(let T=0;T<=70;T+=10){line(c,[[L,Y(T)],[R,Y(T)]],"#22364a",1);text(c,T,L-8,Y(T),{a:"right",c:"#b4c4d6"});}
+  for(let t=0;t<=20;t+=5){line(c,[[X(t),Tp],[X(t),B]],"#22364a",1);text(c,t,X(t),B+12,{a:"center",c:"#b4c4d6"});}
+  line(c,[[L,Tp],[L,B],[R,B]],"#8fa3b8",1.5);
+  text(c,"온도(℃)",6,10,{c:"#b4c4d6"}); text(c,"시간(분)",R+12,B+12,{c:"#b4c4d6"});
+  A.hist.forEach(s=>line(c,s.pts.map(p=>[X(p[0]),Y(p[1])]),s.col,2));
+  if(A.eq){const T=cupTeq(A.d);line(c,[[L,Y(T)],[R+4,Y(T)]],"#ffffff",1.5,[5,5]);text(c,"평형 온도",R+10,Y(T)-9,{b:1});text(c,f1(T)+" ℃",R+10,Y(T)+9,{b:1});}
+  const P=A.pts.concat([[A.t/60,A.T]]).map(p=>[X(p[0]),Y(p[1])]); line(c,P,A.col,3.5);
+  const e=P[P.length-1]; c.fillStyle=A.col;c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.arc(e[0],e[1],5.5,0,7);c.fill();c.stroke();
+}
+$("aDist").addEventListener("input",e=>{const d=+e.target.value; if(d===A.d)return; aSave(); A.t=0; A.d=d; aReset();});
+[5,20,60].forEach(v=>$("aT"+v).addEventListener("click",()=>{ if(v===A.T0)return; aSave(); A.t=0; A.T0=v; aReset();}));
+[60,120].forEach(v=>$("aSp"+v).addEventListener("click",()=>{A.sp=v;aUI();}));
+$("aStart").addEventListener("click",aStart);
+$("aPause").addEventListener("click",()=>{A.pause=!A.pause;aUI();});
+$("aReset").addEventListener("click",aReset);
+$("aClear").addEventListener("click",()=>{A.hist=[];aUI();});
+
+/* ================= ② 온실 효과 ================= */
+const B = {atm:true,C:280,T:13.5,eq:true,ph:0};
+function bSet(atm,C){ B.atm=atm; B.C=C; B.eq=false; bSettle(); bUI(); }
+function bSettle(){
+  const q=earthTeq(B.atm,B.C), s=earthShown(earthFlux(B.T,B.atm,B.C));
+  if (Math.abs(B.T-q)<0.05 || s.out===70){ B.T=q; B.eq=true; }
+}
+function bTick(dt){
+  B.ph+=dt*32;
+  if (B.eq) return;
+  B.T += 1.5*(70-earthFlux(B.T,B.atm,B.C).out)*Math.min(dt,0.05);
+  bSettle(); bUI();
+}
+let bLast="";
+function bUI(){
+  const s=earthShown(earthFlux(B.T,B.atm,B.C)), Ts=r1(B.T), off=!B.atm;
+  $("bAtmOn").classList.toggle("active",B.atm); $("bAtmOff").classList.toggle("active",off);
+  $("bCo2").disabled=off; $("bCo2").value=B.C; $("bCo2Val").textContent=off?"대기 없음 (조절 불가)":B.C+" ppm";
+  [280,427,560].forEach(v=>{$("bC"+v).disabled=off;$("bC"+v).classList.toggle("active",B.atm&&B.C===v);});
+  $("bTemp").textContent=off&&B.eq?"약 −18 ℃":f1(Ts)+" ℃";
+  const df=r1(Ts-13.5);
+  $("bDiff").innerHTML = off ? (B.eq?"산업화 이전 조건(13.5 ℃)보다 약 32 ℃ 낮음":"기온이 변하는 중")
+    : `산업화 이전 조건(13.5 ℃)과의 차이: <b class="val">${df>0?"+":""}${f1(df)} ℃</b><br>${B.eq?`대기가 없을 때(약 −18 ℃)보다 약 ${Math.round(Ts+18)} ℃ 높음`:"기온이 변하는 중"}`;
+  const tag=$("bTag"); tag.className="tag"+(off?" none":B.C>280?" warm":"");
+  tag.textContent=off?"온실 효과 없음":B.C>280?"강화된 온실 효과 → 온난화":B.C===280?"자연적인 온실 효과":"280 ppm일 때보다 약한 온실 효과";
+  $("bOut").textContent=f1(s.out); $("bOutSum").textContent=off?"(지표에서 바로)":`(${f1(s.through)} + ${f1(s.up)})`;
+  const y=128-(clamp(B.T,-30,30)+30)/60*116; $("bMerc").setAttribute("y",y); $("bMerc").setAttribute("height",140-y);
+  let m;
+  if (!B.eq){
+    const lt=s.out<70;
+    m=`<b>흡수 70 ${lt?"&gt;":"&lt;"} 우주로 방출 → 기온 ${lt?"상승":"하강"}</b><br>`+
+      (off?"지표가 방출한 에너지를 흡수할 대기가 없어 모두 우주로 나가요."
+      :lt?"대기가 지구 복사 에너지를 더 많이 흡수해 우주로 나가는 양이 잠시 줄었어요. 기온이 오르면 방출량이 늘어 다시 70이 돼요."
+      :"대기가 흡수하는 양이 줄어 우주로 나가는 양이 잠시 늘었어요. 기온이 내려가면 방출량이 줄어 다시 70이 돼요.");
+  } else m="<b>복사 평형: 흡수 70 = 우주로 방출 70</b><br>평형에서도 흡수와 방출은 계속돼요. "+
+      (off?"대기가 없으면 온실 효과가 없어 지금보다 훨씬 추워요. 온실 효과는 생물이 살기에 알맞은 기온을 만들어 주는 <b>자연 현상</b>이에요."
+      :B.C===280?"온실 효과 자체는 지구를 따뜻하게 유지해 주는 <b>자연 현상</b>이에요. 이산화 탄소를 늘려 보고, 대기도 없애 보세요."
+      :B.C>280?"들어오는 태양 복사는 그대로지만, 온실 기체가 늘어 온실 효과가 <b>강화</b>되면서 더 높은 기온에서 평형을 이뤄요. 문제가 되는 것은 이 강화된 온실 효과예요."
+      :"온실 기체가 적으면 온실 효과가 약해져 더 낮은 기온에서 평형을 이뤄요.")+
+      (off?"":`<br>지표만 보아도 흡수와 방출이 같아요: 태양 복사 70 + 대기가 다시 방출한 ${f1(s.back)} = 지표의 방출 ${f1(s.G)}`);
+  if(m!==bLast){$("bMsg").innerHTML=m;bLast=m;}
+  $("bMsg").classList.toggle("eq",B.eq);
+}
+function drawEarth(){
+  const g=fit($("cvEarth")); if(!g) return; const {c,w,h}=g;
+  const f=earthFlux(B.T,B.atm,B.C), s=earthShown(f), gy=h-58, a0=h*0.36, a1=h*0.36+Math.max(92,h*0.2), k=0.46, SUN="#ffd24a", IR="#ff7566";
+  c.fillStyle="#070d18";c.fillRect(0,0,w,h);
+  c.fillStyle="#cfd9e6";for(let i=0;i<40;i++)c.fillRect((i*97.3)%w,(i*53.7)%(h*0.33),1.4,1.4);
+  if(B.atm){ c.fillStyle="#0e2136";c.fillRect(0,a1,w,gy-a1); c.fillStyle="rgb(38,84,122)";c.fillRect(0,a0,w,a1-a0); }
+  c.fillStyle="#3d5a34";c.fillRect(0,gy,w,h-gy); line(c,[[0,gy],[w,gy]],"#8fc277",2);
+  text(c,"우주",10,18,{b:1,s:16}); text(c,"지표",10,gy+18,{b:1,s:16}); if(B.atm)text(c,"대기",10,a0+16,{b:1,s:16});
+  const lab=(x,y,t,v,col)=>{text(c,t,x,y,{c:col});text(c,v,x,y+19,{b:1,s:17});};
+  // 태양 복사: 100 → 30 반사, 70 흡수
+  const x1=w*0.15,x2=w*0.335,xg=w*0.5,xu=w*0.72,xb=w*0.8, sp=B.atm?(a0+a1)/2+8:gy-44, yu=h*0.13, yl=(a1+gy)/2-10;
+  flow(c,[[x1+100*k/2-15*k,sp],[x2,sp],[x2,8]],30*k,"#ffe9a6",B.ph);
+  line(c,[[x1,0],[x1,sp+15*k]],SUN,100*k);
+  flow(c,[[x1-15*k,sp],[x1-15*k,gy]],70*k,SUN,B.ph);
+  flow(c,[[x1,0],[x1,sp]],100*k,SUN,B.ph,false);
+  lab(x1+100*k/2+8,yu,"태양 복사","100",SUN); lab(x2+16,yu,"반사","30","#ffe9a6");
+  text(c,"지표가 흡수 70",x1-15*k,gy+40,{a:"center",b:1,c:SUN});
+  // 지구 복사(적외선)
+  if(!B.atm){
+    flow(c,[[xg,gy],[xg,8]],f.G*k,IR,B.ph); lab(xg+f.G*k/2+14,h*0.5,"지표의 방출 = 모두 우주로",f1(s.G),"#ff9d92");
+  } else {
+    const gw=f.G*k, tw=f.through*k, gr=c.createLinearGradient(0,a1,0,a0+8); gr.addColorStop(0,IR);gr.addColorStop(1,"rgba(255,117,102,0)");
+    c.fillStyle=gr;c.fillRect(xg-gw/2,a0+8,gw,a1-a0-8);
+    flow(c,[[xg,gy],[xg,a1]],gw,IR,B.ph,false); flow(c,[[xg,a1],[xg,8]],tw,IR,B.ph);
+    flow(c,[[xu,a0],[xu,8]],f.up*k,IR,B.ph); flow(c,[[xb,a1],[xb,gy]],f.back*k,IR,B.ph);
+    lab(xg+tw/2+14,yu,"대기를 통과",f1(s.through),"#ff9d92"); lab(xu+f.up*k/2+14,yu,"대기 → 우주",f1(s.up),"#ff9d92");
+    lab(xg+gw/2+10,yl,"지표의 방출",f1(s.G),"#ff9d92"); lab(xb+f.back*k/2+12,yl,"대기 → 지표",f1(s.back),"#ff9d92");
+    const mx=xg+34, my=(a0+a1)/2;
+    text(c,`대기가 ${f1(s.absorbed)} 흡수 → 위아래로 다시 방출`,mx,my-14,{b:1});
+    text(c,"온실 기체: 수증기, 이산화 탄소, 메테인 등",mx,my+12,{c:"#d5e6f5"});
+  }
+  // 범례
+  const ly=gy+40; c.fillStyle=SUN;c.fillRect(w*0.4,ly-6,18,12);text(c,"태양 복사 에너지",w*0.4+24,ly); c.fillStyle=IR;c.fillRect(w*0.65,ly-6,18,12);text(c,"지구 복사 에너지(적외선)",w*0.65+24,ly);
+}
+[-30,0,30].forEach(v=>{const y=128-(v+30)/60*116+4; $("bScale").innerHTML+=`<line x1="27" x2="34" y1="${y-4}" y2="${y-4}" stroke="#b4c4d6" stroke-width="2"/><text x="38" y="${y+1}">${String(v).replace("-","−")} ℃</text>`;});
+$("bAtmOn").addEventListener("click",()=>bSet(true,B.C));
+$("bAtmOff").addEventListener("click",()=>bSet(false,B.C));
+$("bCo2").addEventListener("input",e=>bSet(B.atm,+e.target.value));
+[280,427,560].forEach(v=>$("bC"+v).addEventListener("click",()=>bSet(true,v)));
+$("bHelp").addEventListener("click",()=>$("helpDlg").showModal());
+$("helpClose").addEventListener("click",()=>$("helpDlg").close());
+
+/* ================= ③ 높이별 기온 ================= */
+const C = {h:0};
+function cSet(h){
+  C.h=h; $("cH").value=h; const bd=BOUND[h], i=airLayer(h), L=LAYERS[i];
+  $("cHVal").textContent=$("cOutH").textContent=h+" km"; $("cOutT").textContent=f1(airTemp(h))+" ℃";
+  $("cOutL").innerHTML=bd?bd.n:L.n+(h>=20&&h<=30?" (오존층)":"");
+  $("cOutTrend").textContent=bd?bd.trend:h>11&&h<20?"거의 일정하다":h===20?"거의 일정하다가 높아지기 시작한다":L.trend;
+  $("cMsg").innerHTML=`<b>${bd?bd.n.replace("<br>"," "):L.n}</b><br>`+(bd?bd.msg:L.msg);
+  [[5,0],[35,1],[65,2],[100,3]].forEach(([v,k])=>$("cGo"+v).classList.toggle("active",!bd&&k===i));
+}
+function drawAir(){
+  const g=fit($("cvAir")); if(!g) return; const {c,w,h}=g;
+  const L=74,R=w-196,Tp=38,Bt=h-58,X=t=>L+(t+100)/200*(R-L),Y=k=>Bt-k/120*(Bt-Tp), lim=[0,11,50,80,120];
+  LAYERS.forEach((l,i)=>{c.fillStyle=l.c;c.fillRect(L,Y(lim[i+1]),w-L,Y(lim[i])-Y(lim[i+1]));});
+  c.fillStyle="rgba(127,224,168,.28)";c.fillRect(L,Y(30),R-L,Y(20)-Y(30));
+  const tag=X(airTemp(C.h)), yh=Y(C.h);
+  for(let t=-100;t<=100;t+=50){line(c,[[X(t),Tp],[X(t),Bt]],"rgba(255,255,255,.13)",1);if(Math.abs(X(t)-tag)>54)text(c,String(t).replace("-","−"),X(t),Bt+23,{a:"center",c:"#b4c4d6"});}
+  for(let k=0;k<=120;k+=20)if(Math.abs(Y(k)-yh)>20)text(c,k,L-9,Y(k),{a:"right",c:"#b4c4d6"});
+  text(c,"높이(km)",4,11,{c:"#b4c4d6"}); text(c,"기온(℃)",(L+R)/2,h-10,{a:"center",c:"#b4c4d6"});
+  line(c,[[L,Tp],[L,Bt],[R,Bt]],"#8fa3b8",1.5); line(c,[[R,Tp],[R,Bt]],"rgba(255,255,255,.3)",1);
+  [11,50,80].forEach(k=>line(c,[[L,Y(k)],[w,Y(k)]],"#dfe9f3",1.5,[6,5]));
+  line(c,[[L,yh],[R,yh]],"#ffb547",2); line(c,[[tag,yh],[tag,Bt]],"rgba(255,181,71,.6)",1.5,[4,4]);
+  line(c,AIR.map(p=>[X(p[1]),Y(p[0])]),"#ff7566",3.5);
+  [[11,"대류권 계면 11 km"],[50,"성층권 계면 50 km"],[80,"중간권 계면 80 km"]].forEach(([k,n])=>text(c,n,R-8,Y(k)-13,{a:"right",bg:LAYERS[k===11?1:k===50?2:3].c}));
+  c.fillStyle="#ffb547";c.strokeStyle="#fff";c.lineWidth=2.5;c.beginPath();c.arc(tag,yh,8,0,7);c.fill();c.stroke();
+  // 축 위 현재 값 표시
+  c.fillStyle="#ffb547";c.fillRect(2,yh-12,L-6,24);text(c,C.h+" km",(L-2)/2,yh,{a:"center",b:1,c:"#1b1400"});
+  c.fillStyle="#ffb547";c.fillRect(tag-38,Bt+11,76,24);text(c,f1(airTemp(C.h))+" ℃",tag,Bt+23,{a:"center",b:1,c:"#1b1400"});
+  // 오른쪽 열: 층 이름과 그림
+  const ix=R+34,nx=R+66;
+  text(c,"열권",nx,Y(113),{b:1,s:17}); text(c,"중간권",nx,Y(73),{b:1,s:17}); text(c,"성층권",nx,Y(43),{b:1,s:17}); text(c,"대류권",nx,Y(5.5),{b:1,s:17});
+  text(c,"오로라",nx,Y(100)); text(c,"유성",nx,Y(62)); text(c,"비행기 항로",nx,Y(14.5)); 
+  c.fillStyle="rgba(127,224,168,.55)";c.fillRect(ix-14,Y(30),28,Y(20)-Y(30)); text(c,"오존층",nx,Y(27));text(c,"약 20~30 km",nx,Y(23),{c:"#c9f3da"});
+  // 오로라
+  ["#7fe0a8","#59c3ff","#e69bff"].forEach((q,i)=>{c.beginPath();for(let s=-20;s<=20;s+=2){const y=Y(100)-9+i*9+4*Math.sin(s/6+i);s===-20?c.moveTo(ix+s,y):c.lineTo(ix+s,y);}c.strokeStyle=q;c.lineWidth=4;c.stroke();});
+  // 유성
+  const my=Y(62),gr=c.createLinearGradient(ix+18,my-14,ix-12,my+10);gr.addColorStop(0,"rgba(255,230,150,0)");gr.addColorStop(1,"#ffe58a");line(c,[[ix+18,my-14],[ix-12,my+10]],gr,4);c.fillStyle="#fff";c.beginPath();c.arc(ix-12,my+10,4,0,7);c.fill();
+  // 비행기
+  const py=Y(14.5);c.fillStyle="#eef4fb";c.beginPath();c.ellipse(ix,py,19,4,0,0,7);c.fill();c.beginPath();c.moveTo(ix+4,py);c.lineTo(ix-8,py+11);c.lineTo(ix-3,py);c.fill();c.beginPath();c.moveTo(ix-12,py);c.lineTo(ix-19,py-10);c.lineTo(ix-17,py);c.fill();
+  // 구름
+  const cy=Y(5);c.fillStyle="#dfe9f3";[[-10,3,7],[0,-2,10],[11,3,7]].forEach(p=>{c.beginPath();c.arc(ix+p[0],cy+p[1],p[2],0,7);c.fill();});c.fillRect(ix-11,cy+1,23,9);
+}
+$("cH").addEventListener("input",e=>cSet(+e.target.value));
+[5,35,65,100].forEach(v=>$("cGo"+v).addEventListener("click",()=>cSet(v)));
+
+/* ================= ⑤ 생각해 보기 ================= */
+const QA = [
+ ["전등을 계속 켜 두어도 컵의 온도가 어느 순간부터 일정해지는 까닭은 무엇일까요?","온도가 높아질수록 방출하는 에너지가 많아져, 흡수량과 방출량이 같아지는 <b>복사 평형</b>에 도달하기 때문이에요. 이때도 흡수와 방출은 멈추지 않고 계속돼요."],
+ ["컵을 전등에서 더 멀리 놓으면 복사 평형 온도는 어떻게 될까요? 태양에서 더 먼 행성은 어떨까요?","흡수하는 에너지가 줄어 <b>더 낮은 온도에서 평형</b>을 이뤄요. 다른 조건이 같다면 태양에서 먼 행성일수록 평균 온도가 낮아요. 하지만 실제 행성은 대기와 반사율의 영향도 받아요. 금성은 온실 효과가 매우 커서 태양에 더 가까운 수성보다 평균 온도가 높아요."],
+ ["대기가 없다면 지구의 평균 기온은 어떻게 될까요? 온실 효과는 나쁜 현상일까요?","약 −18 ℃로 지금보다 훨씬 낮을 거예요. 온실 효과 자체는 생물이 살기에 알맞은 기온을 유지해 주는 <b>자연 현상</b>이고, 문제는 온실 기체가 늘어 <b>온실 효과가 강화</b>되는 것(지구 온난화)이에요."],
+ ["이산화 탄소가 늘어난 뒤 새로운 평형에서 우주로 나가는 에너지는 처음보다 줄었을까요?","아니요. 농도가 늘어난 직후에는 잠시 줄지만, 기온이 올라 다시 흡수량(70)과 같아져요. 대신 지표의 온도가 더 높아요."],
+ ["오존층이 없다면 성층권의 기온 분포는 어떻게 달라질까요?","자외선을 흡수해 가열되는 효과가 없어져, 위로 갈수록 기온이 높아지는 구간이 거의 사라져요. 기온이 계속 낮아지다가 열권에서 높아질 테니 층은 대략 2개로 나뉠 거예요."]
+];
+$("panelThink").innerHTML = QA.map((q,i)=>`<div class="qcard"><div class="qhead"><p><span>${i+1}.</span> ${q[0]}</p><button class="b" id="btnAns${i+1}" aria-expanded="false" aria-controls="ans${i+1}">답 보기</button></div><div class="ans hidden" id="ans${i+1}">${q[1]}</div></div>`).join("");
+QA.forEach((_,i)=>$("btnAns"+(i+1)).addEventListener("click",()=>{
+  const open=$("ans"+(i+1)).classList.contains("hidden");
+  QA.forEach((_,j)=>{const o=open&&i===j;$("ans"+(j+1)).classList.toggle("hidden",!o);$("btnAns"+(j+1)).textContent=o?"답 숨기기":"답 보기";$("btnAns"+(j+1)).setAttribute("aria-expanded",o);});
+}));
+
+/* ================= 탭과 애니메이션 ================= */
+const TABS=["Cup","Earth","Air","Concept","Think"]; let tab="Cup";
+TABS.forEach(n=>$("tab"+n).addEventListener("click",()=>{tab=n;TABS.forEach(m=>{$("tab"+m).setAttribute("aria-selected",m===n);$("panel"+m).classList.toggle("hidden",m!==n);});}));
+let last=performance.now();
+function frame(t){
+  const dt=clamp((t-last)/1000,0,0.05); last=t;
+  if(tab==="Cup"){aTick(dt);drawCup();drawCupGraph();}
+  else if(tab==="Earth"){bTick(dt);drawEarth();}
+  else if(tab==="Air")drawAir();
+  requestAnimationFrame(frame);
+}
+aUI(); bUI(); cSet(0); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
