@@ -12,6 +12,7 @@
 | 등속 운동과 자유 낙하 | 운동과 에너지 | [열기](experiments/motion-and-free-fall/index.html) |
 | 체세포 분열과 생식세포 분열 | 생식과 유전 | [열기](experiments/cell-division/index.html) |
 | 복사 평형과 온실 효과 | 날씨와 기후변화 | [열기](experiments/greenhouse-effect/index.html) |
+| 기압·전선과 날씨 | 날씨와 기후변화 | [열기](experiments/pressure-and-fronts/index.html) |
 
 ## 새 실험 만들기 (Claude Code)
 

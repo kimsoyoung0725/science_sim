@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기압·전선과 날씨 - 바람, 고기압·저기압, 기단과 전선, 온대 저기압</title>
+<style>
+  :root{
+    --bg:#0f1a24; --panel:#18283a; --panel2:#1f3349; --line:#36506e;
+    --text:#eef4fb; --muted:#b4c4d6; --p:#ffb547; --cold:#5aaeff; --warm:#ff7466;
+    --ok:#7fe0a8; --warn:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:0.95rem;word-break:keep-all}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  .ttl{padding-bottom:6px;white-space:nowrap}
+  h1{margin:0;font-size:1.3rem;line-height:1.2}
+  .sub{color:var(--muted);font-size:0.9rem}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;
+    border-radius:10px 10px 0 0;padding:6px 13px;font-size:1rem;cursor:pointer;min-height:42px;white-space:nowrap;font-family:inherit}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--p);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:12px 0 12px 12px;
+    padding:10px;display:grid;gap:10px;grid-template-columns:1.4fr 1fr;grid-template-rows:minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 10px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h3{margin:0 0 4px;font-size:1.05rem;flex:none}
+  .grow{flex:1}
+  .cv{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#0a131c}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.35}
+  label,.lab{display:block;font-weight:600}
+  .val{color:var(--p);font-weight:700}
+  input[type=range]{width:100%;height:26px;margin:0 0 2px;accent-color:var(--p);cursor:pointer}
+  .btns{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+  .bar{justify-content:space-between;margin-bottom:6px}
+  button.b{font-size:0.95rem;min-height:36px;padding:4px 12px;border-radius:10px;border:2px solid var(--line);
+    background:#25405c;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit}
+  button.b:hover:not(:disabled){border-color:var(--p)}
+  button.b.primary{background:#7a4b12;border-color:var(--p)}
+  button.b.active{background:#155a3c;border-color:var(--ok)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  .seg{display:inline-flex}
+  .seg button.b{border-radius:0}
+  .seg button.b:first-child{border-radius:10px 0 0 10px}
+  .seg button.b:last-child{border-radius:0 10px 10px 0}
+  table{width:100%;border-collapse:collapse;font-size:0.95rem}
+  th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td{font-weight:700}
+  .explain{background:#10263a;border-left:6px solid var(--p);border-radius:8px;padding:8px 12px;line-height:1.5}
+  .hidden{display:none !important}
+  .legend{display:flex;gap:3px 14px;flex-wrap:wrap;font-size:0.9rem;color:var(--muted);margin-top:4px}
+  .key{display:inline-block;width:16px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+  .cmp th,.cmp td{font-size:0.92rem;padding:4px 6px;vertical-align:top;line-height:1.4}
+  .cmp td{font-weight:500}
+  .cmp .cold{color:var(--cold)} .cmp .warm{color:var(--warm)}
+  .cmp .sel{background:#2a4a68}
+  .cmp th.sel{outline:2px solid var(--p);outline-offset:-2px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .model{color:var(--warn);font-weight:600}
+
+  #panelHL{grid-template-columns:1.05fr 1fr}
+  #panelCyc{grid-template-columns:1.45fr 1fr}
+  #cycTable th{width:21%} #windTable th,#seaTable th{width:42%}
+  #panelConcept{grid-template-columns:1fr 1.12fr 1fr;grid-template-rows:minmax(0,1fr) auto}
+  #panelConcept .card{line-height:1.42;font-size:0.92rem}
+  #panelConcept h3{color:var(--p);font-size:1rem;margin-bottom:2px}
+  #panelConcept ul{margin:0 0 6px;padding-left:18px}
+  #panelConcept .cmp th,#panelConcept .cmp td{font-size:0.9rem;padding:2px 5px}
+  #panelConcept .wide{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .miscon{background:#2b2236;border-left:6px solid #ff7b8a;border-radius:8px;padding:5px 10px;font-size:0.92rem;line-height:1.4}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--ok);border-radius:8px;padding:5px 10px;margin-top:6px}
+  #panelThink{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .qcard,.tip{background:var(--panel);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;min-height:0}
+  .qcard .q{font-size:1.05rem;font-weight:700;margin:0 0 6px}
+  .qcard .q span{color:var(--p)}
+  .qcard .ans{background:#10263a;border-left:6px solid var(--ok);border-radius:8px;padding:6px 10px;margin-top:6px;line-height:1.45}
+  .qcard .ans.closed{visibility:hidden}
+  .qcard button{align-self:flex-start}
+  .tip{justify-content:center;line-height:1.55}
+
+  @media (max-width:1050px), (max-height:690px){
+    html,body{height:auto;overflow:auto}
+    body{min-height:100vh}
+    header.top{flex-wrap:wrap}
+    .panel{height:auto}
+    .cv{min-height:320px}
+  }
+  @media (max-width:1050px){
+    .tabs{justify-content:flex-start;margin-left:0}
+    .panel,#panelHL,#panelCyc,#panelConcept,#panelThink{grid-template-columns:minmax(0,1fr);grid-template-rows:none;border-radius:0 0 12px 12px}
+    .col > .card.grow:first-child .cv{min-height:460px}
+    #panelConcept .wide{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">
+    <h1>기압·전선과 날씨</h1>
+    <div class="sub">바람, 고기압·저기압, 전선, 온대 저기압</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabWind" role="tab" aria-selected="true" aria-controls="panelWind">① 기압과 바람</button>
+    <button class="tab" id="tabHL" role="tab" aria-selected="false" aria-controls="panelHL">② 고기압·저기압</button>
+    <button class="tab" id="tabFront" role="tab" aria-selected="false" aria-controls="panelFront">③ 기단·전선</button>
+    <button class="tab" id="tabCyc" role="tab" aria-selected="false" aria-controls="panelCyc">④ 온대 저기압</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">⑤ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑥ 생각해 보기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ ① 기압과 바람 ============ -->
+  <section class="panel" id="panelWind" role="tabpanel" aria-labelledby="tabWind">
+    <div class="col">
+      <div class="card grow">
+        <div class="btns bar">
+          <h3 style="margin:0" id="windTitle">두 지점의 기압과 바람 (옆에서 본 모습)</h3>
+          <div class="seg" role="group" aria-label="실험 선택">
+            <button class="b active" id="btnTwo" aria-pressed="true">두 지점</button>
+            <button class="b" id="btnSea" aria-pressed="false">해륙풍</button>
+          </div>
+        </div>
+        <div class="cv"><canvas id="cvWind" aria-label="바람이 부는 모습"></canvas></div>
+        <div class="small" id="windNote" style="margin-top:4px"></div>
+      </div>
+      <div class="explain" id="windMsg" aria-live="polite"></div>
+    </div>
+    <div class="col" id="twoSide">
+      <div class="card">
+        <label for="pA">A 지점(서쪽) 기압: <span class="val" id="pAval">1016 hPa</span></label>
+        <input type="range" id="pA" min="1000" max="1024" step="1" value="1016">
+        <label for="pB">B 지점(동쪽) 기압: <span class="val" id="pBval">1008 hPa</span></label>
+        <input type="range" id="pB" min="1000" max="1024" step="1" value="1008">
+        <div class="btns"><button class="b" id="btnSame">두 지점의 기압 같게</button><button class="b" id="btnSwap">A와 B 바꾸기</button></div>
+      </div>
+      <div class="card">
+        <table id="windTable">
+          <tr><th>두 지점의 기압 차</th><td id="outDP"></td></tr>
+          <tr><th>공기가 이동하는 방향</th><td id="outDir"></td></tr>
+          <tr><th>풍향 (불어오는 쪽)</th><td id="outFrom"></td></tr>
+          <tr><th>바람의 세기</th><td id="outStr"></td></tr>
+        </table>
+      </div>
+      <div class="card grow">
+        <h3>기압 차와 바람의 세기</h3>
+        <div class="cv"><canvas id="cvGauge" aria-label="기압 차와 바람의 세기 그래프"></canvas></div>
+        <div class="small" style="margin-top:4px">거리가 같으면 기압 차가 클수록 바람이 강해요. 약함·보통·강함의 구분은 <span class="model">이 실험에서 정한 기준</span>이에요.</div>
+      </div>
+    </div>
+    <div class="col hidden" id="seaSide">
+      <div class="card">
+        <label for="seaT">시각: <span class="val" id="seaTval">14시</span></label>
+        <input type="range" id="seaT" min="0" max="24" step="0.5" value="14">
+        <div class="btns"><button class="b primary" id="btnSeaPlay">하루 재생</button><button class="b" id="btnNoon">낮 14시</button><button class="b" id="btnNight">새벽 2시</button></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th></th><th>바다</th><th>육지</th><th>차</th></tr></thead>
+          <tr><th>기온 (℃)</th><td id="outTS"></td><td id="outTL"></td><td id="outDT"></td></tr>
+          <tr><th>지표 기압 (hPa)</th><td id="outPS"></td><td id="outPL"></td><td id="outSeaDP"></td></tr>
+          <tr><th>지표 바람</th><td colspan="3" id="outSeaWind"></td></tr>
+        </table>
+        <div class="small" style="margin-top:4px"><span class="model">모형으로 계산한 예시 값</span>이에요. 실제 관측값이 아니에요.</div>
+      </div>
+      <div class="card grow">
+        <h3>하루 동안의 기온 변화 (모형)</h3>
+        <div class="cv"><canvas id="cvSeaG" aria-label="육지와 바다의 하루 기온 그래프"></canvas></div>
+        <div class="legend"><span><span class="key" style="background:#ffa24d"></span>육지</span><span><span class="key" style="background:#59c3ff"></span>바다</span><span>세로선: 현재 시각</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ② 고기압·저기압 ============ -->
+  <section class="panel hidden" id="panelHL" role="tabpanel" aria-labelledby="tabHL">
+    <div class="col">
+      <div class="card grow">
+        <h3>위에서 본 모습 (북반구의 지표 바람)</h3>
+        <div class="cv"><canvas id="cvTop" aria-label="위에서 본 고기압 또는 저기압의 바람"></canvas></div>
+        <div class="legend"><span>흰 원: 등압선 (4 hPa 간격)</span><span>노란 화살표: 바람이 가는 방향</span><span class="model">기압은 예시 값</span></div>
+      </div>
+      <div class="explain" id="hlMsg" aria-live="polite"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="btns"><span class="lab">중심</span>
+          <div class="seg" role="group" aria-label="중심 종류">
+            <button class="b active" id="btnLow" aria-pressed="true">저기압</button>
+            <button class="b" id="btnHigh" aria-pressed="false">고기압</button>
+          </div>
+          <span class="lab">지구 자전 효과</span>
+          <div class="seg" role="group" aria-label="지구 자전 효과">
+            <button class="b active" id="btnRotOn" aria-pressed="true">켬</button>
+            <button class="b" id="btnRotOff" aria-pressed="false">끔(가상)</button>
+          </div>
+        </div>
+      </div>
+      <div class="card grow">
+        <h3>옆에서 본 모습 (연직 흐름)</h3>
+        <div class="cv"><canvas id="cvSide" aria-label="옆에서 본 공기의 연직 흐름"></canvas></div>
+        <div class="small" style="margin-top:4px">높이는 실제보다 크게 과장한 그림이에요.</div>
+      </div>
+      <div class="card">
+        <table id="hlTable">
+          <tr><th style="width:34%">중심과 주위의 기압</th><td id="outHLp"></td></tr>
+          <tr><th>지표 바람</th><td id="outHLwind"></td></tr>
+          <tr><th>중심의 연직 흐름</th><td id="outHLvert"></td></tr>
+          <tr><th>중심의 날씨</th><td id="outHLsky"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ 기단·전선 ============ -->
+  <section class="panel hidden" id="panelFront" role="tabpanel" aria-labelledby="tabFront">
+    <div class="col">
+      <div class="card grow">
+        <div class="btns bar">
+          <h3 style="margin:0" id="frontTitle"></h3>
+          <div class="seg" role="group" aria-label="보기 선택">
+            <button class="b active" id="btnSec" aria-pressed="true">전선 단면</button>
+            <button class="b" id="btnMass" aria-pressed="false">기단</button>
+          </div>
+        </div>
+        <div class="cv"><canvas id="cvFront" aria-label="전선의 단면 또는 기단 배치도"></canvas></div>
+        <div class="small" id="frontNote" style="margin-top:4px"></div>
+      </div>
+      <div class="explain" id="frontMsg" aria-live="polite"></div>
+    </div>
+    <div class="col" id="secSide">
+      <div class="card">
+        <div class="btns">
+          <div class="seg" role="group" aria-label="전선 종류">
+            <button class="b active" id="btnColdF" aria-pressed="true">한랭 전선</button>
+            <button class="b" id="btnWarmF" aria-pressed="false">온난 전선</button>
+          </div>
+          <button class="b primary" id="btnFrontPlay">전선 이동 재생</button>
+        </div>
+        <label for="frontP" style="margin-top:4px">전선의 이동 (서→동): <span class="val" id="frontPval">50 %</span></label>
+        <input type="range" id="frontP" min="0" max="100" step="1" value="50">
+        <table>
+          <tr><th style="width:30%">관측자</th><td id="outPass"></td></tr>
+          <tr><th>기온 <span class="model">(예시 값)</span></th><td id="outFT"></td></tr>
+          <tr><th>지금 날씨</th><td id="outFW"></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <table class="cmp" id="frontCmp">
+          <thead><tr><th style="width:21%"></th><th class="cold" data-f="cold">한랭 전선</th><th class="warm" data-f="warm">온난 전선</th></tr></thead>
+          <tbody>
+            <tr><th>전선면</th><td data-f="cold">기울기 급함</td><td data-f="warm">기울기 완만함</td></tr>
+            <tr><th>구름</th><td data-f="cold">적운형</td><td data-f="warm">층운형</td></tr>
+            <tr><th>비</th><td data-f="cold">전선 뒤쪽 좁은 지역,<br>짧고 강한 소나기</td><td data-f="warm">전선 앞쪽 넓은 지역,<br>오래 내리는 약한 비</td></tr>
+            <tr><th>이동 속도</th><td data-f="cold">빠름</td><td data-f="warm">느림</td></tr>
+            <tr><th>통과 후</th><td data-f="cold">기온 내려감, 기압 올라감<br>남서풍 → 북서풍</td><td data-f="warm">기온 올라감, 기압 내려감<br>남동풍 → 남서풍</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card grow">
+        <h3>일기도 기호 (위에서 본 모습)</h3>
+        <div class="cv"><canvas id="cvSymOne" aria-label="선택한 전선의 기호"></canvas></div>
+      </div>
+    </div>
+    <div class="col hidden" id="massSide">
+      <div class="card">
+        <span class="lab" style="margin-bottom:6px">기단을 골라 보세요</span>
+        <div class="btns">
+          <button class="b" id="btnSib">시베리아 기단</button>
+          <button class="b" id="btnOkh">오호츠크해 기단</button>
+          <button class="b" id="btnNP">북태평양 기단</button>
+          <button class="b" id="btnYZ">양쯔강 기단</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th style="width:34%">이름</th><td id="outMName"></td></tr>
+          <tr><th>생기는 곳</th><td id="outMPos"></td></tr>
+          <tr><th>성질</th><td id="outMProp"></td></tr>
+          <tr><th>주로 영향을 주는 때</th><td id="outMSeason"></td></tr>
+        </table>
+      </div>
+      <div class="card grow">
+        <h3>기단의 성질은 어떻게 정해질까?</h3>
+        <table class="cmp">
+          <tr><th style="width:34%">대륙에서 생김</th><td>건조하다</td></tr>
+          <tr><th>해양에서 생김</th><td>습하다(다습)</td></tr>
+          <tr><th>고위도에서 생김</th><td>기온이 낮다(한랭)</td></tr>
+          <tr><th>저위도에서 생김</th><td>기온이 높다(고온·온난)</td></tr>
+        </table>
+        <p style="margin:10px 0 0"><b>기단</b>은 넓은 지역에 오래 머물러 기온과 습도가 비슷해진 큰 공기 덩어리예요. 그래서 생긴 곳의 성질을 닮아요.</p>
+        <p style="margin:8px 0 0">성질이 다른 두 기단이 만난 경계면이 <b>전선면</b>, 전선면이 지표면과 만나는 선이 <b>전선</b>이에요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ④ 온대 저기압 ============ -->
+  <section class="panel hidden" id="panelCyc" role="tabpanel" aria-labelledby="tabCyc">
+    <div class="col">
+      <div class="card grow">
+        <div class="cv"><canvas id="cvMap" aria-label="온대 저기압이 이동하는 일기도"></canvas></div>
+        <div class="legend">
+          <span><span class="key" style="background:#3f86c9"></span>비 오는 곳</span>
+          <span><span class="key" style="background:#6f7f90"></span>흐린 곳</span>
+          <span><span class="key" style="background:#6b4632"></span>따뜻한 공기</span>
+          <span>흰 선: 등압선(hPa)</span><span>화살표: 바람이 가는 방향</span>
+        </div>
+        <div class="small" style="margin-top:3px"><span class="model">단순화한 모형입니다(가상의 지도와 값).</span> 실제 저기압은 북동쪽으로 치우쳐 움직이기도 하고, 이동하면서 세기와 전선 모양이 변합니다. 낮과 밤의 기온 변화는 생략했습니다.</div>
+      </div>
+      <div class="explain" id="cycMsg" aria-live="polite" style="min-height:76px"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="btns"><span class="lab">관측 지점</span>
+          <div class="seg" role="group" aria-label="관측 지점">
+            <button class="b active" id="btnSouth" aria-pressed="true">중심의 남쪽 300 km</button>
+            <button class="b" id="btnNorth" aria-pressed="false">북쪽 200 km</button>
+          </div>
+        </div>
+        <div class="btns" style="margin-top:6px"><span class="lab">이동 속력</span>
+          <div class="seg" role="group" aria-label="저기압의 이동 속력">
+            <button class="b" id="btnV30" aria-pressed="false">30</button>
+            <button class="b active" id="btnV40" aria-pressed="true">40</button>
+            <button class="b" id="btnV50" aria-pressed="false">50</button>
+          </div><span class="small">km/h (서→동)</span>
+        </div>
+        <div class="btns" style="margin-top:6px;flex-wrap:nowrap">
+          <label for="cycT" style="white-space:nowrap;min-width:142px">경과 시간: <span class="val" id="cycTval">0.0시간</span></label>
+          <input type="range" id="cycT" min="0" max="48" step="0.5" value="0" style="min-width:0">
+        </div>
+        <div class="btns"><button class="b primary" id="btnCycPlay">재생</button><button class="b" id="btnCycReset">처음으로</button></div>
+      </div>
+      <div class="card">
+        <table id="cycTable">
+          <tr><th>기온</th><td id="outT"></td><th>기압</th><td id="outP"></td></tr>
+          <tr><th>풍향</th><td id="outW"></td><th>기압 변화</th><td id="outPt"></td></tr>
+          <tr><th>날씨</th><td colspan="3" id="outSky"></td></tr>
+        </table>
+      </div>
+      <div class="card grow">
+        <div class="cv"><canvas id="cvSeries" aria-label="시간에 따른 기온, 기압, 풍향 그래프"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ⑤ 개념 정리 ============ -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card">
+      <h3>기압과 바람</h3>
+      <ul>
+        <li><b>기압</b>: 공기가 단위 넓이에 작용하는 힘. 모든 방향으로 작용하고, 높이 올라갈수록 낮아져요. 1기압 ≈ 1013 hPa</li>
+        <li><b>바람</b>: 기압이 높은 곳에서 낮은 곳으로 공기가 수평으로 이동하는 것</li>
+        <li><b>풍향</b>: 바람이 <b>불어오는</b> 방향</li>
+        <li><b>해풍</b>(낮): 바다 → 육지, <b>육풍</b>(밤): 육지 → 바다. 육지가 바다보다 빨리 데워지고 빨리 식기 때문</li>
+        <li><b>계절풍</b>: 같은 원리로 1년 주기로 부는 바람. 우리나라는 여름 남동, 겨울 북서 계절풍</li>
+      </ul>
+      <h3>고기압과 저기압 (북반구)</h3>
+      <table class="cmp">
+        <thead><tr><th style="width:22%"></th><th>고기압</th><th>저기압</th></tr></thead>
+        <tr><th>뜻</th><td>주위보다 기압이 높은 곳</td><td>주위보다 기압이 낮은 곳</td></tr>
+        <tr><th>지표 바람</th><td>시계 방향으로 불어 나감</td><td>시계 반대 방향으로 불어 들어감</td></tr>
+        <tr><th>중심</th><td>하강 기류, 맑음</td><td>상승 기류, 흐리거나 비·눈</td></tr>
+      </table>
+      <h3 style="margin-top:8px">우리나라에 영향을 주는 기단</h3>
+      <table class="cmp">
+        <tr><th style="width:42%">시베리아 기단</th><td>한랭 건조</td><td>겨울</td></tr>
+        <tr><th>오호츠크해 기단</th><td>한랭 다습</td><td>초여름</td></tr>
+        <tr><th>북태평양 기단</th><td>고온 다습</td><td>여름</td></tr>
+        <tr><th>양쯔강 기단*</th><td>온난 건조</td><td>봄·가을</td></tr>
+      </table>
+      <div class="small" style="margin-top:3px">* 교과서에 따라 다루지 않기도 해요.</div>
+    </div>
+    <div class="card">
+      <h3>전선 기호</h3>
+      <div class="cv" style="min-height:170px"><canvas id="cvSym" aria-label="네 가지 전선의 기호"></canvas></div>
+      <h3 style="margin-top:6px">전선의 종류</h3>
+      <ul style="margin-bottom:0">
+        <li><b style="color:var(--cold)">한랭 전선</b>: 찬 공기가 따뜻한 공기 밑으로 파고들어 생겨요.</li>
+        <li><b style="color:var(--warm)">온난 전선</b>: 따뜻한 공기가 찬 공기 위로 타고 올라 생겨요.</li>
+        <li><b style="color:#c792ff">폐색 전선</b>: 빠른 한랭 전선이 온난 전선을 따라잡아 겹친 전선</li>
+        <li><b>정체 전선</b>: 두 기단의 세력이 비슷해 거의 움직이지 않는 전선 (예: 장마 전선)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>온대 저기압</h3>
+      <ul>
+        <li>중위도에서 찬 기단과 따뜻한 기단이 만나 생기고 전선을 동반해요.</li>
+        <li>북반구에서는 중심의 <b>남동쪽에 온난 전선</b>, <b>남서쪽에 한랭 전선</b>이 있어요.</li>
+        <li>편서풍을 타고 대체로 <b>서 → 동</b>으로 이동해요.</li>
+      </ul>
+      <table class="cmp">
+        <thead><tr><th style="width:27%">중심의 남쪽 지점</th><th>기온</th><th>풍향</th><th>날씨</th></tr></thead>
+        <tr><th>① 온난 전선 통과 전</th><td>낮음</td><td>남동풍</td><td>층운형 구름, 약한 비</td></tr>
+        <tr><th>② 두 전선 사이</th><td>높음</td><td>남서풍</td><td>대체로 맑음</td></tr>
+        <tr><th>③ 한랭 전선 통과 후</th><td>낮아짐</td><td>북서풍</td><td>적운형 구름, 소나기 → 맑음</td></tr>
+      </table>
+      <ul style="margin-top:6px">
+        <li>이 지점의 풍향은 남동 → 남서 → 북서로 <b>시계 방향</b>으로 바뀌어요. 저기압 둘레의 바람이 <b>시계 반대 방향</b>으로 불어 들어가는 것과 다른 말이니 헷갈리지 마세요.</li>
+      </ul>
+      <div class="more"><b style="color:var(--ok)">더 알아보기(참고용)</b><br>바람이 휘어 부는 까닭은 지구 자전 때문에 나타나는 효과(전향력) 때문이에요. 북반구에서는 진행 방향의 오른쪽으로 휘고, 남반구에서는 회전 방향이 반대예요.</div>
+    </div>
+    <div class="wide">
+      <div class="miscon"><b>오해 ① "1013 hPa보다 높으면 고기압이다"</b><br>주위와 비교해서 정해요. 1008 hPa이라도 주위가 1000 hPa이면 고기압이에요.</div>
+      <div class="miscon"><b>오해 ② "북서풍은 북서쪽으로 부는 바람이다"</b><br>북서쪽에서 불어오는 바람이에요. 그래서 공기는 남동쪽으로 이동해요.</div>
+      <div class="miscon"><b>오해 ③ "한랭 전선에서는 찬 공기가 위로 올라간다"</b><br>두 전선 모두 위로 올라가는 것은 따뜻한 공기예요. 찬 공기는 무거워 아래에 있어요.</div>
+    </div>
+  </section>
+
+  <!-- ============ ⑥ 생각해 보기 ============ -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink">
+    <div class="qcard"><p class="q"><span>Q1.</span> 맑은 날 낮 바닷가에서 연기는 어느 쪽으로 날릴까? 밤에는?</p>
+      <button class="b" id="btnAns1" aria-expanded="false" aria-controls="ans1">답 보기</button>
+      <div class="ans closed" id="ans1">낮: 육지가 더 빨리 데워져 기압이 낮으므로 해풍이 불어 육지 쪽으로 날려요. 밤: 육지가 더 빨리 식어 육풍이 불므로 바다 쪽으로 날려요.</div></div>
+    <div class="qcard"><p class="q"><span>Q2.</span> 저기압 중심에서는 왜 구름이 잘 생길까?</p>
+      <button class="b" id="btnAns2" aria-expanded="false" aria-controls="ans2">답 보기</button>
+      <div class="ans closed" id="ans2">모여든 공기가 상승하면서 단열 팽창해 기온이 내려가고, 이슬점에 이르면 수증기가 응결하기 때문이에요.</div></div>
+    <div class="qcard"><p class="q"><span>Q3.</span> 풍향이 남서풍에서 북서풍으로 바뀌고 기온이 뚝 떨어지며 소나기가 왔다. 무엇이 지나갔을까? 그 뒤 기압은?</p>
+      <button class="b" id="btnAns3" aria-expanded="false" aria-controls="ans3">답 보기</button>
+      <div class="ans closed" id="ans3">한랭 전선이 지나갔어요. 통과한 뒤 기압은 올라가요. (④ 탭에서 확인해 보세요.)</div></div>
+    <div class="qcard"><p class="q"><span>Q4.</span> 온난 전선과 한랭 전선의 비는 어떻게 다를까? 왜 그럴까?</p>
+      <button class="b" id="btnAns4" aria-expanded="false" aria-controls="ans4">답 보기</button>
+      <div class="ans closed" id="ans4">온난 전선: 전선면이 완만해 층운형 구름이 넓게 생기고, 앞쪽 넓은 지역에 약한 비가 오래 내려요. 한랭 전선: 전선면이 급해 적운형 구름이 생기고, 뒤쪽 좁은 지역에 강한 비가 짧게 내려요.</div></div>
+    <div class="qcard"><p class="q"><span>Q5.</span> 우리나라 날씨를 예상할 때 서쪽 지역의 날씨를 먼저 보는 까닭은?</p>
+      <button class="b" id="btnAns5" aria-expanded="false" aria-controls="ans5">답 보기</button>
+      <div class="ans closed" id="ans5">온대 저기압과 이동성 고기압이 편서풍을 타고 대체로 서쪽에서 동쪽으로 이동하기 때문이에요.</div></div>
+    <div class="tip"><b style="color:var(--p)">실험으로 확인해 보기</b>
+      <span>① 탭에서 두 지점의 기압을 같게 하면 바람은 어떻게 될까요?</span>
+      <span>④ 탭에서 관측 지점을 북쪽으로 바꾸고, 전선이 지나가는지와 풍향이 바뀌는 순서를 남쪽 지점과 비교해 보세요.</span></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ================= 계산 (그리기와 분리) =================
+   좌표: x=동쪽(+), y=북쪽(+). 각도 h: 바람이 가는 방향(동쪽 0°, 시계 반대 방향) */
+const RAD = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const round1 = x => Math.round(x * 10) / 10;
+const mod = (a, n) => ((a % n) + n) % n;
+const wrap180 = a => mod(a + 180, 360) - 180;
+const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const DIR8 = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"];
+const fromDir = h => DIR8[Math.floor((mod(270 - h, 360) + 22.5) / 45) % 8];
+
+function calcTwo(pA, pB){
+  const dP = pA - pB, a = Math.abs(dP);
+  return { dP, a, dir: Math.sign(dP), str: a === 0 ? "없음" : a <= 6 ? "약함" : a <= 14 ? "보통" : "강함" };
+}
+const tLand = t => 25 + 7 * Math.cos(2 * Math.PI * (t - 14) / 24);
+const tSea = t => 24 + 0.5 * Math.cos(2 * Math.PI * (t - 16) / 24);
+function calcSea(t){
+  const TL = round1(tLand(t)), TS = round1(tSea(t)), dT = round1(TL - TS);
+  return { TL, TS, dT, PL: 1013 - 0.1 * dT, PS: 1013 + 0.1 * dT, dP: 0.2 * dT,
+    dir: Math.abs(dT) < 0.5 ? 0 : dT > 0 ? 1 : -1 };       // 1=해풍, -1=육풍
+}
+// 고·저기압 중심에서 본 위치각 phi(도)에서 바람이 가는 방향
+function windHL(phi, low, rot){
+  if (!rot) return low ? phi + 180 : phi;
+  return low ? phi + 120 : phi - 60;
+}
+const X0 = 1100;
+const xWarm = s => Math.sqrt(s / 0.0018);
+const xCold = s => -0.0014 * s * s;
+function cycP(x, y){
+  const s = Math.max(0, -y), u = x + 0.0014 * s * s, gy = Math.exp(-y * y / (2 * 600 * 600));
+  return 1016 - 18 * Math.exp(-u * u / (2 * 500 * 500)) * gy
+    - 3 * (s * s / (s * s + 160000)) * Math.exp(-Math.abs(u) / 150) * gy;
+}
+function calcCyc(x, y){
+  const s = Math.max(0, -y), xw = xWarm(s), xc = xCold(s);
+  const zone = y >= 0 ? "N" : x > xw ? "A" : x >= xc ? "W" : "B";
+  const cold = 6 + 2 * Math.tanh(x / 400), m = Math.min(1, s / 150);
+  const w = (Math.tanh((x - xc) / 30) - Math.tanh((x - xw) / 30)) / 2;
+  const T = y >= 0 ? cold : cold + m * w * (18 - cold);
+  const h0 = Math.atan2(y, x) / RAD + 120;
+  let h = h0;
+  if (y < 0) h = h0 + smooth(s / 150) * wrap180({ A: 135, W: 45, B: 315 }[zone] - h0);
+  let sky;
+  if (zone === "A"){ const d = x - xw; sky = d > 600 ? "맑음, 높은 곳에 엷은 구름" : d > 300 ? "흐림(층운형 구름)" : "지속적인 약한 비(층운형 구름)"; }
+  else if (zone === "W") sky = "대체로 맑음, 구름 조금";
+  else if (zone === "B"){ const d = xc - x; sky = d <= 100 ? "소나기(적운형 구름)" : d <= 300 ? "구름 조금, 차차 맑아짐" : "맑음"; }
+  else { const d = Math.abs(x); sky = d <= 300 ? "비, 흐림" : d <= 600 ? "흐림" : "맑거나 구름 조금"; }
+  return { zone, T, P: cycP(x, y), h: mod(h, 360), sky, xw, xc };
+}
+const siteY = site => site === "S" ? -300 : 200;
+const cycAt = (t, v, site) => calcCyc(X0 - v * t, siteY(site));
+
+/* ================= 상태 ================= */
+const S = {
+  tab: "Wind", wind: "two", pA: 1016, pB: 1008, sea: 14, seaPlay: false,
+  low: true, rot: true, front: "sec", ftype: "cold", fp: 50, fPlay: false, mass: "Sib",
+  t: 0, v: 40, site: "S", cPlay: false, phase: 0, flow: 0, loop: 0
+};
+const $ = id => document.getElementById(id);
+const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
+const html = (id, s) => { const e = $(id); if (e._h !== s){ e._h = s; e.innerHTML = s; } };
+function press(on, ...off){
+  $(on).classList.add("active"); $(on).setAttribute("aria-pressed", "true");
+  off.forEach(i => { $(i).classList.remove("active"); $(i).setAttribute("aria-pressed", "false"); });
+}
+
+/* ================= 그리기 도구 ================= */
+const FONT = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const C = { cold: "#5aaeff", warm: "#ff7466", occ: "#c792ff", wind: "#ffd84d", text: "#eef4fb", muted: "#b4c4d6" };
+function fit(cv){
+  const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight;
+  if (w < 40 || h < 40) return null;
+  const dpr = window.devicePixelRatio || 1;
+  if (cv._w !== w || cv._h !== h || cv._dpr !== dpr){
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv._w = w; cv._h = h; cv._dpr = dpr;
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const rects = cv._labels = [];
+  // 글자: 화면 안으로 밀어 넣고, opt.skip 이면 이미 있는 글자와 겹칠 때 그리지 않는다
+  const label = (txt, x, y, o = {}) => {
+    const size = o.size || 14;
+    ctx.font = (o.bold ? "700 " : "500 ") + size + "px " + FONT;
+    const tw = ctx.measureText(txt).width, p = o.bg ? 4 : 1;
+    let x0 = o.align === "left" ? x : o.align === "right" ? x - tw : x - tw / 2;
+    x0 = clamp(x0, p + 2, Math.max(p + 2, w - tw - p - 2)); y = clamp(y, size / 2 + 3, h - size / 2 - 3);
+    const r = { x: x0 - p, y: y - size / 2 - 2, w: tw + 2 * p, h: size + 4, txt };
+    if (o.skip && hits(rects, r)) return null;
+    rects.push(r);
+    if (o.bg){ ctx.fillStyle = o.bg; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 4); ctx.fill(); }
+    ctx.fillStyle = o.color || C.text; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(txt, x0, y + 1);
+    return r;
+  };
+  return { ctx, W: w, H: h, label, rects };
+}
+const hits = (list, r) => list.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+function arrow(ctx, x1, y1, x2, y2, color, lw = 3, head = 11){
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+  head = Math.min(head, L * 0.7);
+  const a = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(a), s = Math.sin(a), bx = x2 - c * head, by = y2 - s * head;
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = "butt";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(bx - s * head * 0.6, by + c * head * 0.6); ctx.lineTo(bx + s * head * 0.6, by - c * head * 0.6); ctx.closePath(); ctx.fill();
+  ctx.lineCap = "round";
+}
+// 바람 화살표: h는 수학 각도이므로 캔버스에서는 y 부호를 뒤집는다
+function windArrow(ctx, x, y, h, len, color, lw, head){
+  const dx = Math.cos(h * RAD) * len / 2, dy = -Math.sin(h * RAD) * len / 2;
+  arrow(ctx, x - dx, y - dy, x + dx, y + dy, color, lw, head);
+}
+function curveArrow(ctx, x0, y0, cx, cy, x1, y1, color, lw = 4){
+  const a = Math.atan2(y1 - cy, x1 - cx), hd = 13;
+  ctx.strokeStyle = color; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1 - Math.cos(a) * hd, y1 - Math.sin(a) * hd); ctx.stroke();
+  arrow(ctx, x1 - Math.cos(a) * hd * 1.5, y1 - Math.sin(a) * hd * 1.5, x1, y1, color, lw, hd);
+}
+function compass(g, x, y){
+  const { ctx, label } = g;
+  ctx.fillStyle = "rgba(10,19,28,.75)"; ctx.beginPath(); ctx.arc(x, y, 31, 0, 7); ctx.fill();
+  arrow(ctx, x, y + 13, x, y - 14, "#fff", 2, 8);
+  ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x + 13, y); ctx.lineWidth = 2; ctx.stroke();
+  label("북", x, y - 22); label("남", x, y + 22); label("동", x + 22, y); label("서", x - 22, y);
+}
+function cloud(ctx, x, y, w, h, color){
+  ctx.fillStyle = color;
+  [[0, .15, .5], [-.32, .22, .34], [.32, .22, .34], [-.14, -.12, .4], [.18, -.1, .36]].forEach(([a, b, r]) => {
+    ctx.beginPath(); ctx.ellipse(x + a * w, y + b * h, r * w * .75, r * h * .8, 0, 0, 7); ctx.fill();
+  });
+}
+function rain(ctx, x0, x1, topFn, bottom, gap, len, lw, color){
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+  let i = 0;
+  for (let x = x0; x <= x1; x += gap, i++){
+    const top = topFn(x), step = len * 2.1;
+    for (let y = top + mod(S.phase * 160 + i * 17, step); y < bottom - len * .4; y += step){
+      ctx.moveTo(x, y); ctx.lineTo(x, Math.min(bottom, y + len));
+    }
+  }
+  ctx.stroke();
+}
+function sun(ctx, x, y, r){
+  ctx.strokeStyle = ctx.fillStyle = "#ffcf4a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); ctx.lineTo(x + Math.cos(a) * r * 1.65, y + Math.sin(a) * r * 1.65); ctx.stroke(); }
+}
+/* 전선 기호. pts: 화면 좌표 꺾은선, side: 선의 어느 쪽에 기호를 붙일지(진행 방향의 화면상 왼쪽 -1)
+   모든 기호는 밑변(지름)이 선 위에 놓인다. */
+function frontLine(ctx, pts, type, side, size = 10, gap = 46){
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1];
+  const at = d => {
+    let i = 1; while (i < pts.length - 1 && cum[i] < d) i++;
+    const a = pts[i - 1], b = pts[i], k = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  };
+  const n = Math.max(2, Math.floor(L / gap)), g = L / n;
+  const colOf = i => type === "cold" ? C.cold : type === "warm" ? C.warm : type === "occ" ? C.occ : i % 2 ? C.warm : C.cold;
+  for (let i = 0; i < n; i++){
+    ctx.strokeStyle = colOf(i); ctx.lineWidth = 3.5; ctx.beginPath();
+    for (let k = 0; k <= 10; k++){ const p = at(g * (i + k / 10)); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    ctx.stroke();
+  }
+  for (let i = 0; i < n; i++){
+    const d = g * (i + .5), a = at(d - size), b = at(d + size), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l;
+    const tri = type === "cold" || ((type === "occ" || type === "stat") && i % 2 === 0);
+    const sd = type === "stat" && !tri ? -side : side, nx = -ty * sd, ny = tx * sd;
+    ctx.fillStyle = colOf(i); ctx.beginPath();
+    if (tri){ ctx.moveTo(a[0], a[1]); ctx.lineTo(m[0] + nx * size * 1.6, m[1] + ny * size * 1.6); ctx.lineTo(b[0], b[1]); }
+    else { const an = Math.atan2(ny, nx); ctx.arc(m[0], m[1], size, an - Math.PI / 2, an + Math.PI / 2); }
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+/* ================= ① 기압과 바람 ================= */
+const seeded = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+function drawTwo(dt){
+  const g = fit($("cvWind")); if (!g) return;
+  const { ctx, W, H, label } = g, r = calcTwo(S.pA, S.pB), gy = H - 46;
+  const sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, "#10283f"); sky.addColorStop(1, "#1c4260");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy); ctx.fillStyle = "#3a4a33"; ctx.fillRect(0, gy, W, H - gy);
+  const top = 86, bw = W * .25, ax = W * .04, bx = W - ax - bw;
+  [[ax, S.pA, 0], [bx, S.pB, 1]].forEach(([x, p, k]) => {
+    const hi = k ? -r.dir : r.dir;
+    ctx.strokeStyle = hi > 0 ? C.warm : hi < 0 ? C.cold : C.muted; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.strokeRect(x, top, bw, gy - top); ctx.setLineDash([]);
+    const n = 24 + (p - 1000) * 4; ctx.fillStyle = "#cfe6ff";
+    for (let i = 0; i < n; i++){
+      const a = S.phase * 1.7 + i, px = x + 8 + seeded(i + k * 300) * (bw - 16) + Math.sin(a) * 3, py = top + 8 + seeded(i * 2.3 + 71 + k * 300) * (gy - top - 16) + Math.cos(a * 1.3) * 3;
+      ctx.beginPath(); ctx.arc(px, py, 2.6, 0, 7); ctx.fill();
+    }
+    label((k ? "B" : "A") + " 지점  " + p + " hPa", x + bw / 2, 34, { size: 18, bold: true });
+    label(hi > 0 ? "상대적으로 기압이 높음" : hi < 0 ? "상대적으로 기압이 낮음" : "두 지점의 기압이 같음", x + bw / 2, 62, { color: hi > 0 ? "#ffa79d" : hi < 0 ? "#9fd0ff" : C.muted });
+    label(k ? "B (동쪽)" : "A (서쪽)", x + bw / 2, H - 22, { bold: true });
+  });
+  const x0 = ax + bw + 6, x1 = bx - 6, w = x1 - x0, my = top + (gy - top) * .5;
+  // 이동하는 공기 입자: 속도는 |dP|에 비례
+  S.flow += r.dP * 11 * dt;
+  ctx.fillStyle = "#cfe6ff";
+  for (let i = 0; i < 46; i++){
+    const x = x0 + mod(seeded(i + 900) * w + S.flow + (r.dP ? 0 : Math.sin(S.phase * 1.7 + i) * 3), w), y = top + 8 + seeded(i * 1.7 + 501) * (gy - top - 16);
+    if (Math.abs(y - my) < 50) continue;
+    ctx.globalAlpha = .75; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  const cx = (x0 + x1) / 2;
+  if (r.dir){
+    const len = r.a / 24 * w * .94;
+    arrow(ctx, cx - r.dir * len / 2, my, cx + r.dir * len / 2, my, C.wind, 12, 30);
+    label("바람 " + (r.dir > 0 ? "A → B" : "B → A"), cx, my - 34, { size: 18, bold: true, color: C.wind });
+    label("화살표 길이 ∝ 기압 차", cx, my + 34, { color: C.muted });
+  } else label("바람이 불지 않음", cx, my, { size: 18, bold: true, color: C.wind });
+}
+function drawGauge(){
+  const g = fit($("cvGauge")); if (!g) return;
+  const { ctx, W, H, label } = g, r = calcTwo(S.pA, S.pB);
+  const x0 = 64, x1 = W - 24, y0 = H - 48, y1 = 30, X = v => x0 + (x1 - x0) * v / 24, Y = v => y0 - (y0 - y1) * v / 24;
+  [[0, 6.5, "약함", "#17324a"], [6.5, 14.5, "보통", "#1d4360"], [14.5, 24, "강함", "#255779"]].forEach(([a, b, t, c]) => {
+    ctx.fillStyle = c; ctx.fillRect(X(a), y1, X(b) - X(a), y0 - y1); label(t, (X(a) + X(b)) / 2, 15, { bold: true });
+  });
+  ctx.strokeStyle = C.muted; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke();
+  ctx.strokeStyle = C.wind; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(24), Y(24)); ctx.stroke();
+  [0, 6, 12, 18, 24].forEach(v => label(String(v), X(v), y0 + 13, { color: C.muted }));
+  label("기압 차 (hPa)", (x0 + x1) / 2, H - 14, { color: C.muted });
+  label("바람의", 30, (y0 + y1) / 2 - 10, { color: C.muted }); label("세기", 30, (y0 + y1) / 2 + 10, { color: C.muted });
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#b36b00"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(r.a), Y(r.a), 8, 0, 7); ctx.fill(); ctx.stroke();
+}
+const isDay = t => t >= 6 && t < 18;
+const hm = t => Math.floor(t) + "시" + (t % 1 ? " 30분" : "");
+function drawSea(dt){
+  const g = fit($("cvWind")); if (!g) return;
+  const { ctx, W, H, label } = g, r = calcSea(S.sea), gy = H - 84, day = isDay(S.sea);
+  const sky = ctx.createLinearGradient(0, 0, 0, gy);
+  sky.addColorStop(0, day ? "#1f5a8a" : "#070d1c"); sky.addColorStop(1, day ? "#3f7fae" : "#14243f");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
+  const mid = W / 2;
+  ctx.fillStyle = "#0f4a78"; ctx.fillRect(0, gy + 6, mid + 4, H); ctx.fillStyle = "#3f7fae"; if (!day) ctx.fillStyle = "#14243f"; ctx.fillRect(0, gy - 1, mid + 8, 7);
+  ctx.strokeStyle = "#7cc4f0"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let x = 0; x <= mid; x += 4) ctx.lineTo(x, gy + 7 + Math.sin(x / 14 + S.phase * 2) * 2.5);
+  ctx.stroke();
+  ctx.fillStyle = "#5b4a2f"; ctx.beginPath(); ctx.moveTo(mid - 14, H); ctx.lineTo(mid + 8, gy); ctx.lineTo(W, gy); ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = "#4b8a4b"; ctx.fillRect(mid + 8, gy, W, 5);
+  if (day) sun(ctx, 44, 44, 18);
+  else { ctx.fillStyle = "#f3e9b8"; ctx.beginPath(); ctx.arc(44, 44, 20, 0, 7); ctx.fill(); ctx.fillStyle = "#080f1f"; ctx.beginPath(); ctx.arc(53, 38, 18, 0, 7); ctx.fill(); }
+  label(hm(S.sea) + (day ? " (낮)" : " (밤)"), 86, 44, { align: "left", size: 18, bold: true });
+  // 순환 고리: 해풍이면 지표 →, 육지 상승, 상공 ←, 바다 하강
+  const x0 = W * .2, x1 = W * .8, y0 = 96, y1 = gy - 32, d = r.dir, w = x1 - x0, h = y1 - y0, cx = mid, cy = (y0 + y1) / 2;
+  if (d){
+    const per = 2 * (w + h), n = 44, k = Math.abs(r.dT) / 8 * .82;
+    S.loop += d * Math.abs(r.dT) * 14 * dt;
+    ctx.fillStyle = "rgba(235,245,255,.75)";
+    for (let i = 0; i < n; i++){
+      let q = mod(i * per / n + S.loop, per), x, y;            // q 증가: 지표→, 오른쪽 위로, 상공←, 왼쪽 아래로
+      if (q < w){ x = x0 + q; y = y1; } else if (q < w + h){ x = x1; y = y1 - (q - w); }
+      else if (q < 2 * w + h){ x = x1 - (q - w - h); y = y0; } else { x = x0; y = y0 + (q - 2 * w - h); }
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+    }
+    const a = w * k / 2, b = h * k / 2, up = d > 0 ? "#ff9a5c" : "#8fc7ff", dn = d > 0 ? "#8fc7ff" : "#ff9a5c";
+    arrow(ctx, cx - d * a, y1, cx + d * a, y1, C.wind, 10, 26);
+    arrow(ctx, cx + d * a, y0, cx - d * a, y0, "#dfe9f5", 6, 20);
+    arrow(ctx, x1, cy + d * b, x1, cy - d * b, up, 7, 20);
+    arrow(ctx, x0, cy - d * b, x0, cy + d * b, dn, 7, 20);
+    label(d > 0 ? "해풍: 바다 → 육지" : "육풍: 육지 → 바다", cx, y1 - 30, { size: 18, bold: true, color: C.wind });
+    label("상공에서는 반대 방향", cx, y0 + 24);
+    label(d > 0 ? "상승" : "하강", x1 + 18, cy, { align: "left", bold: true });
+    label(d > 0 ? "하강" : "상승", x0 - 18, cy, { align: "right", bold: true });
+  } else label("바람이 거의 없음", cx, cy, { size: 18, bold: true, color: C.wind });
+  const word = s => d === 0 ? "" : s > 0 ? " (높음)" : " (낮음)";
+  label("바다  " + r.TS.toFixed(1) + " ℃", mid * .46, gy + 30, { size: 17, bold: true });
+  label("육지  " + r.TL.toFixed(1) + " ℃", mid * 1.54, gy + 30, { size: 17, bold: true });
+  label("지표 기압 " + r.PS.toFixed(2) + " hPa" + word(d), mid * .46, gy + 58);
+  label("지표 기압 " + r.PL.toFixed(2) + " hPa" + word(-d), mid * 1.54, gy + 58);
+}
+function drawSeaGraph(){
+  const g = fit($("cvSeaG")); if (!g) return;
+  const { ctx, W, H, label } = g, x0 = 40, x1 = W - 18, y1 = 28, y0 = H - 40;
+  const X = t => x0 + (x1 - x0) * t / 24, Y = v => y0 - (y0 - y1) * (v - 16) / 18;
+  [16, 22, 28, 34].forEach(v => { ctx.strokeStyle = "#24394f"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke(); label(String(v), x0 - 6, Y(v), { align: "right", color: C.muted }); });
+  [0, 6, 12, 18, 24].forEach(v => label(String(v), X(v), y0 + 12, { color: C.muted }));
+  label("시각 (시)", (x0 + x1) / 2, H - 10, { color: C.muted }); label("기온 (℃)", 4, 11, { align: "left", color: C.muted });
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(S.sea), y1); ctx.lineTo(X(S.sea), y0); ctx.stroke();
+  const c = calcSea(S.sea);
+  [[tSea, "#59c3ff", c.TS], [tLand, "#ffa24d", c.TL]].forEach(([f, col, now]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); for (let t = 0; t <= 24; t += .25) ctx.lineTo(X(t), Y(f(t))); ctx.stroke();
+    ctx.fillStyle = col; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(S.sea), Y(now), 6, 0, 7); ctx.fill(); ctx.stroke();
+  });
+}
+function updateWind(){
+  const two = S.wind === "two";
+  $("twoSide").classList.toggle("hidden", !two); $("seaSide").classList.toggle("hidden", two);
+  two ? press("btnTwo", "btnSea") : press("btnSea", "btnTwo");
+  put("windTitle", two ? "두 지점의 기압과 바람 (옆에서 본 모습)" : "해륙풍 (바닷가를 옆에서 본 모습)");
+  put("windNote", two ? "두 지점의 거리는 일정하고, 지구 자전 효과는 생략한 그림이에요. 점(공기)의 수 차이는 실제보다 크게 과장했어요."
+    : "높이는 실제보다 크게 과장한 그림이에요. 화살표 길이는 육지와 바다의 기온 차에 비례해요.");
+  if (two){
+    const r = calcTwo(S.pA, S.pB), hi = r.dir > 0 ? "A" : "B", lo = r.dir > 0 ? "B" : "A";
+    put("pAval", S.pA + " hPa"); put("pBval", S.pB + " hPa");
+    put("outDP", r.a + " hPa"); put("outStr", r.str);
+    put("outDir", r.dir ? `${hi} → ${lo}` : "이동하지 않음");
+    put("outFrom", r.dir > 0 ? "서풍 (서쪽에서 불어옴)" : r.dir < 0 ? "동풍 (동쪽에서 불어옴)" : "바람 없음");
+    html("windMsg", r.dir ? `기압이 높은 <b>${hi}</b>에서 낮은 <b>${lo}</b>로 공기가 밀려 이동해요. 기압 차가 ${r.a} hPa이고 바람의 세기는 <b>${r.str}</b>이에요. 기압은 바람이 불 때만 있는 것이 아니라 두 지점에 늘 작용해요.`
+      : "두 지점의 기압이 같으면 바람이 불지 않아요. 바람이 없어도 <b>기압은 두 지점에 그대로 작용</b>하고 있어요. 바람은 기압이 있어서가 아니라 기압에 <b>차이</b>가 있어서 불어요.");
+  } else {
+    const r = calcSea(S.sea), sg = r.dT > 0 ? "+" : r.dT < 0 ? "−" : "", day = isDay(S.sea);
+    $("seaT").value = S.sea; put("seaTval", hm(S.sea));
+    put("outTS", r.TS.toFixed(1)); put("outTL", r.TL.toFixed(1)); put("outDT", Math.abs(r.dT).toFixed(1));
+    put("outPS", r.PS.toFixed(2)); put("outPL", r.PL.toFixed(2)); put("outSeaDP", Math.abs(r.dP).toFixed(2));
+    put("outSeaWind", r.dir > 0 ? "해풍 (바다 → 육지)" : r.dir < 0 ? "육풍 (육지 → 바다)" : "바람이 거의 없음");
+    html("windMsg", r.dir > 0 ? `${day ? "" : "해가 졌지만 아직 "}육지가 바다보다 따뜻해요. 육지의 공기가 상승해 지표 기압이 낮아지고, 기압이 높은 바다에서 육지로 <b>해풍</b>이 불어요.`
+      : r.dir < 0 ? `${day ? "해가 떴지만 아직 " : "육지가 바다보다 빨리 식어서 "}육지가 바다보다 차가워요. 육지의 지표 기압이 더 높아 육지에서 바다로 <b>육풍</b>이 불어요.`
+      : "육지와 바다의 기온이 거의 같아 기압 차가 아주 작아요. 해풍과 육풍이 바뀌는 때라 <b>바람이 거의 불지 않아요.</b>");
+  }
+}
+
+/* ================= ② 고기압·저기압 ================= */
+const parts = Array.from({ length: 150 }, (_, i) => { const a = seeded(i) * 6.283, r = .12 + .85 * seeded(i + 50); return { x: Math.cos(a) * r, y: Math.sin(a) * r }; });
+function drawTop(dt){
+  const g = fit($("cvTop")); if (!g) return;
+  const { ctx, W, H, label } = g, R = Math.min(W, H) / 2 - 10, cx = W / 2, cy = H / 2;
+  ctx.fillStyle = "#0f2a3f"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.6;
+  for (let i = 1; i <= 4; i++){ ctx.beginPath(); ctx.arc(cx, cy, R * i / 4, 0, 7); ctx.stroke(); }
+  // 공기 입자 (수학 좌표에서 이동, 그릴 때 y를 뒤집음)
+  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(160,215,255,.8)"; ctx.beginPath();
+  parts.forEach((p, i) => {
+    const h = windHL(Math.atan2(p.y, p.x) / RAD, S.low, S.rot) * RAD, v = .22 * dt;
+    p.x += Math.cos(h) * v; p.y += Math.sin(h) * v;
+    const r = Math.hypot(p.x, p.y);
+    if ((S.low && r < .1) || (!S.low && r > .99)){ const a = seeded(i + S.phase) * 6.283, q = S.low ? .98 : .11; p.x = Math.cos(a) * q; p.y = Math.sin(a) * q; return; }
+    const X = cx + p.x * R, Y = cy - p.y * R;
+    ctx.moveTo(X, Y); ctx.lineTo(X - Math.cos(h) * 9, Y + Math.sin(h) * 9);
+  });
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) [.375, .625, .87].forEach((q, k) => {
+    if (k === 0 && i % 2) return;
+    const a = i * 45;
+    windArrow(ctx, cx + Math.cos(a * RAD) * q * R, cy - Math.sin(a * RAD) * q * R, windHL(a, S.low, S.rot), k ? 44 : 34, C.wind, 4, 14);
+  });
+  for (let i = 1; i <= 4; i++){
+    const a = 67.5 * RAD, v = S.low ? 996 + 4 * i : 1028 - 4 * i;
+    label(String(v), cx + Math.cos(a) * R * i / 4, cy - Math.sin(a) * R * i / 4, { bg: "#0f2a3f", bold: true });
+  }
+  ctx.fillStyle = S.low ? "#c4392f" : "#2467c4"; ctx.beginPath(); ctx.arc(cx, cy, 21, 0, 7); ctx.fill();
+  label(S.low ? "저" : "고", cx, cy, { size: 24, bold: true });
+  if (cx - R > 60 || W > 420) compass(g, 38, 40);
+  if (!S.rot) label("가상 상황: 실제로는 일어나지 않음", 8, H - 16, { align: "left", bg: "#6a2430", bold: true });
+}
+function drawSide(){
+  const g = fit($("cvSide")); if (!g) return;
+  const { ctx, W, H, label } = g, gy = H - 32, cx = W / 2, low = S.low;
+  const sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, low ? "#22303f" : "#1f5a8a"); sky.addColorStop(1, low ? "#34485c" : "#4a89b5");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy); ctx.fillStyle = "#3a4a33"; ctx.fillRect(0, gy, W, H - gy);
+  const ph = mod(S.phase * .6, 1), y1 = gy - 24, y0 = 34;
+  if (low){
+    const cy = 52; cloud(ctx, cx, cy, 190, 76, "#aab6c2");
+    rain(ctx, cx - 78, cx - 34, () => cy + 36, gy, 14, 10, 2, "#7cc4f0"); rain(ctx, cx + 34, cx + 80, () => cy + 36, gy, 14, 10, 2, "#7cc4f0");
+    label("단열 팽창 → 구름 생성", cx, cy, { color: "#17222d", bold: true });
+    arrow(ctx, cx, gy - 34, cx, cy + 44, "#ff9a5c", 10, 26);
+  } else {
+    sun(ctx, 46, 44, 17);
+    arrow(ctx, cx, y0 + 4, cx, gy - 38, "#8fc7ff", 10, 26);
+  }
+  [-1, 1].forEach(s => {
+    const a = cx + s * W * .42, b = cx + s * 26;
+    low ? arrow(ctx, a, y1, b, y1, C.wind, 6, 18) : arrow(ctx, b, y1, a, y1, C.wind, 6, 18);
+    ctx.fillStyle = "#e6f2ff";
+    for (let i = 0; i < 6; i++){ const q = mod(i / 6 + ph, 1), x = low ? a + (b - a) * q : b + (a - b) * q; ctx.beginPath(); ctx.arc(x, y1 + 13, 2.5, 0, 7); ctx.fill(); }
+  });
+  const ty = (y0 + gy) / 2 + 16;
+  label(low ? "상승 기류" : "하강 기류", cx + (low ? 96 : 18), ty, { align: "left", bold: true, bg: "rgba(10,19,28,.6)" });
+  label(low ? "지표에서 모여듦" : "지표에서 퍼져 나감", W * .22, y1 - 22, { color: C.wind, bold: true });
+  if (!low) label("맑음", 84, 44, { align: "left", bold: true });
+  label(low ? "저기압 중심" : "고기압 중심", cx, H - 15, { bold: true });
+}
+function updateHL(){
+  const L = S.low, r = S.rot;
+  L ? press("btnLow", "btnHigh") : press("btnHigh", "btnLow"); r ? press("btnRotOn", "btnRotOff") : press("btnRotOff", "btnRotOn");
+  put("outHLp", L ? "중심 부근 1000 hPa, 주위 1012 hPa" : "중심 부근 1024 hPa, 주위 1012 hPa");
+  put("outHLwind", r ? (L ? "시계 반대 방향으로 불어 들어감" : "시계 방향으로 불어 나감") : (L ? "곧게 불어 들어감 (가상)" : "곧게 불어 나감 (가상)"));
+  put("outHLvert", L ? "상승 기류" : "하강 기류"); put("outHLsky", L ? "흐리거나 비·눈" : "맑음");
+  html("hlMsg", r ? (L ? "<b>저기압</b>은 주위보다 기압이 낮은 곳이에요. 북반구에서는 주위의 공기가 <b>시계 반대 방향으로 불어 들어와</b> 중심에서 상승하고, 상승한 공기가 단열 팽창해 구름이 생겨요."
+      : "<b>고기압</b>은 주위보다 기압이 높은 곳이에요. 북반구에서는 중심에서 하강한 공기가 <b>시계 방향으로 불어 나가고</b>, 하강 기류에서는 구름이 사라져 날씨가 맑아요.")
+    : `지구 자전 효과가 없다면 바람은 기압이 높은 곳에서 낮은 곳으로 곧게 불 거예요. <b>실제로는 일어나지 않는 가상 상황</b>이에요. 다시 켜서 바람이 어느 쪽으로 휘는지 비교해 보세요.`);
+}
+
+/* ================= ③ 기단·전선 ================= */
+const OBS = .45, RW = { cold: .10, warm: .40 };
+const frontX = p => .25 + .40 * p / 100;
+function calcFront(type, p){
+  const pass = p < 45 ? -1 : p > 55 ? 1 : 0, k = smooth((p - 45) / 10), d = frontX(p) - OBS;   // d>0: 전선이 관측자를 지나감
+  const T = type === "cold" ? 18 - 12 * k : 6 + 12 * k;
+  const wet = type === "cold" ? d >= 0 && d <= RW.cold + 1e-9 : d <= 0 && -d <= RW.warm;
+  return { pass, T, wet };
+}
+function drawSection(){
+  const g = fit($("cvFront")); if (!g) return;
+  const { ctx, W, H, label } = g, cold = S.ftype === "cold", gy = H - 82, fx = frontX(S.fp) * W, ox = OBS * W;
+  ctx.fillStyle = "#6b3f33"; ctx.fillRect(0, 0, W, gy);                                      // 따뜻한 공기
+  const sk = gy, Hc = sk * .4, Lc = Hc / Math.tan(50 * RAD) * 1.25, tan = Math.tan(15 * RAD);
+  const depth = u => u <= 0 ? 0 : cold ? Hc * Math.sqrt(1 - (1 - Math.min(u / Lc, 1)) ** 2) : tan * u;
+  ctx.fillStyle = "#234f80"; ctx.beginPath(); ctx.moveTo(fx, gy);                              // 찬 공기 쐐기
+  const end = cold ? fx : W - fx;
+  for (let i = 0; i <= 90; i++){ const u = end * (i / 90) ** 2; ctx.lineTo(cold ? fx - u : fx + u, gy - depth(u)); }
+  ctx.lineTo(cold ? 0 : W, gy); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fx, gy);
+  for (let i = 0; i <= 90; i++){ const u = end * (i / 90) ** 2; ctx.lineTo(cold ? fx - u : fx + u, gy - depth(u)); } ctx.stroke();
+  const rw = RW[S.ftype] * W, rx0 = cold ? fx - rw : fx, rx1 = cold ? fx : fx + rw;
+  if (cold){
+    const cw = Math.max(104, rw * 1.35), ccx = fx - rw / 2, base = gy - Hc - 6;
+    rain(ctx, rx0 + 4, rx1 - 4, () => base, gy, 10, 20, 3.2, "#9fd8ff");
+    for (let i = 0; i < 4; i++) cloud(ctx, ccx + (i % 2 ? 5 : -5), base - 18 - i * sk * .11, cw * (1 - i * .07), sk * .2, ["#8d9aa8", "#a9b5c1", "#c3ccd5", "#dfe5ea"][i]);
+    label("적운형 구름", ccx, base - sk * .2, { color: "#17222d", bold: true });
+    curveArrow(ctx, fx + 190, gy - 92, fx + 70, gy - 96, fx + 58, gy - sk * .74, "#ffb27a", 7);
+    label("따뜻한 공기가 급히 상승", fx + 82, gy - sk * .66, { align: "left", color: "#ffd9bd" });
+    const ax = Math.max(8, Math.min(fx - rw - 125, ox - 95));
+    arrow(ctx, ax, gy - 24, ax + 66, gy - 24, "#a9d3ff", 7, 20);
+    label("찬 공기", ax + 33, gy - 50, { size: 17, bold: true, color: "#cfe6ff" });
+    label("따뜻한 공기", W * .86, gy - sk * .88, { size: 17, bold: true, color: "#ffd9bd" });
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx + 14, gy - 58); ctx.lineTo(fx - 1, gy - depth(4)); ctx.stroke();
+    label("전선면: 급함", fx + 14, gy - 62, { align: "left", bg: "rgba(10,19,28,.7)" });
+  } else {
+    const base = u => gy - (tan * u + 40 * Math.exp(-u / 140) + 6), th = u => 58 * Math.exp(-((u / (rw * 1.15)) ** 3)) + 9, u1 = Math.min(W - fx, W * .74);
+    rain(ctx, rx0 + 8, Math.min(W, rx1), x => base(x - fx), gy, 13, 9, 1.6, "#9fd8ff");
+    ctx.fillStyle = "#b9c4cf"; ctx.beginPath();
+    for (let u = 6; u <= u1; u += 6) ctx.lineTo(fx + u, base(u));
+    for (let u = u1; u >= 6; u -= 6) ctx.lineTo(fx + u, base(u) - th(u) * Math.min(1, .35 + u / 60) - Math.sin(u / 17) * 3);
+    ctx.closePath(); ctx.fill();
+    const lu = Math.min(130, (W - fx) * .5); label("층운형 구름", fx + lu, base(lu) - 27, { color: "#17222d", bold: true });
+    const eu = Math.min(280, W - fx - 20);
+    curveArrow(ctx, fx - 170, gy - 88, fx + 10, gy - 88, fx + eu, base(eu) - 92, "#ffb27a", 7);
+    label("따뜻한 공기가 완만하게 타고 오름", Math.min(fx + 60, W - 130), base(Math.min(280, W - fx)) - 128, { color: "#ffd9bd" });
+    label("따뜻한 공기", Math.max(60, fx - 190), gy - 122, { size: 17, bold: true, color: "#ffd9bd" });
+    const ax = W - 92; arrow(ctx, ax, gy - 13, ax + 46, gy - 13, "#a9d3ff", 6, 16);
+    label("찬 공기", W - 42, gy - 36, { size: 17, bold: true, color: "#cfe6ff", bg: "#234f80" });
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx - 12, gy - 54); ctx.lineTo(fx + 40, gy - tan * 40); ctx.stroke();
+    label("전선면: 완만함", fx - 12, gy - 60, { align: "right", bg: "rgba(10,19,28,.7)" });
+  }
+  ctx.fillStyle = "#3a4a33"; ctx.fillRect(0, gy, W, H - gy);
+  ctx.strokeStyle = "#ffe98a"; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox, gy + 1); ctx.lineTo(ox, H - 24); ctx.stroke(); ctx.setLineDash([]);
+  // 지표 아래 3줄: 강수 구역 / 전선 / 관측자
+  const a = Math.max(2, rx0), b = Math.min(W - 2, rx1);
+  ctx.fillStyle = "#2f6fae"; ctx.fillRect(a, gy + 3, b - a, 20); label(cold ? "비(좁음)" : "비 오는 구역 (넓음)", (a + b) / 2, gy + 13, { bold: true });
+  ctx.fillStyle = cold ? C.cold : C.warm; ctx.beginPath(); ctx.moveTo(fx, gy); ctx.lineTo(fx - 7, gy + 34); ctx.lineTo(fx + 7, gy + 34); ctx.fill();
+  label((cold ? "한랭" : "온난") + " 전선 → 이동", fx + 12, gy + 38, { align: "left", bold: true, bg: "#3a4a33", color: cold ? "#9fd0ff" : "#ffa79d" });
+  label("서", 12, H - 14, { bold: true }); label("동", W - 12, H - 14, { bold: true });
+  ctx.strokeStyle = "#ffe98a"; ctx.fillStyle = "#ffe98a"; ctx.lineWidth = 4;                   // 관측자
+  ctx.beginPath(); ctx.arc(ox, gy - 34, 6, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ox, gy - 28); ctx.lineTo(ox, gy - 13); ctx.moveTo(ox - 6, gy - 1); ctx.lineTo(ox, gy - 13); ctx.lineTo(ox + 6, gy - 1); ctx.moveTo(ox - 8, gy - 22); ctx.lineTo(ox + 8, gy - 22); ctx.stroke();
+    label("관측자 (고정)", ox, H - 14, { bold: true, color: "#ffe98a" });
+}
+function drawSymOne(){
+  const g = fit($("cvSymOne")); if (!g) return;
+  const { ctx, W, H, label } = g, cold = S.ftype === "cold", cx = W / 2, cc = "#234f80", wc = "#6b3f33";
+  ctx.fillStyle = cold ? cc : wc; ctx.fillRect(0, 0, cx, H); ctx.fillStyle = cold ? wc : cc; ctx.fillRect(cx, 0, W, H);
+  frontLine(ctx, [[cx, 0], [cx, H]], S.ftype, -1, 11, 34);                                     // 아래로 그을 때 -1 = 화면 오른쪽(동쪽)
+  label(cold ? "찬 공기" : "따뜻한 공기", cx * .45, H / 2 - 12, { bold: true }); label(cold ? "따뜻한 공기" : "찬 공기", cx * 1.55, H / 2 - 12, { bold: true });
+  arrow(ctx, cx * 1.3, H / 2 + 14, cx * 1.3 + 48, H / 2 + 14, "#fff", 4, 14); label("이동 방향", cx * 1.3 + 56, H / 2 + 14, { align: "left" });
+  label(cold ? "파란 삼각형" : "빨간 반원", cx * .45, H / 2 + 14, { color: cold ? "#9fd0ff" : "#ffa79d" });
+}
+const MASS = {
+  Sib: { n: "시베리아 기단", pos: "북서쪽 대륙", prop: "한랭 건조", sea: "겨울 (한파)", x: .2, y: .2, c: "#3f7fd0", m: "겨울에 차고 건조한 <b>시베리아 기단</b>의 영향을 받으면 춥고 건조한 날씨가 나타나요." },
+  Okh: { n: "오호츠크해 기단", pos: "북동쪽 바다", prop: "한랭 다습", sea: "초여름 (높새바람, 장마에 관여)", x: .8, y: .2, c: "#3aa3b8", m: "<b>오호츠크해 기단</b>은 차고 습해요. 초여름에 동해안에 서늘한 날씨를 가져오고, 장마에도 관여해요." },
+  NP: { n: "북태평양 기단", pos: "남동쪽 바다", prop: "고온 다습", sea: "여름 (무더위)", x: .8, y: .8, c: "#d9573f", m: "여름에 덥고 습한 <b>북태평양 기단</b>의 영향을 받으면 무더운 날씨가 나타나요." },
+  YZ: { n: "양쯔강 기단", pos: "남서쪽 대륙", prop: "온난 건조", sea: "봄·가을", x: .2, y: .8, c: "#c78a2c", m: "봄과 가을에 따뜻하고 건조한 <b>양쯔강 기단</b>의 영향을 받아요. 교과서에 따라 다루지 않기도 해요." }
+};
+function drawMass(){
+  const g = fit($("cvFront")); if (!g) return;
+  const { ctx, W, H, label } = g, P = (x, y) => [x * W, y * H];
+  ctx.fillStyle = "#0f3350"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#3d4d3a"; ctx.beginPath(); ctx.moveTo(0, 0);
+  [[.66, 0], [.62, .12], [.55, .3], [.5, .36], [.44, .4], [.4, .44], [.36, .52], [.38, .66], [.37, .82], [.3, 1], [0, 1]].forEach(q => ctx.lineTo(...P(...q))); ctx.fill();
+  ctx.fillStyle = "#6f8a5f"; ctx.beginPath();                                                 // 한반도(약식)
+  [[.455, .38], [.52, .35], [.505, .43], [.53, .52], [.535, .6], [.495, .64], [.475, .6], [.485, .52], [.465, .45]].forEach((q, i) => i ? ctx.lineTo(...P(...q)) : ctx.moveTo(...P(...q))); ctx.fill();
+  label("대륙", .1 * W, .5 * H, { color: "#c6d6bd", bold: true }); label("바다", .88 * W, .5 * H, { color: "#a9d3ff", bold: true });
+  Object.keys(MASS).forEach(k => {
+    const m = MASS[k], on = k === S.mass, x = m.x * W, y = m.y * H, rx = Math.min(.17 * W, 135), ry = Math.min(.14 * H, 72);
+    ctx.globalAlpha = on ? .95 : .45; ctx.fillStyle = m.c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (on){
+      ctx.strokeStyle = C.wind; ctx.lineWidth = 4; ctx.stroke();
+      const dx = W * .5 - x, dy = H * .5 - y, L = Math.hypot(dx, dy), e = 1 / Math.hypot(dx / L / rx, dy / L / ry) + 12;
+      const wob = Math.sin(S.phase * 3) * 4;
+      arrow(ctx, x + dx / L * (e + wob), y + dy / L * (e + wob), x + dx / L * (L - 78 + wob), y + dy / L * (L - 78 + wob), C.wind, 9, 26);
+    }
+    label(m.n, x, y - 11, { size: 17, bold: true }); label(m.prop, x, y + 13);
+  });
+  label("우리나라", .505 * W, .5 * H, { bold: true, bg: "rgba(10,19,28,.75)" });
+  compass(g, W / 2, H - 42);
+}
+function updateFront(){
+  const sec = S.front === "sec", cold = S.ftype === "cold";
+  $("secSide").classList.toggle("hidden", !sec); $("massSide").classList.toggle("hidden", sec);
+  sec ? press("btnSec", "btnMass") : press("btnMass", "btnSec");
+  put("frontTitle", sec ? (cold ? "한랭 전선의 단면" : "온난 전선의 단면") : "우리나라에 영향을 주는 기단");
+  put("frontNote", sec ? "전선면의 기울기와 높이는 실제보다 크게 과장한 그림이에요. 전선의 위치와 비 오는 폭은 모형이에요."
+    : "위치 관계만 나타낸 약식 배치도예요. 실제 해안선이나 기단의 크기와 달라요. 양쯔강 기단은 교과서에 따라 다루지 않기도 해요.");
+  if (sec){
+    cold ? press("btnColdF", "btnWarmF") : press("btnWarmF", "btnColdF");
+    document.querySelectorAll("#frontCmp [data-f]").forEach(e => e.classList.toggle("sel", e.dataset.f === S.ftype));
+    const p = Math.round(S.fp), r = calcFront(S.ftype, p), nm = cold ? "한랭 전선" : "온난 전선";
+    $("frontP").value = p; put("frontPval", p + " %");
+    put("outPass", nm + (r.pass < 0 ? " 통과 전" : r.pass > 0 ? " 통과 후" : " 통과 중"));
+    put("outFT", r.T.toFixed(1) + " ℃" + (r.pass === 0 ? (cold ? " (내려가는 중)" : " (올라가는 중)") : r.pass < 0 ? (cold ? " (따뜻한 공기 속)" : " (찬 공기 속)") : (cold ? " (찬 공기 속)" : " (따뜻한 공기 속)")));
+    put("outFW", r.wet ? (cold ? "소나기성 강한 비" : "지속적인 약한 비") : cold ? (r.pass > 0 ? "비가 그치고 차차 맑아짐" : "비 오지 않음") : (r.pass < 0 ? "흐림" : "비가 그침"));
+    html("frontMsg", cold ? "무거운 <b>찬 공기가 따뜻한 공기 밑으로 파고들어</b> 따뜻한 공기가 급히 상승해요. 그래서 위로 솟은 적운형 구름이 생기고, 전선 <b>뒤쪽(찬 공기 쪽) 좁은 지역</b>에 강한 비가 짧게 내려요."
+      : "가벼운 <b>따뜻한 공기가 찬 공기 위를 타고</b> 완만하게 올라가요. 그래서 층운형 구름이 넓게 생기고, 전선 <b>앞쪽(찬 공기 쪽) 넓은 지역</b>에 약한 비가 오래 내려요.");
+  } else {
+    const m = MASS[S.mass]; press("btn" + S.mass, ...Object.keys(MASS).filter(k => k !== S.mass).map(k => "btn" + k));
+    put("outMName", m.n); put("outMPos", m.pos); put("outMProp", m.prop); put("outMSeason", m.sea); html("frontMsg", m.m);
+  }
+}
+
+/* ================= ④ 온대 저기압 ================= */
+// 등압선(중심 기준 상대 좌표, km): 한 번만 계산
+const ISO = (() => {
+  const out = [], d = 25;
+  [1000, 1004, 1008, 1012].forEach(lv => {
+    const seg = [];
+    for (let x = -1500; x < 1500; x += d) for (let y = -1300; y < 1300; y += d){
+      const q = [[x, y], [x + d, y], [x + d, y + d], [x, y + d]], v = q.map(p => cycP(p[0], p[1]) - lv), c = [];
+      for (let i = 0; i < 4; i++){ const j = (i + 1) % 4; if ((v[i] < 0) !== (v[j] < 0)){ const k = v[i] / (v[i] - v[j]); c.push([q[i][0] + (q[j][0] - q[i][0]) * k, q[i][1] + (q[j][1] - q[i][1]) * k]); } }
+      for (let i = 0; i + 1 < c.length; i += 2) seg.push([c[i], c[i + 1]]);
+    }
+    const a = 145 * RAD; let r = 10; while (r < 1400 && cycP(Math.cos(a) * r, Math.sin(a) * r) < lv) r += 5;
+    out.push({ lv, seg, lab: [Math.cos(a) * r, Math.sin(a) * r] });
+  });
+  return out;
+})();
+const MAPW = [[700, -100], [500, 100], [300, -300], [0, -300], [-200, -300], [-400, -200], [-400, 100], [0, 300]];
+const range = (a, b, d) => { const o = []; for (let v = a; v <= b + 1e-9; v += d) o.push(v); return o; };
+function drawMap(){
+  const g = fit($("cvMap")); if (!g) return;
+  const { ctx, W, H, label, rects } = g, k = Math.min(W / 2400, H / 1450);
+  const mx = W / 2 + 100 * k, my = H / 2 - 90 * k, oy = siteY(S.site);     // 화면 위치 = 관측 지점의 x=0, 중심의 y=0
+  const cxk = S.v * S.t - X0;                                              // 저기압 중심의 x (관측 지점 기준, km)
+  const M = (x, y) => [mx + (x + cxk) * k, my - y * k];                    // 중심 기준 km → 화면
+  ctx.fillStyle = "#16324a"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = -2000; x <= 2000; x += 250){ ctx.moveTo(mx + x * k, 0); ctx.lineTo(mx + x * k, H); ctx.moveTo(0, my - x * k); ctx.lineTo(W, my - x * k); } ctx.stroke();
+  const poly = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(p => ctx.lineTo(...M(...p))); ctx.closePath(); ctx.fill(); };
+  const ss = range(0, 600, 20), wl = ss.map(s => [xWarm(s), -s]), cl = ss.map(s => [xCold(s), -s]);
+  const strip = (line, a, b) => [...line.map(p => [p[0] + a, p[1]]), ...line.slice().reverse().map(p => [p[0] + b, p[1]])];
+  poly([...cl, ...wl.slice().reverse()], "rgba(214,110,60,.38)");
+  // 흐린 곳 / 비 오는 곳: 날씨 판정표와 같은 경계
+  const north = r => [[r, 0], [r, 250], [r - 60, 330], [r - 160, 370], [-r + 160, 370], [-r + 60, 330], [-r, 250], [-r, 0]];
+  const grey = "rgba(150,165,180,.45)", blue = "rgba(63,134,201,.72)";
+  poly(north(600), grey); poly(strip(wl, 300, 600), grey);
+  poly(north(300), blue); poly(strip(wl, 0, 300), blue); poly(strip(cl, -100, 0), blue);
+  ctx.strokeStyle = "rgba(255,255,255,.72)"; ctx.lineWidth = 1.5; ctx.beginPath();
+  ISO.forEach(o => o.seg.forEach(([a, b]) => { ctx.moveTo(...M(...a)); ctx.lineTo(...M(...b)); })); ctx.stroke();
+  frontLine(ctx, wl.map(p => M(...p)), "warm", -1); frontLine(ctx, cl.map(p => M(...p)), "cold", -1);   // 중심에서 바깥으로 그을 때 -1: 온난=북동쪽, 한랭=남동쪽
+  // 관측 지점
+  const r = calcCyc(X0 - S.v * S.t, oy), ox = mx, oY = my - oy * k, c = M(0, 0);
+  const inside = c[0] > 24 && c[0] < W - 24;
+  if (inside){ ctx.fillStyle = "#c4392f"; ctx.beginPath(); ctx.arc(c[0], c[1], 17, 0, 7); ctx.fill(); label("저", c[0], c[1], { size: 20, bold: true }); }
+  else { const e = c[0] <= 24, x = e ? 14 : W - 14; arrow(ctx, e ? x + 40 : x - 40, my, x, my, C.warm, 6, 18); label("저기압 중심은 " + (e ? "서쪽" : "동쪽") + " 화면 밖", e ? 8 : W - 8, my - 24, { align: e ? "left" : "right", bg: "#6a2430", bold: true }); }
+  ctx.strokeStyle = "#0a131c"; ctx.lineWidth = 2;
+  windArrow(ctx, ox, oY, r.h, 64, "#0a131c", 11, 25); windArrow(ctx, ox, oY, r.h, 60, C.wind, 6, 20);
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#0a131c"; ctx.beginPath(); ctx.arc(ox, oY, 7, 0, 7); ctx.fill(); ctx.stroke();
+  rects.push({ x: ox - 34, y: oY - 34, w: 68, h: 68, txt: "(관측 화살표)" });
+  label("관측 지점: " + fromDir(r.h) + "풍", ox, oY + (S.site === "S" ? 46 : -46), { bg: "#0a131c", bold: true, color: C.wind });
+  compass(g, W - 40, 40); rects.push({ x: W - 72, y: 8, w: 64, h: 64, txt: "(방위)" });
+  { const L = 500 * k, x = 14, y = H - 14; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y); ctx.lineTo(x + L, y); ctx.lineTo(x + L, y - 6); ctx.stroke(); label("500 km", x + L / 2, y - 15, { bg: "#16324a" }); }
+  const tag = (t, x, y, o) => { const p = M(x, y); if (p[0] > 44 && p[0] < W - 44) label(t, p[0], p[1], Object.assign({ skip: true, bold: true }, o)); };
+  tag("온난 전선", 600, -665, { color: "#ffb0a8" }); tag("한랭 전선", -504, -665, { color: "#a9d3ff" });
+  tag("따뜻한 공기", 30, -530, { color: "#ffd9bd", bg: "#5d4335" }); tag("찬 공기", -640, -330, { color: "#cfe6ff", bg: "#16324a" }); tag("찬 공기", 880, -330, { color: "#cfe6ff", bg: "#16324a" });
+  MAPW.forEach(([x, y]) => {
+    const p = M(x, y), q = { x: p[0] - 19, y: p[1] - 19, w: 38, h: 38 };
+    if (p[0] < 22 || p[0] > W - 22 || hits(rects, q)) return;
+    q.txt = "(바람)"; rects.push(q); windArrow(ctx, p[0], p[1], calcCyc(x, y).h, 36, "#fff", 3.5, 13);
+  });
+  ISO.forEach(o => tag(String(o.lv), o.lab[0], o.lab[1], { bg: "#16324a", bold: false }));
+}
+const crossT = () => S.site === "N" ? [] : [["온난 전선", (X0 - xWarm(300)) / S.v, C.warm], ["한랭 전선", (X0 - xCold(300)) / S.v, C.cold]];
+function drawSeries(){
+  const g = fit($("cvSeries")); if (!g) return;
+  const { ctx, W, H, label } = g, x0 = 48, x1 = W - 16, X = t => x0 + (x1 - x0) * t / 48;
+  const gap = 22, bottom = 58, ph = (H - bottom - 2 * gap) / 2, a0 = gap, b0 = gap * 2 + ph, wy = b0 + ph + 20, ay = H - 10;
+  const box = (top, lo, hi, ticks, name, color, f) => {
+    const Y = v => top + ph - ph * (v - lo) / (hi - lo);
+    ticks.forEach(v => { ctx.strokeStyle = "#2b425a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke(); label(String(v), x0 - 5, Y(v), { align: "right", color: C.muted }); });
+    label(name, x0 + 2, top - 12, { align: "left", color, bold: true });
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+    for (let t = 0; t < S.t; t += .1) ctx.lineTo(X(t), Y(f(cycAt(t, S.v, S.site))));
+    const now = Y(f(cycAt(S.t, S.v, S.site))); ctx.lineTo(X(S.t), now); ctx.stroke();
+    ctx.fillStyle = color; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(S.t), now, 5, 0, 7); ctx.fill(); ctx.stroke();
+  };
+  crossT().forEach(([n, t, col]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(t), a0 - 2); ctx.lineTo(X(t), wy + 12); ctx.stroke(); ctx.setLineDash([]);
+    label(n + " 통과", X(t), 10, { color: col === C.warm ? "#ffa79d" : "#9fd0ff" });
+  });
+  box(a0, 0, 20, [0, 10, 20], "기온(℃)", "#ffa24d", r => r.T);
+  box(b0, 995, 1020, [1000, 1010, 1020], "기압(hPa)", "#7fe0a8", r => r.P);
+  label("풍향", x0 - 8, wy, { align: "right", color: C.wind, bold: true });
+  for (let t = 1.5; t <= Math.min(S.t, 47); t += 3) windArrow(ctx, X(t), wy, cycAt(t, S.v, S.site).h, 22, C.wind, 2.5, 9);
+  [0, 12, 24, 36, 48].forEach(t => label(t + (t === 48 ? "시간" : ""), X(t), ay, { color: C.muted }));
+}
+function updateCyc(){
+  S.site === "S" ? press("btnSouth", "btnNorth") : press("btnNorth", "btnSouth");
+  press("btnV" + S.v, ...[30, 40, 50].filter(v => v !== S.v).map(v => "btnV" + v));
+  const x = X0 - S.v * S.t, r = calcCyc(x, siteY(S.site)), fd = fromDir(r.h);
+  $("cycT").value = S.t; put("cycTval", S.t.toFixed(1) + "시간");
+  put("outT", r.T.toFixed(1) + " ℃"); put("outP", r.P.toFixed(1) + " hPa"); put("outW", fd + "풍 (" + fd + "쪽에서 불어옴)"); put("outSky", r.sky);
+  const dp = cycAt(S.t + .25, S.v, S.site).P - cycAt(S.t - .25, S.v, S.site).P;
+  put("outPt", Math.abs(dp) < .04 ? "가장 낮은 무렵" : dp < 0 ? "내려가는 중" : "올라가는 중");
+  let m;
+  if (r.zone === "N"){
+    m = "<b>전선이 지나가지 않는 지점</b> " + (Math.abs(x) <= 300 ? "저기압 중심이 바로 남쪽을 지나고 있어요. 흐리고 비가 오지만 따뜻한 공기는 이곳 지표에 오지 않아요." : x > 0 ? "저기압이 서쪽에서 다가오고 있어요. 기압이 점점 내려가요." : "저기압이 동쪽으로 멀어지고 있어요. 기압이 다시 올라가요.") + " 기온은 뚝 바뀌지 않고 서서히 내려가요.";
+  } else if (Math.abs(x - r.xw) <= 30) m = "<b>온난 전선 통과 중</b> 찬 공기에서 따뜻한 공기로 바뀌는 중이에요. 기온이 올라가고 풍향이 남동풍에서 남서풍으로 바뀌어요.";
+  else if (Math.abs(x - r.xc) <= 30) m = "<b>한랭 전선 통과 중</b> 따뜻한 공기에서 찬 공기로 바뀌는 중이에요. 기온이 뚝 떨어지고 풍향이 남서풍에서 북서풍으로 바뀌어요. 기압은 이 무렵에 가장 낮아요.";
+  else if (r.zone === "A"){ const d = x - r.xw; m = "<b>① 온난 전선 통과 전</b> 찬 공기 속에 있어 기온이 낮고, 기압은 점점 내려가요. " + (d > 600 ? "온난 전선이 아직 멀어 높은 곳에 엷은 구름만 보여요." : d > 300 ? "온난 전선이 다가오며 층운형 구름이 두꺼워져요." : "전선 앞쪽 넓은 지역에 약한 비가 오래 내려요."); }
+  else if (r.zone === "W") m = "<b>② 두 전선 사이</b> 따뜻한 공기 속에 있어 기온이 높고 포근해요. 남서풍이 불고 대체로 맑지만 기압은 낮아요.";
+  else { const d = r.xc - x; m = "<b>③ 한랭 전선 통과 후</b> 찬 공기가 들어와 기온이 낮아지고 북서풍이 불어요. 기압은 올라가요. " + (d <= 100 ? "전선 뒤쪽 좁은 지역에 소나기가 내려요." : d <= 300 ? "비가 그치고 차차 맑아져요." : "구름이 걷혀 맑아요."); }
+  html("cycMsg", m);
+  put("btnCycPlay", S.cPlay ? "정지" : "재생");
+}
+
+/* ================= ⑤ 전선 기호표 ================= */
+function drawSym(){
+  const g = fit($("cvSym")); if (!g) return;
+  const { ctx, W, H, label } = g, rows = [["cold", "한랭 전선", "파란 삼각형: 이동 방향"], ["warm", "온난 전선", "빨간 반원: 이동 방향"], ["occ", "폐색 전선", "보라: 둘 다 이동 방향"], ["stat", "정체 전선", "파랑·빨강: 서로 반대쪽"]];
+  const rh = (H - 22) / 4;
+  rows.forEach(([t, n, d], i) => {
+    const y = rh * (i + .5) + 5, x0 = 84, x1 = x0 + Math.max(110, W - 84 - 210);
+    label(n, 8, y, { align: "left", bold: true });
+    frontLine(ctx, [[x0, y], [x1, y]], t, t === "stat" ? 1 : -1, 8, 34);
+    if (t !== "stat") arrow(ctx, x1 + 14, y + 12, x1 + 14, y - 14, "#fff", 2.5, 9);
+    label(d, x1 + 28, y, { align: "left", color: C.muted });
+  });
+  label("흰 화살표: 이동 방향. 정체 전선은 위쪽이 찬 공기", W / 2, H - 11, { color: C.muted });
+}
+
+/* ================= 입력 ================= */
+const TABS = ["Wind", "HL", "Front", "Cyc", "Concept", "Think"];
+function setTab(n){
+  S.tab = n; S.seaPlay = S.fPlay = false; pauseCyc();
+  TABS.forEach(t => { $("panel" + t).classList.toggle("hidden", t !== n); $("tab" + t).setAttribute("aria-selected", String(t === n)); });
+  playLabels();
+}
+function playLabels(){ put("btnSeaPlay", S.seaPlay ? "정지" : "하루 재생"); put("btnFrontPlay", S.fPlay ? "정지" : "전선 이동 재생"); }
+function pauseCyc(){ S.cPlay = false; S.t = Math.round(S.t * 2) / 2; updateCyc(); }
+TABS.forEach((t, i) => {
+  $("tab" + t).onclick = () => setTab(t);
+  $("tab" + t).onkeydown = e => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d){ const n = TABS[mod(i + d, 6)]; setTab(n); $("tab" + n).focus(); } };
+});
+const on = (id, f) => $(id).addEventListener("click", f);
+on("btnTwo", () => { S.wind = "two"; S.seaPlay = false; playLabels(); updateWind(); });
+on("btnSea", () => { S.wind = "sea"; updateWind(); });
+["pA", "pB"].forEach(id => $(id).addEventListener("input", e => { S[id] = +e.target.value; updateWind(); }));
+const syncP = () => { $("pA").value = S.pA; $("pB").value = S.pB; updateWind(); };
+on("btnSame", () => { S.pB = S.pA; syncP(); }); on("btnSwap", () => { [S.pA, S.pB] = [S.pB, S.pA]; syncP(); });
+const setSea = t => { S.sea = t; S.seaPlay = false; playLabels(); updateWind(); };
+let seaAcc = 0, fAcc = 0;
+$("seaT").addEventListener("input", e => setSea(+e.target.value)); on("btnNoon", () => setSea(14)); on("btnNight", () => setSea(2));
+on("btnSeaPlay", () => { S.seaPlay = !S.seaPlay; seaAcc = 0; if (S.seaPlay && S.sea >= 24) S.sea = 0; playLabels(); });
+on("btnLow", () => { S.low = true; updateHL(); }); on("btnHigh", () => { S.low = false; updateHL(); });
+on("btnRotOn", () => { S.rot = true; updateHL(); }); on("btnRotOff", () => { S.rot = false; updateHL(); });
+on("btnSec", () => { S.front = "sec"; updateFront(); }); on("btnMass", () => { S.front = "mass"; S.fPlay = false; playLabels(); updateFront(); });
+on("btnColdF", () => { S.ftype = "cold"; updateFront(); }); on("btnWarmF", () => { S.ftype = "warm"; updateFront(); });
+$("frontP").addEventListener("input", e => { S.fp = +e.target.value; S.fPlay = false; playLabels(); updateFront(); });
+on("btnFrontPlay", () => { S.fPlay = !S.fPlay; if (S.fPlay && S.fp >= 100) S.fp = 0; if (!S.fPlay) S.fp = Math.round(S.fp); playLabels(); });
+Object.keys(MASS).forEach(k => on("btn" + k, () => { S.mass = k; updateFront(); }));
+on("btnSouth", () => { S.site = "S"; updateCyc(); }); on("btnNorth", () => { S.site = "N"; updateCyc(); });
+[30, 40, 50].forEach(v => on("btnV" + v, () => { S.v = v; updateCyc(); }));
+$("cycT").addEventListener("input", e => { S.cPlay = false; S.t = +e.target.value; updateCyc(); });
+on("btnCycPlay", () => { if (S.cPlay) return pauseCyc(); S.cPlay = true; if (S.t >= 48) S.t = 0; updateCyc(); });
+on("btnCycReset", () => { S.t = 0; pauseCyc(); });
+for (let i = 1; i <= 5; i++) on("btnAns" + i, () => {
+  const open = $("ans" + i).classList.contains("closed");
+  for (let k = 1; k <= 5; k++){ const o = open && k === i; $("ans" + k).classList.toggle("closed", !o); $("btnAns" + k).setAttribute("aria-expanded", String(o)); $("btnAns" + k).textContent = o ? "답 닫기" : "답 보기"; }
+});
+
+/* ================= 반복 ================= */
+let last = 0;
+function frame(now){
+  const dt = clamp((now - last) / 1000, 0, .05); last = now; S.phase += dt;
+  if (S.seaPlay){ seaAcc += dt; if (seaAcc >= .35){ seaAcc = 0; S.sea = Math.min(24, S.sea + .5); if (S.sea >= 24) S.seaPlay = false; playLabels(); updateWind(); } }
+  if (S.fPlay){ S.fp = Math.min(100, S.fp + dt * 12); if (S.fp >= 100) S.fPlay = false; playLabels(); updateFront(); }
+  if (S.cPlay){ S.tc = (S.tc !== undefined && Math.abs(S.tc - S.t) < .06 ? S.tc : S.t) + dt * 3; S.t = Math.min(48, round1(S.tc)); if (S.t >= 48){ S.t = 48; pauseCyc(); } else updateCyc(); }
+  if (S.tab === "Wind"){ if (S.wind === "two"){ drawTwo(dt); drawGauge(); } else { drawSea(dt); drawSeaGraph(); } }
+  else if (S.tab === "HL"){ drawTop(dt); drawSide(); }
+  else if (S.tab === "Front"){ if (S.front === "sec"){ drawSection(); drawSymOne(); } else drawMass(); }
+  else if (S.tab === "Cyc"){ drawMap(); drawSeries(); }
+  else if (S.tab === "Concept") drawSym();
+  requestAnimationFrame(frame);
+}
+updateWind(); updateHL(); updateFront(); updateCyc();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
