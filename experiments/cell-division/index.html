@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체세포 분열과 생식세포 분열 - 세포 분열, 수정과 발생</title>
+<style>
+  :root{
+    --bg:#10201f; --panel:#18302e; --panel2:#1f3d3a; --line:#3b625d;
+    --text:#eef8f5; --muted:#b5cdc7; --p:#ffd166; --dad:#6db5ff; --mom:#ffa552; --ok:#8be8b4; --warn:#ff9a8a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45;font-size:15px;word-break:keep-all}
+  header{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  h1{margin:0;padding-bottom:9px;font-size:1.25rem;line-height:1.2}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;
+    padding:6px 13px;font:inherit;cursor:pointer;min-height:42px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--p);font-weight:700;border-color:var(--p)}
+  main{flex:1;min-height:0;border-top:2px solid var(--line);padding:10px 14px}
+  .panel{height:100%;display:grid;gap:10px;min-height:0}
+  .hidden{display:none!important}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;min-height:0}
+  .col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+  h2{margin:0;font-size:1.05rem;color:var(--p);line-height:1.3}
+  .cap{color:var(--muted);font-size:14px}
+  .cvbox{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden}
+  .cvbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  button.b{background:#2a524d;color:var(--text);border:2px solid #4d7f78;border-radius:9px;padding:5px 13px;font:inherit;min-height:40px;cursor:pointer}
+  button.b:hover{border-color:var(--p)}
+  button.b.on{background:var(--p);color:#1c1a08;border-color:var(--p);font-weight:700}
+  button.b:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  input[type=range]{width:100%;height:28px;accent-color:var(--p);margin:0}
+  table{border-collapse:collapse;width:100%}
+  th,td{border:1px solid var(--line);padding:5px 8px;text-align:center;vertical-align:middle}
+  thead th{background:var(--panel2)}
+  tbody th{font-weight:400;color:var(--muted);text-align:left}
+  td{font-weight:700}
+  .msg{background:#12302a;border-left:5px solid var(--ok);border-radius:8px;padding:8px 11px}
+  .note{color:var(--muted);font-size:14px}
+  b.k{color:var(--p)}
+  /* 탭1 */
+  #panelWhy{grid-template-columns:minmax(0,1fr) 430px}
+  .two{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two .card{display:flex;flex-direction:column}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 3px 0 6px;border:1px solid #fff8}
+  /* 탭2 */
+  #panelDiv{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr)}
+  .ctl{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:7px 12px}
+  .ctl .sl{flex:1;min-width:180px}
+  .ticks{display:flex;justify-content:space-between;padding:0 4px;font-size:14px;color:var(--muted);line-height:1}
+  .ticks span{width:10px;text-align:center}
+  .ticks span.on{color:var(--p);font-weight:700}
+  .stage{font-size:1.1rem;font-weight:700;color:#fff}
+  .divcap{min-height:44px}
+  .lg{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:center;font-size:14px}
+  .lg svg{background:#fff7e8;border-radius:5px;vertical-align:middle;margin-right:5px}
+  #divTable th,#divTable td{padding:4px 7px}
+  #divTable tbody th{width:132px}
+  /* 탭3 */
+  #panelDev{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 370px;grid-template-rows:minmax(0,1fr) auto}
+  .strip{grid-column:1/-1}
+  .flow{display:flex;gap:6px;align-items:stretch;margin:6px 0 4px}
+  .flow div{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:5px 10px;font-size:14px}
+  .flow div b{color:var(--p);font-size:15px}
+  .flow i{align-self:center;font-style:normal;color:var(--p)}
+  .cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:20px}
+  /* 탭4 */
+  #panelConcept{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.05fr)}
+  .fig svg{width:100%;display:block;background:#fff7e8;border-radius:8px}
+  #panelConcept p{margin:0}
+  .fml{background:var(--panel2);border-radius:8px;padding:6px 10px}
+  details{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:0 11px}
+  summary{cursor:pointer;padding:8px 0;font-weight:700;color:var(--p)}
+  details ul{margin:0 0 9px;padding-left:18px}
+  details li{margin-bottom:6px}
+  /* 탭5 */
+  #panelThink{display:flex;flex-direction:column;justify-content:flex-start;gap:12px;max-width:1080px;margin:0 auto}
+  .q{padding:0}
+  .q button{display:flex;gap:12px;width:100%;text-align:left;background:none;border:none;color:var(--text);font:inherit;font-size:1.05rem;font-weight:700;padding:16px;cursor:pointer;align-items:center}
+  .q button span:first-child{color:var(--p)} .q button span:last-child{margin-left:auto;color:var(--muted);font-weight:400;font-size:15px;white-space:nowrap}
+  .ans{padding:0 18px 16px 50px;font-size:1.02rem}
+  @media (max-width:1300px),(max-height:740px){
+    html,body{overflow:auto;height:auto} main{flex:none} .panel{height:690px}
+    #panelThink{height:auto}
+  }
+  @media (max-width:1100px){
+    header{flex-direction:column;align-items:flex-start;gap:2px} .tabs{margin-left:0;justify-content:flex-start}
+    .panel{height:auto} #panelWhy,#panelConcept{grid-template-columns:minmax(0,1fr)}
+    #panelDiv,#panelDev{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+    #panelDiv>.side,#panelDev>.side{grid-column:1/-1}
+    .cvbox{flex:none;height:330px} .ctl,.flow{flex-wrap:wrap} .flow div{flex:1 1 130px} .flow i{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>체세포 분열과 생식세포 분열</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tabWhy" role="tab" aria-controls="panelWhy">① 분열하는 까닭</button>
+    <button class="tab" id="tabDiv" role="tab" aria-controls="panelDiv">② 두 분열 비교</button>
+    <button class="tab" id="tabDev" role="tab" aria-controls="panelDev">③ 수정과 발생</button>
+    <button class="tab" id="tabConcept" role="tab" aria-controls="panelConcept">④ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-controls="panelThink">⑤ 생각해 보기</button>
+  </div>
+</header>
+<main>
+  <!-- ① -->
+  <section class="panel" id="panelWhy" role="tabpanel" aria-labelledby="tabWhy">
+    <div class="col">
+      <div class="two">
+        <div class="card"><h2 id="cubeTitle"></h2><div class="cvbox"><canvas id="cvCube" role="img" aria-label="정육면체 모형"></canvas></div></div>
+        <div class="card"><h2 id="secTitle"></h2><div class="cvbox"><canvas id="cvSec" role="img" aria-label="색이 스며든 단면"></canvas></div>
+          <div class="cap"><span class="sw" style="background:#d9488f"></span>색이 스며든 부분(깊이 0.5 cm)<span class="sw" style="background:#fbe9d0"></span>닿지 않은 부분</div></div>
+      </div>
+      <div class="msg" id="whyMsg" aria-live="polite" style="min-height:80px"></div>
+      <div class="note">한천 조각 모형입니다. 실제 세포는 이보다 훨씬 작습니다. 모든 조각을 같은 시간 동안 색소 용액에 담갔다고 봅니다.</div>
+    </div>
+    <div class="card col">
+      <div class="row"><button class="b" id="btnModeSize">크기 바꾸기</button><button class="b" id="btnModeCut">작게 나누기</button></div>
+      <div id="ctlSize"><label for="slL">한 변의 길이: <b class="k" id="outLlabel"></b></label><input type="range" id="slL" min="1" max="6" step="1" value="2"></div>
+      <div id="ctlCut"><div style="margin-bottom:4px">한 변이 6 cm인 덩어리를 자르기</div>
+        <div class="row"><button class="b" id="btnM1">1조각</button><button class="b" id="btnM2">8조각</button><button class="b" id="btnM3">27조각</button><button class="b" id="btnM6">216조각</button></div></div>
+      <table><tbody>
+        <tr><th id="lblSide"></th><td id="outSide"></td></tr>
+        <tr><th id="lblS"></th><td id="outS"></td></tr>
+        <tr><th id="lblV"></th><td id="outV"></td></tr>
+        <tr><th>표면적 ÷ 부피</th><td id="outRatio"></td></tr>
+        <tr><th>색이 스며든 부피의 비율</th><td id="outStain"></td></tr>
+      </tbody></table>
+      <div class="cap" id="graphCap"></div>
+      <div class="cvbox"><canvas id="cvGraph" role="img" aria-label="한 변의 길이와 표면적 나누기 부피 그래프"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ② -->
+  <section class="panel hidden" id="panelDiv" role="tabpanel" aria-labelledby="tabDiv">
+    <div class="card ctl">
+      <button class="b" id="btnFirst">처음으로</button><button class="b" id="btnPrev">이전</button>
+      <button class="b" id="btnPlay">재생</button><button class="b" id="btnNext">다음</button>
+      <div class="sl"><input type="range" id="slStep" min="0" max="9" step="1" value="0" aria-label="분열 단계"><div class="ticks" id="ticks"></div></div>
+      <b>단계 <span id="outStep">0</span> / 9</b>
+    </div>
+    <div class="card col"><div><h2>체세포 분열</h2><div class="stage" id="outMitName"></div></div>
+      <div class="cvbox"><canvas id="cvMit" role="img" aria-label="체세포 분열 그림"></canvas></div>
+      <div class="divcap" id="outMitCap"></div></div>
+    <div class="card col"><div><h2>생식세포 분열(감수 분열)</h2><div class="stage" id="outMeiName"></div></div>
+      <div class="cvbox"><canvas id="cvMei" role="img" aria-label="생식세포 분열 그림"></canvas></div>
+      <div class="divcap" id="outMeiCap"></div></div>
+    <div class="card col side">
+      <table id="divTable"><thead><tr><th></th><th>체세포 분열</th><th>생식세포 분열</th></tr></thead><tbody>
+        <tr><th>세포 수</th><td id="outMitCells"></td><td id="outMeiCells"></td></tr>
+        <tr><th>세포 하나의 염색체 수</th><td id="outMitChr"></td><td id="outMeiChr"></td></tr>
+        <tr><th>염색체 하나의 가닥 수</th><td id="outMitStr"></td><td id="outMeiStr"></td></tr>
+        <tr><th>이번 단계에 갈라지는 것</th><td id="outMitSep"></td><td id="outMeiSep"></td></tr>
+        <tr id="rowDna" class="hidden"><th>DNA 상대량(참고)</th><td id="outMitDna"></td><td id="outMeiDna"></td></tr>
+      </tbody></table>
+      <div class="msg" id="divMsg" aria-live="polite"></div>
+      <div class="lg">
+        <span><svg width="26" height="20"><path d="M13 3V17" stroke="#1f6fd6" stroke-width="7" stroke-linecap="round"/></svg>파랑 = 아버지에게서(부)</span>
+        <span><svg width="26" height="20"><path d="M13 3V17" stroke="#e56f00" stroke-width="7" stroke-linecap="round"/><path d="M13 3V17" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/></svg>주황(뭉치면 점선 무늬) = 어머니에게서(모)</span>
+        <span>긴 것 = 1번, 짧은 것 = 2번. 크기가 같은 파랑과 주황이 <b>상동 염색체</b></span>
+      </div>
+      <div class="row"><button class="b" id="btnArr" style="font-size:14px">상동 염색체 배열 바꾸기</button><label style="font-size:14px"><input type="checkbox" id="chkDna"> 참고: DNA 상대량 보기</label></div>
+      <div class="note" id="outArr"></div>
+      <div class="note">염색체가 4개(2쌍)인 동물 세포 모형입니다. 세포의 크기 변화와 교차는 단순화하거나 생략했습니다.</div>
+    </div>
+  </section>
+
+  <!-- ③ -->
+  <section class="panel hidden" id="panelDev" role="tabpanel" aria-labelledby="tabDev">
+    <div class="card col"><h2>수정: 정자와 난자의 핵이 합쳐져요</h2>
+      <div class="cvbox"><canvas id="cvFert" role="img" aria-label="수정 그림"></canvas></div>
+      <div class="row"><button class="b" id="btnFert">수정시키기</button><b id="outFert"></b></div>
+      <div class="note">정자는 실제보다 훨씬 크게, 염색체는 세기 쉽게 막대 모양으로 그렸어요.</div></div>
+    <div class="card col"><h2>난할: 수정란의 초기 세포 분열</h2>
+      <div class="cvbox"><canvas id="cvCleave" role="img" aria-label="난할 그림"></canvas><div class="cover" id="cleaveCover">왼쪽에서 먼저 [수정시키기]를 눌러 보세요.</div></div>
+      <label for="slK">난할 횟수: <b class="k" id="outK"></b></label><input type="range" id="slK" min="0" max="5" step="1" value="0">
+      <div class="note">모든 세포가 보이게 평면으로 펼친 모형이에요. 조각의 넓이로 세포의 부피를 나타냈어요. 실제 배아는 입체예요.</div></div>
+    <div class="card col side">
+      <table><tbody>
+        <tr><th>세포 수</th><td id="outCells"></td></tr>
+        <tr><th>세포 하나의 부피<br>(수정란 = 1)</th><td id="outCellVol"></td></tr>
+        <tr><th>배아 전체의 부피</th><td id="outTotVol"></td></tr>
+        <tr><th>세포 하나의 염색체 수</th><td id="outDevChr"></td></tr>
+      </tbody></table>
+      <div class="msg" id="devMsg" aria-live="polite"></div>
+      <div class="note">실제 난할에서는 모든 세포가 동시에 똑같이 나뉘지는 않습니다.</div>
+      <div class="note">사람의 염색체 수: 정자 23개 + 난자 23개 → 수정란 46개</div>
+    </div>
+    <div class="card strip"><b>사람의 발생 순서</b>
+      <div class="flow">
+        <div><b>수정</b><br>정자와 난자의 핵이 합쳐짐</div><i>▶</i>
+        <div><b>난할</b><br>세포 수가 늘고 크기는 작아짐</div><i>▶</i>
+        <div><b>착상</b> 약 일주일<br>배아가 자궁 안쪽 벽에 파묻힘</div><i>▶</i>
+        <div><b>태아</b> 약 8주 이후<br>대부분의 기관이 만들어진 상태</div><i>▶</i>
+        <div><b>출산</b> 약 266일<br>아기가 모체 밖으로 나옴</div>
+      </div>
+      <div class="note">수정된 날부터 센 대략의 시간이에요. 칸의 간격은 실제 시간 비율이 아니에요. 착상 뒤 만들어지는 태반에서 산소와 양분을 받고 이산화 탄소와 노폐물을 내보내요.</div></div>
+  </section>
+
+  <!-- ④ -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card col">
+      <h2>염색체 용어</h2>
+      <div class="fig"><svg viewBox="0 0 380 214" role="img" aria-label="염색 분체와 상동 염색체 비교 그림">
+        <g fill="none" stroke-width="13" stroke-linecap="round">
+          <g stroke="#1f6fd6"><path d="M74 42Q88 90 74 138"/><path d="M102 42Q88 90 102 138" /></g>
+          <g stroke="#1f6fd6"><path d="M224 42Q238 90 224 138"/><path d="M252 42Q238 90 252 138"/></g>
+          <g stroke="#e56f00"><path d="M302 42Q316 90 302 138"/><path d="M330 42Q316 90 330 138"/></g>
+          <g stroke="#fff" stroke-width="3" stroke-dasharray="6 7"><path d="M302 42Q316 90 302 138"/><path d="M330 42Q316 90 330 138"/></g>
+        </g>
+        <path d="M66 154V162H110V154M216 154V162H338V154" fill="none" stroke="#333" stroke-width="2"/>
+        <g font-size="16" text-anchor="middle" fill="#222" font-family="sans-serif">
+          <text x="88" y="20" font-weight="700">염색체 1개</text><text x="277" y="20" font-weight="700">염색체 2개(1쌍)</text>
+          <text x="88" y="182">염색 분체 두 가닥</text><text x="88" y="203" fill="#0a5a36">유전 정보가 같다</text>
+          <text x="277" y="182">상동 염색체</text><text x="277" y="203" fill="#a33">유전 정보가 다를 수 있다</text>
+        </g></svg></div>
+      <p><b class="k">염색체</b>: DNA와 단백질로 이루어지고 유전 정보를 담아요. 분열할 때 막대 모양으로 뭉쳐요.</p>
+      <p><b class="k">염색 분체</b>: DNA가 복제되어 생긴 두 가닥. 붙어 있으면 염색체 1개, 떨어지면 각각 1개로 세요.</p>
+      <p><b class="k">상동 염색체</b>: 크기와 모양이 같은 한 쌍. 하나는 아버지, 하나는 어머니에게서 받아요.</p>
+      <p><b class="k">2가 염색체</b>: 감수 1분열 전기에 상동 염색체끼리 붙은 것.</p>
+      <p><b class="k">사람</b>: 체세포 46개(23쌍), 생식세포 23개. 성염색체는 남자 XY, 여자 XX예요.</p>
+    </div>
+    <div class="card col">
+      <h2>두 분열 비교</h2>
+      <table style="font-size:14.5px"><thead><tr><th>구분</th><th>체세포 분열</th><th>생식세포 분열</th></tr></thead><tbody>
+        <tr><th>일어나는 곳</th><td>온몸의 체세포<br>(식물은 생장점, 형성층 등)</td><td>생식 기관<br>(정소·난소, 꽃밥·밑씨)</td></tr>
+        <tr><th>DNA 복제</th><td>1회</td><td>1회<br>(감수 1분열 전에만)</td></tr>
+        <tr><th>분열 횟수</th><td>1회</td><td>연속 2회</td></tr>
+        <tr><th>2가 염색체</th><td>만들지 않음</td><td>감수 1분열 전기에 만듦</td></tr>
+        <tr><th>갈라지는 것</th><td>염색 분체</td><td>1분열: 상동 염색체<br>2분열: 염색 분체</td></tr>
+        <tr><th>딸세포 수</th><td>2개</td><td>4개</td></tr>
+        <tr><th>염색체 수<br>(4개인 모형)</th><td>4 → 4<br>변화 없음</td><td>4 → 2<br>1분열에서 반으로 줄어듦</td></tr>
+        <tr><th>결과</th><td>생장, 재생,<br>일부 생물의 생식</td><td>생식세포를 만듦. 세대를 거듭해도 염색체 수 유지</td></tr>
+      </tbody></table>
+      <p><b class="k">2n</b> = 상동 염색체가 쌍으로 있음, <b class="k">n</b> = 쌍 가운데 한 개씩만 있음. 체세포 분열은 2n → 2n, 생식세포 분열은 2n → n.</p>
+      <p><b class="k">세포질 분열</b>: 동물 세포는 세포막이 밖에서 안으로 잘록하게 들어가고, 식물 세포는 안쪽에서 바깥쪽으로 세포판이 만들어져요.</p>
+    </div>
+    <div class="card col">
+      <h2>세포가 커지면 불리한 까닭</h2>
+      <div class="fml">한 변이 L인 정육면체<br>표면적 = 6 × L², 부피 = L³<br><b class="k">표면적 ÷ 부피 = 6 ÷ L</b> → L이 커지면 작아져요.</div>
+      <p>세포는 표면으로 산소와 양분을 받아들이고 노폐물을 내보내요. 커질수록 부피에 비해 표면적이 부족해져서, 어느 정도 커지면 나뉘어요.</p>
+      <details id="detMis" open><summary id="sumMis">흔한 오해 3가지</summary><ul>
+        <li><b>"DNA가 복제되면 염색체 수도 2배"</b> → 가닥만 2배예요. 염색체 수는 그대로예요.</li>
+        <li><b>"체세포 분열을 거듭하면 염색체 수가 늘어난다"</b> → 늘어나는 것은 세포 수예요.</li>
+        <li><b>"간기는 쉬는 시기"</b> → 세포가 자라고 DNA를 복제하는, 대체로 가장 긴 시기예요.</li></ul></details>
+      <details id="detMore"><summary id="sumMore">더 알아보기(참고용)</summary><ul style="font-size:14px">
+        <li>DNA 상대량: 복제 전 2, 복제 후 4. 딸세포는 체세포 분열 2, 감수 1분열 2, 감수 2분열 1.</li>
+        <li>사람의 난자는 감수 분열 한 번에 1개만 만들어지고 나머지는 작은 극체가 돼요. ② 탭의 크기가 같은 4개는 정자가 만들어질 때에 가까워요.</li>
+        <li>감수 1분열에서 상동 염색체 일부가 교환되는 '교차'는 생략했어요.</li>
+        <li>상동 염색체가 늘어서는 방향은 우연이에요. 2쌍이면 생식세포의 조합은 4가지예요.</li>
+        <li>양파 뿌리 끝 관찰: 고정 → 해리 → 염색 → 분리·압착 → 관찰</li></ul></details>
+    </div>
+  </section>
+
+  <!-- ⑤ -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink"></section>
+</main>
+
+<script>
+"use strict";
+/* ============ 계산 (그리기와 분리) ============ */
+const DEPTH = 0.5;
+function stainRatio(L){ const r = Math.max(0, L - 2 * DEPTH) / L; return 1 - r * r * r; }
+function calcSize(L){ return { side: L, S: 6 * L * L, V: L * L * L, ratio: 6 / L, stain: stainRatio(L) }; }
+function calcCut(m){ const a = 6 / m, n = m * m * m; return { side: a, count: n, S: 6 * a * a * n, V: 216, ratio: m, stain: stainRatio(a) }; }
+function calcCleave(k){ return { cells: 2 ** k, vol: k === 0 ? "1" : "1/" + 2 ** k }; }
+function fPct(x){ const v = x * 100, r = Math.round(v * 10) / 10; return (Math.abs(v - r) < 1e-6 ? "" : "약 ") + (Number.isInteger(r) ? r : r.toFixed(1)) + " %"; }
+
+/* 단계별 값 (research.md 표) */
+const MIT = [
+  { n: "간기(복제 전)", c: "핵 속에 염색체 4개가 실처럼 풀려 있어요.", cells: "1", chr: "4", st: "1", dna: "2", sep: "-" },
+  { n: "간기(복제 후)", c: "DNA가 복제되어 염색체마다 두 가닥이 되었어요.", cells: "1", chr: "4", st: "2", dna: "4", sep: "-" },
+  { n: "전기", c: "염색체가 굵고 짧게 뭉치고 핵막이 사라져요. 상동 염색체끼리 붙지 않아요.", cells: "1", chr: "4", st: "2", dna: "4", sep: "-" },
+  { n: "중기", c: "염색체 4개가 세포 가운데에 한 줄로 늘어서요.", cells: "1", chr: "4", st: "2", dna: "4", sep: "-" },
+  { n: "후기", c: "염색 분체가 떨어져 방추사를 따라 양쪽 끝으로 이동해요.", cells: "1", chr: "양쪽으로 4개씩", sum: " (합 8)", st: "1", dna: "4 (양쪽 2씩)", sep: "염색 분체" },
+  { n: "말기와 세포질 분열", c: "핵막이 다시 생겨 핵이 2개가 되고, 세포 가운데가 잘록해지며 나뉘는 중이에요.", cells: "1 → 2", chr: "핵 하나에 4", st: "1", dna: "핵 하나에 2", sep: "-" }
+];
+for (let i = 6; i < 10; i++) MIT.push({ n: "분열 완료", c: "체세포 분열은 끝났습니다(딸세포 2개, 염색체 4개씩).", cells: "2", chr: "4", st: "1", dna: "2", sep: "-" });
+const MEI = [
+  MIT[0], MIT[1],
+  { n: "감수 1분열 전기", c: "상동 염색체끼리 붙어 2가 염색체 2개가 되고, 핵막이 사라져요.", cells: "1", chr: "4", st: "2", dna: "4", sep: "-" },
+  { n: "감수 1분열 중기", c: "2가 염색체 2개가 세포 가운데에 늘어서요.", cells: "1", chr: "4", st: "2", dna: "4", sep: "-" },
+  { n: "감수 1분열 후기", c: "상동 염색체가 갈라져요. 염색 분체 두 가닥은 붙은 채로 이동해요.", cells: "1", chr: "양쪽으로 2개씩", sum: " (합 4)", st: "2", dna: "4 (양쪽 2씩)", sep: "상동 염색체" },
+  { n: "감수 1분열 말기", c: "핵막(점선)이 생기고 세포질이 나뉘는 중이에요. 나뉜 쪽마다 두 가닥짜리 염색체가 2개 있어요.", cells: "1 → 2", chr: "나뉜 쪽마다 2", st: "2", dna: "나뉜 쪽마다 2", sep: "-" },
+  { n: "감수 2분열 전기", c: "DNA 복제 없음! 핵막(점선)이 사라지며 세포 2개가 곧바로 두 번째 분열을 시작해요.", cells: "2", chr: "2", st: "2", dna: "2", sep: "-" },
+  { n: "감수 2분열 중기", c: "세포마다 염색체 2개가 가운데에 한 줄로 늘어서요.", cells: "2", chr: "2", st: "2", dna: "2", sep: "-" },
+  { n: "감수 2분열 후기", c: "세포마다 염색 분체가 떨어져 양쪽 끝으로 이동해요.", cells: "2", chr: "양쪽으로 2개씩", sum: " (합 4)", st: "1", dna: "2 (양쪽 1씩)", sep: "염색 분체" },
+  { n: "감수 2분열 말기와 완료", c: "딸세포 4개가 만들어졌어요. 염색체는 2개씩 들어 있어요.", cells: "4", chr: "2", st: "1", dna: "1", sep: "-" }
+];
+const KEY = [
+  "두 분열 모두 같은 세포에서 시작해요. 간기는 쉬는 시기가 아니라 세포가 자라고 분열을 준비하는 시기예요.",
+  "가닥은 2배가 되지만 <b class='k'>염색체 수는 4개 그대로</b>예요. 붙어 있는 두 가닥은 염색체 1개로 세요.",
+  "체세포 분열에서는 염색체 4개가 따로 있고, 감수 1분열에서는 <b class='k'>상동 염색체끼리 붙어요</b>.",
+  "이 단계에서 체세포 분열은 <b class='k'>염색체가 한 줄</b>로, 감수 1분열은 <b class='k'>2가 염색체</b>가 늘어서요.",
+  "체세포 분열은 <b class='k'>염색 분체</b>가, 감수 1분열은 <b class='k'>상동 염색체</b>가 갈라져요.",
+  "<b class='k'>감수 1분열에서 염색체 수가 4개에서 2개로</b> 줄어요. 상동 염색체가 서로 다른 세포로 가기 때문이에요.",
+  "염색체 수는 감수 1분열에서 이미 반으로 줄었어요. <b class='k'>2분열 전에는 DNA를 복제하지 않아요</b>.",
+  "감수 2분열 중기는 체세포 분열 중기처럼 한 줄이지만, 염색체 수는 <b class='k'>세포마다 2개</b>뿐이에요.",
+  "감수 2분열에서는 체세포 분열처럼 <b class='k'>염색 분체</b>가 갈라져요.",
+  "체세포 분열: 딸세포 <b class='k'>2개, 염색체 4개씩</b>.<br>생식세포 분열: 딸세포 <b class='k'>4개, 염색체 2개씩</b>."
+];
+
+/* ============ 염색체 모형 ============
+ 좌표: 모세포 반지름 1, y는 위쪽이 +. 가닥(염색 분체) 하나의 상태:
+ cx,cy 기준점 / R 회전각 / lx 기준점에서의 옆 거리 / bx 팔 끝이 옆으로 휘는 정도 / k 길이 방향 비율
+ c 뭉친 정도(0 실, 1 막대) / sc 실의 크기 / j 두 가닥이 붙어 있음(1) */
+const CH = [
+  { id: "1부", num: 1, hom: -1, len: .40, cen: .5,  A: .22, B: .11, w: 8, q: [-.25, .24, 100] },
+  { id: "1모", num: 1, hom: 1,  len: .40, cen: .5,  A: .22, B: .11, w: 8, q: [.25, -.23, 80] },
+  { id: "2부", num: 2, hom: -1, len: .24, cen: .42, A: .15, B: .08, w: 5, q: [-.25, -.25, 70] },
+  { id: "2모", num: 2, hom: 1,  len: .24, cen: .42, A: .15, B: .08, w: 5, q: [.25, .25, 110] }
+];
+const H = .023, CX = .8;
+function st(cx, cy, R, o){ return Object.assign({ cx, cy, R, lx: 0, bx: 0, k: 1, c: 1, sc: 1, j: 0 }, o); }
+function mitState(ch, side, s){
+  const q = ch.q, joined = { lx: side * H, bx: side * .24, j: 1 };
+  if (s === 0) return st(q[0], q[1], q[2], { c: 0 });
+  if (s === 1) return st(q[0], q[1], q[2], { c: 0, lx: side * H, j: 1 });
+  if (s === 2){ const p = { "1부": [-.34, .34, 35], "1모": [.34, -.3, -40], "2부": [-.3, -.34, 65], "2모": [.38, .32, -25] }[ch.id]; return st(p[0], p[1], p[2], joined); }
+  const y = { "1부": .6, "2모": .2, "1모": -.2, "2부": -.6 }[ch.id];
+  if (s === 3) return st(0, y, 0, joined);
+  if (s === 4) return st(side * .6, y * .75, 0, { bx: -side * .75, k: .7 });
+  if (s === 5) return st(side * .7 + q[0] * .72, q[1] * .72, q[2] - 60, { c: .5, sc: .66, k: .8, bx: -side * .3 });
+  return st(side * CX + q[0] * .8, q[1] * .8, q[2], { c: 0, sc: .78 });
+}
+function meiState(ch, side, s, arr){
+  if (s < 2) return mitState(ch, side, s);
+  const one = ch.num === 1, up = one ? 1 : -1;
+  const base = (arr === "Y" && !one) ? -180 : 0, xs = ch.hom * (base ? -1 : 1);
+  const joined = { lx: side * H, bx: side * .22, j: 1 };
+  if (s === 2) return st(one ? -.22 : .26, up * .28, one ? 25 : -30, { lx: ch.hom * .078 + side * H, bx: side * .1, j: 1 });
+  if (s === 3) return st(0, up * .35, base, { lx: ch.hom * .13 + side * H, bx: side * .22, j: 1 });
+  if (s === 4) return st(xs * .57, up * .27, base, { lx: side * H, bx: -ch.hom * .6 + side * .16, k: .8, j: 1 });
+  if (s === 5) return st(xs * .7, up * .18, base + (one ? 60 : 120), joined);
+  if (s === 6) return st(xs * CX - up * .18, up * .18, base + (one ? 40 : 130), joined);
+  if (s === 7) return st(xs * CX - up * .26, 0, base + 90, joined);
+  const ys = side * (base ? -1 : 1);
+  if (s === 8) return st(xs * CX - up * .2, ys * .43, base + 90, { bx: -side * .75, k: .75 });
+  return st(xs * CX, ys * .59 + up * .14, base + 90, { c: 0, sc: .8 });
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+function mix(a, b, t){ const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], t); return o; }
+function at(fn, pos){ const i = Math.min(8, Math.floor(pos)), t = pos - i, e = t * t * (3 - 2 * t); return mix(fn(i), fn(i + 1), e); }
+function strands(kind, pos, arr){
+  const out = [];
+  CH.forEach(ch => [-1, 1].forEach(side => {
+    if (side === 1 && pos < 1e-3) return;   // 복제 전에는 염색체마다 한 가닥
+    out.push({ ch, side, s: at(i => kind === "mit" ? mitState(ch, side, i) : meiState(ch, side, i, arr), pos) });
+  }));
+  return out;
+}
+function track(a, pos){ const i = Math.min(8, Math.floor(pos)); return lerp(a[i], a[i + 1], pos - i); }
+const TR = {
+  mit: { cx: [0,0,0,0,.12,.7,.8,.8,.8,.8], cy: [0,0,0,0,0,0,0,0,0,0], r: [1,1,1,1,.95,.78,.74,.74,.74,.74],
+    nx: [0,0,0,0,.65,.7,.8,.8,.8,.8], ny: [0,0,0,0,0,0,0,0,0,0], nr: [.62,.62,.66,.66,.36,.43,.5,.5,.5,.5], na: [1,1,.8,0,0,.9,1,1,1,1], ns: [1,1,.45,.3,.3,.7,1,1,1,1],
+    a1: [0,0,.7,1,1,0,0,0,0,0], f1: [0,0,0,1,1,0,0,0,0,0], a2: [0,0,0,0,0,0,0,0,0,0], f2: [0,0,0,0,0,0,0,0,0,0] },
+  mei: { cx: [0,0,0,0,.12,.7,.8,.8,.8,.8], cy: [0,0,0,0,0,0,0,0,.1,.59], r: [1,1,1,1,.95,.78,.74,.74,.72,.55],
+    nx: [0,0,0,0,.65,.7,.8,.8,.8,.8], ny: [0,0,0,0,0,0,0,0,.55,.59], nr: [.62,.62,.66,.66,.36,.43,.46,.46,.3,.4], na: [1,1,.8,0,0,.7,.6,0,0,1], ns: [1,1,.45,.3,.3,.55,.4,.3,.3,1],
+    a1: [0,0,.7,1,1,0,0,0,0,0], f1: [0,0,0,1,1,0,0,0,0,0], a2: [0,0,0,0,0,0,.7,1,1,0], f2: [0,0,0,0,0,0,0,1,1,0] }
+};
+
+/* ============ 그리기 도구 ============ */
+const $ = id => document.getElementById(id);
+const FONT = "px 'Noto Sans KR','Malgun Gothic',sans-serif";
+function fit(cv){
+  const w = cv.parentElement.clientWidth, h = cv.parentElement.clientHeight;
+  if (w < 40 || h < 40) return null;
+  const d = window.devicePixelRatio || 1;
+  cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  const ctx = cv.getContext("2d"); ctx.setTransform(d, 0, 0, d, 0, 0);
+  return { ctx, W: w, H: h };
+}
+function txt(ctx, s, x, y, color, align, size, bold){
+  ctx.fillStyle = color; ctx.font = (bold ? "700 " : "") + (size || 14) + FONT; ctx.textAlign = align || "center"; ctx.textBaseline = "middle"; ctx.fillText(s, x, y);
+}
+function circle(ctx, x, y, r){ ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); }
+function world(s, X, Y){ const a = s.R * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return [s.cx + X * c - Y * n, s.cy + X * n + Y * c]; }
+function centromere(s){ return world(s, s.lx * s.c, 0); }
+function strandPts(ch, side, s){
+  const N = 40, pts = [];
+  for (let i = -N; i <= N; i++){
+    const u = i / N, a = u < 0 ? u * ch.cen * ch.len : u * (1 - ch.cen) * ch.len;
+    let tx = s.sc * ch.B * Math.sin(ch.w * u), ty = s.sc * ch.A * u;
+    const dx = ch.B * ch.w * Math.cos(ch.w * u), dy = ch.A, d = Math.hypot(dx, dy);
+    const off = side * s.j * .021; tx += off * dy / d; ty -= off * dx / d;
+    pts.push(world(s, lerp(tx, s.lx + s.bx * Math.abs(a), s.c), lerp(ty, s.k * a, s.c)));
+  }
+  return pts;
+}
+function drawStrand(ctx, ox, oy, U, o){
+  const pts = strandPts(o.ch, o.side, o.s), c = Math.min(1, Math.max(0, o.s.c)), w = lerp(.026, .044, c) * U;
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+  pts.forEach((p, i) => { const x = ox + p[0] * U, y = oy - p[1] * U; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = "#fff7e8"; ctx.lineWidth = w + 2; ctx.stroke();
+  ctx.strokeStyle = o.ch.hom < 0 ? "#1f6fd6" : "#e56f00"; ctx.lineWidth = w; ctx.stroke();
+  if (o.ch.hom > 0 && c > .4){ ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.2, w * .25); ctx.stroke(); ctx.restore(); }
+}
+function aster(ctx, x, y, U, al){
+  ctx.globalAlpha = al; ctx.strokeStyle = "#5c8f6a"; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 10; i++){ const a = i * Math.PI / 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * .09 * U, y + Math.sin(a) * .09 * U); ctx.stroke(); }
+  ctx.fillStyle = "#2f6b43"; circle(ctx, x, y, .025 * U); ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawDivision(cv, kind, pos, arr){
+  const f = fit(cv); if (!f) return;
+  const { ctx, W, H: h } = f, U = Math.min(W / 3.2, h / 2.36), ox = W / 2, oy = h / 2, T = TR[kind], g = k => track(T[k], pos);
+  const X = x => ox + x * U, Y = y => oy - y * U;
+  const sg = v => v < 1e-3 ? [0] : [-1, 1];
+  // 세포막과 세포질
+  const cells = []; const cx = g("cx"), cy = g("cy"), r = g("r");
+  sg(cx).forEach(a => sg(cy).forEach(b => cells.push([a * cx, b * cy])));
+  ctx.fillStyle = "#8fc7a4"; cells.forEach(p => { circle(ctx, X(p[0]), Y(p[1]), r * U); ctx.fill(); });
+  ctx.fillStyle = "#fff7e8"; cells.forEach(p => { circle(ctx, X(p[0]), Y(p[1]), r * U - 3.5); ctx.fill(); });
+  // 핵막
+  const na = g("na"), nr = g("nr"), ns = g("ns"), nx = g("nx"), ny = g("ny");
+  if (na > .01) sg(nx).forEach(a => sg(ny).forEach(b => {
+    circle(ctx, X(a * nx), Y(b * ny), nr * U);
+    ctx.globalAlpha = na * ns; ctx.fillStyle = "#f3e6f8"; ctx.fill();
+    ctx.globalAlpha = na; ctx.strokeStyle = "#8a5fb0"; ctx.lineWidth = 2.5;
+    ctx.setLineDash(ns > .98 ? [] : [ns * 26, (1 - ns) * 26]); ctx.lineCap = "butt"; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }));
+  const list = strands(kind, pos, arr);
+  // 방추사: 극 ↔ 염색체의 잘록한 부분
+  const spindle = (al, fl, poles, poleOf) => {
+    if (al > .01){
+      ctx.strokeStyle = "#7fae8d"; ctx.lineWidth = 1; ctx.globalAlpha = al * .55;
+      poles.forEach(([p, q]) => [-.7, .7].forEach(b => {
+        const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, vert = Math.abs(p[0] - q[0]) < .01, s = vert ? .74 : 1;
+        ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.quadraticCurveTo(X(mx + (vert ? b * s * 1.5 : 0)), Y(my + (vert ? 0 : b * 2.2)), X(q[0]), Y(q[1])); ctx.stroke();
+      })); ctx.globalAlpha = 1;
+    }
+    if (fl > .01){
+      ctx.strokeStyle = "#4e8a60"; ctx.lineWidth = 1.5; ctx.globalAlpha = fl;
+      list.forEach(o => { const p = poleOf(o), c = centromere(o.s); ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(c[0]), Y(c[1])); ctx.stroke(); });
+      ctx.globalAlpha = 1;
+    }
+    if (al > .01) poles.flat().forEach(p => aster(ctx, X(p[0]), Y(p[1]), U, al));
+  };
+  const fin = (o, i) => kind === "mit" ? mitState(o.ch, o.side, i) : meiState(o.ch, o.side, i, arr);
+  spindle(g("a1"), g("f1"), [[[-.84, 0], [.84, 0]]], o => [Math.sign(fin(o, 4).cx) * .84, 0]);
+  spindle(g("a2"), g("f2"), [[[-CX, .62], [-CX, -.62]], [[CX, .62], [CX, -.62]]], o => [Math.sign(fin(o, 8).cx) * CX, Math.sign(fin(o, 8).cy) * .62]);
+  list.forEach(o => drawStrand(ctx, ox, oy, U, o));
+}
+
+/* ============ 탭 ① 그리기 ============ */
+function scaleBar(ctx, H, s){
+  ctx.strokeStyle = "#eef8f5"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, H - 14); ctx.lineTo(8, H - 6); ctx.moveTo(8, H - 10); ctx.lineTo(8 + s, H - 10); ctx.moveTo(8 + s, H - 14); ctx.lineTo(8 + s, H - 6); ctx.stroke();
+  txt(ctx, "1 cm", 16 + s, H - 10, "#eef8f5", "left");
+}
+const GAP = { 1: 0, 2: .5, 3: .4, 6: .25 };
+function drawCube(){
+  const f = fit($("cvCube")); if (!f) return; const { ctx, W, H } = f;
+  const cut = S.mode === "cut", m = cut ? S.m : 1, a = cut ? 6 / m : S.L, gp = GAP[m], T = m * a + (m - 1) * gp;
+  const C = Math.cos(Math.PI / 6), s = Math.min((W - 16) / (2 * C * 7.25), (H - 46) / 14.5), ox = W / 2, oy = 10 + (H - 46) / 2;
+  const P = (x, y, z) => [ox + (x - y) * C * s, oy + ((x + y) * .5 - z) * s];
+  const face = (pts, col) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#7a1f4c"; ctx.lineWidth = 1.2; ctx.stroke(); };
+  const o = -T / 2;
+  for (let k = 0; k < m; k++) for (let i = 0; i < m; i++) for (let j = 0; j < m; j++){
+    const x = o + i * (a + gp), y = o + j * (a + gp), z = o + k * (a + gp), X = x + a, Y = y + a, Z = z + a;
+    face([P(x, y, Z), P(X, y, Z), P(X, Y, Z), P(x, Y, Z)], "#f08abb");
+    face([P(x, Y, z), P(X, Y, z), P(X, Y, Z), P(x, Y, Z)], "#d9488f");
+    face([P(X, y, z), P(X, Y, z), P(X, Y, Z), P(X, y, Z)], "#b5326f");
+  }
+  scaleBar(ctx, H, s);
+}
+function drawSec(){
+  const f = fit($("cvSec")); if (!f) return; const { ctx, W, H } = f;
+  const cut = S.mode === "cut", m = cut ? S.m : 1, a = cut ? 6 / m : S.L, gp = GAP[m], T = m * a + (m - 1) * gp;
+  const s = Math.min((W - 16) / 7.25, (H - 46) / 7.25), x0 = W / 2 - T * s / 2, y0 = 8 + (H - 46) / 2 - T * s / 2;
+  for (let i = 0; i < m; i++) for (let j = 0; j < m; j++){
+    const x = x0 + i * (a + gp) * s, y = y0 + j * (a + gp) * s, inn = a - 2 * DEPTH;
+    ctx.fillStyle = "#d9488f"; ctx.fillRect(x, y, a * s, a * s);
+    if (inn > 0){ ctx.fillStyle = "#fbe9d0"; ctx.fillRect(x + DEPTH * s, y + DEPTH * s, inn * s, inn * s); }
+  }
+  scaleBar(ctx, H, s);
+}
+function drawGraph(){
+  const f = fit($("cvGraph")); if (!f) return; const { ctx, W, H } = f;
+  const L = 44, R = 12, T = 10, B = 38, gw = W - L - R, gh = H - T - B, X = v => L + v / 7 * gw, Y = v => T + gh - v / 7 * gh;
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 7; i++){
+    ctx.strokeStyle = "#2b4a46"; ctx.beginPath(); ctx.moveTo(X(i), T); ctx.lineTo(X(i), T + gh); ctx.moveTo(L, Y(i)); ctx.lineTo(L + gw, Y(i)); ctx.stroke();
+    txt(ctx, i, X(i), T + gh + 11, "#b5cdc7"); if (gh > 130 || i % 2 === 0) txt(ctx, i, L - 6, Y(i), "#b5cdc7", "right");
+  }
+  ctx.strokeStyle = "#cfe3de"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + gh); ctx.lineTo(L + gw, T + gh); ctx.stroke();
+  ctx.strokeStyle = "#8be8b4"; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let v = 6 / 7; v <= 7.001; v += .05) v < .87 ? ctx.moveTo(X(v), Y(6 / v)) : ctx.lineTo(X(v), Y(6 / v)); ctx.stroke();
+  const d = cur(); ctx.strokeStyle = "#ffd166"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(d.side), T + gh); ctx.lineTo(X(d.side), Y(d.ratio)); ctx.lineTo(L, Y(d.ratio)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#ffd166"; circle(ctx, X(d.side), Y(d.ratio), 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.stroke();
+  txt(ctx, S.mode === "cut" ? "조각 한 변의 길이 (cm)" : "한 변의 길이 (cm)", L + gw / 2, H - 9, "#eef8f5");
+  ctx.save(); ctx.translate(12, T + gh / 2); ctx.rotate(-Math.PI / 2); txt(ctx, "표면적÷부피 (/cm)", 0, 0, "#eef8f5"); ctx.restore();
+}
+
+/* ============ 탭 ③ 그리기 ============ */
+const ZPOS = { "1부": [-.27, .06, 0], "2부": [-.09, -.12, 0], "1모": [.09, .1, 0], "2모": [.27, -.08, 0] };
+function drawFert(){
+  const f = fit($("cvFert")); if (!f) return; const { ctx, W, H } = f;
+  const U = Math.min(W / 3.75, (H - 34) / 2.1), ox = W / 2, oy = (H - 30) / 2 + 2, X = x => ox + x * U, Y = y => oy - y * U;
+  const ph = (a, b) => { const t = Math.min(1, Math.max(0, (S.f - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ex = lerp(.8, 0, ph(.75, 1)), p1 = ph(0, .5), p2 = ph(.5, .95);
+  const hx = lerp(lerp(-1.05, ex - .72, p1), ex, p2), tail = 1 - ph(.38, .55), join = ph(.7, .95);
+  ctx.fillStyle = "#8fc7a4"; circle(ctx, X(ex), Y(0), U); ctx.fill(); ctx.fillStyle = "#fff7e8"; circle(ctx, X(ex), Y(0), U - 3.5); ctx.fill();
+  const nuc = (x, r) => { ctx.fillStyle = "#f3e6f8"; circle(ctx, X(x), Y(0), r * U); ctx.fill(); ctx.strokeStyle = "#8a5fb0"; ctx.lineWidth = 2.5; ctx.stroke(); };
+  const nr = lerp(.3, .48, join);
+  if (tail > .01){
+    ctx.globalAlpha = tail; ctx.strokeStyle = "#cfe3de"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 0; i <= 30; i++){ const u = i / 30, x = hx - .28 - u * .5, y = Math.sin(u * 9 + S.f * 40) * .06 * (.3 + u); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (join < .999) nuc(hx, .29);
+  nuc(ex, nr);
+  if (join < .999 && join > 0 || join === 0 && Math.abs(hx - ex) < .6) { ctx.globalAlpha = 1 - join; nuc(hx, .29); ctx.globalAlpha = 1; }
+  CH.forEach(ch => {
+    const z = ZPOS[ch.id], one = ch.num === 1, dad = ch.hom < 0, gx = dad ? hx : ex;
+    drawStrand(ctx, ox, oy, U, { ch, side: 1, s: st(lerp(gx + (one ? -.1 : .12), ex + z[0], join), lerp(0, z[1], join), lerp(0, z[2], join), { bx: .12 }) });
+  });
+  const ly = H - 13;
+  if (S.f < .02) txt(ctx, "정자", X(-1.05), ly, "#eef8f5", "center", 15, true);
+  if (S.f < .02) txt(ctx, "난자", X(.8), ly, "#eef8f5", "center", 15, true);
+  if (S.f >= 1) txt(ctx, "수정란", X(0), ly, "#ffd166", "center", 15, true);
+}
+const RINGS = [[1], [2], [4], [2, 6], [4, 12], [4, 12, 16]];
+function cleaveCells(k){   // 넓이가 모두 1/2^k 인 조각
+  const out = [], n = 2 ** k; let acc = 0;
+  RINGS[k].forEach((c, ri) => { const r0 = Math.sqrt(acc / n), r1 = Math.sqrt((acc + c) / n); acc += c;
+    for (let i = 0; i < c; i++){ const a0 = (i + ri * .5) * 2 * Math.PI / c, a1 = a0 + 2 * Math.PI / c; out.push({ r0, r1, a0, a1, full: c === 1 }); } });
+  return out;
+}
+function drawCleave(){
+  const f = fit($("cvCleave")); if (!f) return; const { ctx, W, H } = f;
+  if (S.f < 1) return;
+  const R = Math.min(W, H) / 2 - 8, ox = W / 2, oy = H / 2;
+  ctx.strokeStyle = "#b5cdc7"; ctx.lineWidth = 2; circle(ctx, ox, oy, R + 5); ctx.stroke();
+  cleaveCells(S.k).forEach(c => {
+    ctx.beginPath();
+    if (c.full) ctx.arc(ox, oy, R, 0, 7); else { ctx.arc(ox, oy, c.r1 * R, c.a0, c.a1); if (c.r0 > 0) ctx.arc(ox, oy, c.r0 * R, c.a1, c.a0, true); else ctx.lineTo(ox, oy); ctx.closePath(); }
+    ctx.fillStyle = "#fff7e8"; ctx.fill(); ctx.strokeStyle = "#5fa67c"; ctx.lineWidth = 3; ctx.stroke();
+    const am = (c.a0 + c.a1) / 2, half = (c.a1 - c.a0) / 2;
+    const rm = c.full ? 0 : c.r0 > 0 ? (c.r0 + c.r1) / 2 : c.r1 * (half > 1 ? .45 : .6);
+    const x = ox + Math.cos(am) * rm * R, y = oy + Math.sin(am) * rm * R, nr = [.36, .24, .2, .16, .115, .088][S.k] * R;
+    ctx.fillStyle = "#f3e6f8"; circle(ctx, x, y, nr); ctx.fill(); ctx.strokeStyle = "#8a5fb0"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.lineCap = "round"; ctx.lineWidth = Math.max(2, nr * .15);
+    [[-.55, .38, 0], [-.18, .22, 0], [.2, .38, 1], [.56, .22, 1]].forEach(q => { ctx.strokeStyle = q[2] ? "#e56f00" : "#1f6fd6"; ctx.beginPath(); ctx.moveTo(x + q[0] * nr, y - q[1] * nr); ctx.lineTo(x + q[0] * nr, y + q[1] * nr); ctx.stroke(); });
+  });
+}
+
+/* ============ 상태와 화면 갱신 ============ */
+const S = { tab: "Why", mode: "size", L: 2, m: 1, step: 0, pos: 0, arr: "X", dna: false, play: false, playT: 0, f: 0, fgo: false, k: 0 };
+const cur = () => S.mode === "cut" ? calcCut(S.m) : calcSize(S.L);
+let dirty = true;
+function updWhy(){
+  const d = cur(), cut = S.mode === "cut", set = (i, v) => $(i).textContent = v;
+  $("btnModeSize").classList.toggle("on", !cut); $("btnModeCut").classList.toggle("on", cut);
+  $("btnModeSize").setAttribute("aria-pressed", !cut); $("btnModeCut").setAttribute("aria-pressed", cut);
+  $("ctlSize").classList.toggle("hidden", cut); $("ctlCut").classList.toggle("hidden", !cut);
+  [1, 2, 3, 6].forEach(m => { $("btnM" + m).classList.toggle("on", S.m === m); $("btnM" + m).setAttribute("aria-pressed", S.m === m); });
+  set("outLlabel", S.L + " cm");
+  set("cubeTitle", cut ? "6 cm 덩어리를 " + d.count + "조각으로" + (S.m === 1 ? "(자르기 전)" : " 나눔") : "한 변이 " + S.L + " cm인 정육면체");
+  set("secTitle", cut && S.m > 1 ? "조각 가운데를 자른 단면" : "가운데를 자른 단면");
+  set("lblSide", cut ? "조각 한 변의 길이" : "한 변의 길이"); set("lblS", cut ? "전체 표면적" : "표면적"); set("lblV", cut ? "전체 부피" : "부피");
+  set("outSide", d.side + " cm"); set("outS", d.S + " cm²"); set("outV", d.V + " cm³"); set("outRatio", d.ratio.toFixed(1) + " /cm"); set("outStain", fPct(d.stain));
+  set("graphCap", "노란 점이 지금 " + (cut ? "조각" : "정육면체") + "이에요.");
+  let m;
+  if (!cut){
+    m = S.L === 1 ? "한 변이 1 cm이면 양쪽에서 0.5 cm씩 스며들어 <b class='k'>가운데까지 색이 닿아요</b>. 한 변을 늘리면 어떻게 될까요?"
+      : "한 변이 1 cm일 때와 비교하면 표면적은 <b class='k'>" + S.L * S.L + "배</b>, 부피는 <b class='k'>" + S.L ** 3 + "배</b>예요. 부피가 더 크게 늘어 표면적÷부피는 <b class='k'>1/" + S.L + "배</b>로 작아져요.";
+    m += "<br>세포도 커질수록 부피에 비해 표면이 부족해져 물질을 주고받기 불리해요.";
+  } else {
+    m = S.m === 1 ? "아직 자르지 않았어요. 가운데까지 색이 닿지 못해요. 조각 수를 늘려 보세요."
+      : "전체 부피는 216 cm³ 그대로인데 전체 표면적은 <b class='k'>" + S.m + "배</b>가 되었어요." + (S.m === 6 ? " 모든 조각의 <b class='k'>가운데까지 색이 닿아요</b>." : " 색이 스며든 부분도 늘었어요.");
+    m += "<br>세포도 나뉘면 부피에 비해 표면적이 넓어져 물질을 주고받기 유리해요.";
+  }
+  $("whyMsg").innerHTML = m; dirty = true;
+}
+function updDiv(){
+  const a = MIT[S.step], b = MEI[S.step], set = (i, v) => $(i).textContent = v;
+  $("slStep").value = S.step; set("outStep", S.step);
+  [...$("ticks").children].forEach((e, i) => e.classList.toggle("on", i === S.step));
+  [["Mit", a], ["Mei", b]].forEach(([k, d]) => {
+    set("out" + k + "Name", d.n); set("out" + k + "Cap", d.c); set("out" + k + "Cells", d.cells); set("out" + k + "Chr", d.chr + (S.dna && d.sum ? d.sum : ""));
+    set("out" + k + "Str", d.st); set("out" + k + "Sep", d.sep); set("out" + k + "Dna", d.dna);
+  });
+  $("rowDna").classList.toggle("hidden", !S.dna);
+  $("divMsg").innerHTML = KEY[S.step];
+  $("btnPrev").disabled = $("btnFirst").disabled = S.step === 0; $("btnNext").disabled = S.step === 9;
+  $("btnPlay").textContent = S.play ? "멈춤" : "재생"; $("btnPlay").classList.toggle("on", S.play);
+  const Y = S.arr === "Y", l = Y ? "1부·2모" : "1부·2부", r = Y ? "1모·2부" : "1모·2모";
+  set("outArr", "참고: 배열 " + S.arr + ". " + (S.step < 3 ? "배열 차이는 감수 1분열 중기부터 보입니다." :
+    S.step < 9 ? "왼쪽 " + l + ", 오른쪽 " + r + "로 나뉘어요. 방향은 우연히 정해져요." : "딸세포는 " + l + " 2개, " + r + " 2개. 두 배열을 합치면 조합은 4가지예요."));
+  dirty = true;
+}
+function updDev(){
+  const z = S.f >= 1, d = calcCleave(S.k), set = (i, v) => $(i).textContent = v;
+  $("slK").disabled = !z; $("slK").value = S.k; $("cleaveCover").classList.toggle("hidden", z);
+  $("btnFert").textContent = z ? "다시 하기" : S.fgo ? "수정 중…" : "수정시키기"; $("btnFert").disabled = S.fgo;
+  set("outFert", z ? "정자 2개 + 난자 2개 → 수정란 염색체 4개" : "정자 염색체 2개, 난자 염색체 2개");
+  set("outK", z ? S.k + "회" : "수정 전");
+  set("outCells", z ? d.cells + "개" : "-"); set("outCellVol", z ? d.vol : "-"); set("outTotVol", z ? "1 (거의 일정)" : "-"); set("outDevChr", z ? "4개" : "-");
+  $("devMsg").innerHTML = !z ? "생식세포는 염색체 수가 체세포의 반이에요. 정자와 난자가 합쳐지면 염색체 수는 어떻게 될까요?"
+    : S.k === 0 ? "염색체 수가 체세포와 같은 <b class='k'>4개</b>로 돌아왔어요. 난할 횟수를 늘려 보세요."
+    : "세포 수는 <b class='k'>" + d.cells + "개</b>로 늘고 세포 하나의 부피는 <b class='k'>" + d.vol + "</b>이 되었어요. 배아 전체 크기는 수정란과 거의 같고, 세포마다 염색체 수는 4개 그대로예요. 난할은 체세포 분열이지만 세포가 자라는 시기가 거의 없어요.";
+  dirty = true;
+}
+
+/* ============ 이벤트 ============ */
+const TABS = ["Why", "Div", "Dev", "Concept", "Think"];
+function selectTab(t){
+  S.tab = t; if (t !== "Div" && S.play){ S.play = false; updDiv(); }
+  TABS.forEach(k => { $("tab" + k).setAttribute("aria-selected", k === t); $("panel" + k).classList.toggle("hidden", k !== t); }); dirty = true;
+}
+TABS.forEach(t => $("tab" + t).addEventListener("click", () => selectTab(t)));
+$("btnModeSize").onclick = () => { S.mode = "size"; updWhy(); };
+$("btnModeCut").onclick = () => { S.mode = "cut"; updWhy(); };
+$("slL").oninput = e => { S.L = +e.target.value; updWhy(); };
+[1, 2, 3, 6].forEach(m => $("btnM" + m).onclick = () => { S.m = m; updWhy(); });
+function go(n, keep){ S.step = Math.min(9, Math.max(0, n)); if (!keep) S.play = false; updDiv(); }
+$("ticks").innerHTML = Array.from({ length: 10 }, (_, i) => "<span>" + i + "</span>").join("");
+$("slStep").oninput = e => go(+e.target.value);
+$("btnFirst").onclick = () => go(0); $("btnPrev").onclick = () => go(S.step - 1); $("btnNext").onclick = () => go(S.step + 1);
+$("btnPlay").onclick = () => { S.play = !S.play; S.playT = 0; if (S.play && S.step === 9){ S.step = 0; S.pos = 0; } updDiv(); };
+$("btnArr").onclick = () => { S.arr = S.arr === "X" ? "Y" : "X"; updDiv(); };
+$("chkDna").onchange = e => { S.dna = e.target.checked; updDiv(); };
+$("btnFert").onclick = () => { if (S.f >= 1){ S.f = 0; S.k = 0; } else S.fgo = true; updDev(); };
+$("slK").oninput = e => { S.k = +e.target.value; updDev(); };
+[["detMis", "detMore"], ["detMore", "detMis"]].forEach(([a, b]) => $(a).addEventListener("toggle", () => { if ($(a).open) $(b).open = false; }));
+const QA = [
+  ["한 변이 1 cm에서 2 cm로 커지면 표면적, 부피, 표면적÷부피는 각각 몇 배가 될까?", "표면적은 4배(6 → 24 cm²), 부피는 8배(1 → 8 cm³), 표면적÷부피는 1/2배(6 → 3 /cm)가 돼요. 그래서 큰 세포는 물질 교환에 불리해요."],
+  ["DNA가 복제되면 염색체 수도 2배가 될까?", "아니에요. 염색체 하나가 두 가닥의 염색 분체로 이루어질 뿐, 염색체 수는 4개 그대로예요. (② 탭의 0단계와 1단계를 비교해 보세요.)"],
+  ["체세포 분열 중기와 감수 1분열 중기의 그림을 어떻게 구별할까?", "체세포 분열은 염색체가 한 줄로 늘어서고, 감수 1분열은 상동 염색체가 붙은 2가 염색체가 늘어서요."],
+  ["생식세포의 염색체 수가 반으로 줄지 않으면 자손의 염색체 수는 어떻게 될까?", "사람이라면 46 + 46 = 92개가 되고 세대마다 2배로 늘어나요. 생식세포 분열 덕분에 23 + 23 = 46개로 유지돼요."],
+  ["수정란이 난할을 거듭할 때 세포 하나의 크기와 염색체 수는 어떻게 될까?", "크기는 작아지고 염색체 수는 변하지 않아요. 배아 전체 크기는 수정란과 거의 같아요."]
+];
+$("panelThink").innerHTML = QA.map((q, i) => '<div class="card q"><button id="btnQ' + (i + 1) + '" aria-expanded="false" aria-controls="ans' + (i + 1) + '"><span>Q' + (i + 1) + '</span><span>' + q[0] + '</span><span>답 보기</span></button><div class="ans hidden" id="ans' + (i + 1) + '">' + q[1] + "</div></div>").join("");
+QA.forEach((_, i) => $("btnQ" + (i + 1)).onclick = () => {
+  const open = $("ans" + (i + 1)).classList.contains("hidden");
+  QA.forEach((_, j) => { const o = open && i === j; $("ans" + (j + 1)).classList.toggle("hidden", !o); const b = $("btnQ" + (j + 1)); b.setAttribute("aria-expanded", o); b.lastChild.textContent = o ? "답 닫기" : "답 보기"; });
+});
+new ResizeObserver(() => { dirty = true; }).observe(document.querySelector("main"));
+
+const REDUCE = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = 0;
+function frame(t){
+  const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+  if (S.tab === "Div"){
+    if (S.pos !== S.step){
+      const d = S.step - S.pos, v = Math.max(1, Math.abs(d) * 1.6) * dt;
+      S.pos = REDUCE || Math.abs(d) <= v ? S.step : S.pos + Math.sign(d) * v; dirty = true;
+    } else if (S.play){
+      S.playT += dt;
+      if (S.step === 9){ S.play = false; updDiv(); } else if (S.playT > 1.8){ S.playT = 0; go(S.step + 1, true); }
+    }
+  }
+  if (S.tab === "Dev" && S.fgo){ S.f = REDUCE ? 1 : Math.min(1, S.f + dt / 3); if (S.f >= 1){ S.fgo = false; updDev(); } dirty = true; }
+  if (dirty){
+    dirty = false;
+    if (S.tab === "Why"){ drawCube(); drawSec(); drawGraph(); }
+    if (S.tab === "Div"){ drawDivision($("cvMit"), "mit", S.pos, S.arr); drawDivision($("cvMei"), "mei", S.pos, S.arr); }
+    if (S.tab === "Dev"){ drawFert(); drawCleave(); }
+  }
+  requestAnimationFrame(frame);
+}
+updWhy(); updDiv(); updDev(); selectTab("Why"); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
