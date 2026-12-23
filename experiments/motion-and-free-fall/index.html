@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>등속 운동과 자유 낙하 운동</title>
+<style>
+  :root{
+    --bg:#101820; --panel:#192735; --panel2:#213243; --line:#3b536b;
+    --text:#eef4fb; --muted:#b7c6d6; --a:#ffb547; --b:#59c3ff;
+    --ok:#7fe0a8; --warn:#ffd166; --bad:#ff8d9a; --grav:#7fe0a8; --drag:#ff8d9a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden}
+  html{font-size:16px}
+  body{display:flex;flex-direction:column;height:100vh;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    line-height:1.45;font-size:0.95rem;word-break:keep-all;overflow-wrap:break-word}
+  header.top{display:flex;align-items:flex-end;gap:14px;padding:8px 14px 0;flex:none}
+  .ttl{padding-bottom:6px;white-space:nowrap}
+  h1{margin:0;font-size:1.3rem;line-height:1.2}
+  .sub{color:var(--muted);font-size:0.9rem}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+  .tab{background:var(--panel);color:var(--muted);border:2px solid var(--line);border-bottom:none;font-family:inherit;
+    border-radius:10px 10px 0 0;padding:6px 14px;font-size:1rem;cursor:pointer;min-height:42px;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--a);font-weight:700}
+  main{flex:1;min-height:0;padding:0 14px 10px}
+  .panel{height:100%;min-height:0;background:var(--panel2);border:2px solid var(--line);border-radius:0 0 12px 12px;
+    padding:10px;display:grid;gap:10px}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+  .card{background:var(--panel);border-radius:10px;padding:8px 10px;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .card h3{margin:0 0 4px;font-size:1.02rem;flex:none}
+  .grow{flex:1}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+  .cv{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:#0a131c}
+  .small{color:var(--muted);font-size:0.9rem;line-height:1.4}
+  label{display:block;font-weight:600}
+  .cA{color:var(--a)} .cB{color:var(--b)}
+  .val{color:var(--warn);font-weight:700}
+  input[type=range]{width:100%;height:24px;margin:0;accent-color:var(--a);cursor:pointer}
+  #vB{accent-color:var(--b)}
+  select{font:inherit;font-weight:600;background:#25405c;color:var(--text);border:2px solid var(--line);border-radius:8px;min-height:36px;padding:2px 6px;width:100%}
+  select:disabled{opacity:0.5}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .btns.sp{justify-content:space-between}
+  button.b{font-size:0.95rem;min-height:36px;padding:3px 11px;border-radius:10px;border:2px solid var(--line);
+    background:#25405c;color:var(--text);cursor:pointer;font-weight:600;font-family:inherit;white-space:nowrap}
+  button.b:hover:not(:disabled){border-color:var(--a)}
+  button.b.primary{background:#7a4b12;border-color:var(--a)}
+  button.b.active{background:#155a3c;border-color:var(--ok)}
+  button.b:disabled{opacity:0.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  .seg{display:inline-flex}
+  .seg button.b{border-radius:0}
+  .seg button.b:first-child{border-radius:10px 0 0 10px}
+  .seg button.b:last-child{border-radius:0 10px 10px 0}
+  table{width:100%;border-collapse:collapse;font-size:0.95rem}
+  th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td{font-weight:700}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .explain{background:#10263a;border-left:6px solid var(--a);border-radius:8px;padding:8px 12px;line-height:1.5}
+  .hidden{display:none !important}
+  .formula{background:#0b1622;border-radius:6px;padding:2px 8px;display:inline-block;font-weight:700;color:var(--warn)}
+  .legend{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:0.9rem;color:var(--muted);margin-top:4px}
+  .ln{display:inline-block;width:22px;height:0;border-top:4px solid;vertical-align:4px;margin-right:5px}
+
+  #panelUni{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr)}
+  #panelFall{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr)}
+  #panelMass{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr) 410px;grid-template-rows:minmax(0,1fr)}
+
+  #panelConcept{grid-template-columns:1fr 1fr 1.08fr;grid-template-rows:minmax(0,1fr) auto}
+  #panelConcept .card{font-size:1rem;line-height:1.55}
+  .cmp th{vertical-align:top}
+  .cmp th,.cmp td{padding:6px}
+  #panelConcept h3{color:var(--a)}
+  #panelConcept ul{margin:2px 0;padding-left:20px}
+  #panelConcept li{margin-bottom:3px}
+  #panelConcept .wide{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .svgbox{flex:1;min-height:130px;position:relative;margin-top:4px}
+  .svgbox svg{position:absolute;inset:0;width:100%;height:100%}
+  .miscon{background:#2b2236;border-left:6px solid var(--bad);border-radius:8px;padding:6px 10px;line-height:1.45}
+  .miscon b{color:#ffb3bd}
+  .more{background:#132f2a;border:2px dashed var(--ok);border-radius:8px;padding:6px 10px;margin-top:auto}
+  .cmp td{font-weight:500;vertical-align:top}
+  .cmp thead th{color:var(--text)}
+
+  #panelThink{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .qcard{background:var(--panel);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;min-height:0}
+  .qcard .q{font-size:1.05rem;font-weight:700;margin:0 0 8px}
+  .qcard .q span{color:var(--a)}
+  .qcard .ans{background:#10263a;border-left:6px solid var(--ok);border-radius:8px;padding:7px 10px;margin-top:8px;line-height:1.5}
+  .qcard .ans.closed{visibility:hidden}
+  .qcard button{align-self:flex-start}
+  .tip{background:var(--panel);border-radius:10px;padding:10px 14px;line-height:1.6}
+
+  /* 기준(1366×768)보다 낮은 화면: 스크롤 허용 */
+  @media (max-height:720px){
+    html,body{overflow:auto;height:auto}
+    body{height:auto}
+    main{flex:none;height:680px}
+  }
+  /* 좁은 화면: 한 줄로 쌓기 */
+  @media (max-width:1180px){
+    html,body{overflow:auto;height:auto}
+    body{height:auto}
+    main{flex:none;height:auto}
+    header.top{flex-wrap:wrap}
+    .tabs{margin-left:0;justify-content:flex-start}
+    .panel{height:auto}
+    #panelUni,#panelFall,#panelMass,#panelConcept,#panelThink{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+    #panelConcept .wide{grid-template-columns:1fr}
+    .col>.card,.col>.row2,.col>.explain{flex:none !important}
+    .cv{flex:none;height:300px}
+    .cv.tall{height:560px}
+    .svgbox{flex:none;height:170px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">
+    <h1>등속 운동과 자유 낙하 운동</h1>
+    <div class="sub">시간에 따라 속력은 어떻게 변할까?</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="실험 탭">
+    <button class="tab" id="tabUni" role="tab" aria-selected="true" aria-controls="panelUni">① 등속 운동</button>
+    <button class="tab" id="tabFall" role="tab" aria-selected="false" aria-controls="panelFall">② 자유 낙하</button>
+    <button class="tab" id="tabMass" role="tab" aria-selected="false" aria-controls="panelMass">③ 질량과 낙하</button>
+    <button class="tab" id="tabConcept" role="tab" aria-selected="false" aria-controls="panelConcept">④ 개념 정리</button>
+    <button class="tab" id="tabThink" role="tab" aria-selected="false" aria-controls="panelThink">⑤ 생각해 보기</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ ① 등속 운동 ============ -->
+  <section class="panel" id="panelUni" role="tabpanel" aria-labelledby="tabUni">
+    <div class="col">
+      <div class="card" style="flex:0.62">
+        <div class="btns sp"><h3>다중 섬광 사진 (일정한 시간 간격으로 찍은 위치)</h3><span class="small">공은 실제보다 크게 그렸어요</span></div>
+        <div class="cv"><canvas id="cvTrack" aria-label="등속 운동하는 두 물체의 다중 섬광 사진"></canvas></div>
+      </div>
+      <div class="row2 grow">
+        <div class="card">
+          <h3>시간-이동 거리 그래프</h3>
+          <div class="cv"><canvas id="cvSt" aria-label="시간-이동 거리 그래프"></canvas></div>
+          <div class="small" style="margin-top:4px">기울기 = 속력. 그래프는 물체가 지나간 길의 모양이 아니에요.</div>
+        </div>
+        <div class="card">
+          <h3>시간-속력 그래프</h3>
+          <div class="cv"><canvas id="cvVt" aria-label="시간-속력 그래프"></canvas></div>
+          <div class="btns" style="margin-top:4px">
+            <span class="small">넓이 보기</span>
+            <div class="seg" role="group" aria-label="넓이 보기">
+              <button class="b" id="areaOff">끔</button><button class="b" id="areaA">A</button><button class="b" id="areaB">B</button>
+            </div>
+            <span class="small" id="areaMsg"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="vA"><span class="cA">물체 A의 속력</span>: <span class="val" id="vAval"></span></label>
+        <input type="range" id="vA" min="1" max="4" step="0.5" value="2">
+        <label for="vB"><span class="cB">물체 B의 속력</span>: <span class="val" id="vBval"></span></label>
+        <input type="range" id="vB" min="1" max="4" step="0.5" value="4">
+        <div class="btns" style="margin:4px 0">
+          <b>섬광 간격</b>
+          <div class="seg" role="group" aria-label="섬광 간격">
+            <button class="b" id="uDt05">0.5초</button><button class="b" id="uDt1">1초</button>
+          </div>
+        </div>
+        <label for="uTime">시간: <span class="val" id="uTval"></span></label>
+        <input type="range" id="uTime" min="0" max="5" step="0.1" value="0">
+        <div class="btns" style="margin-top:4px">
+          <button class="b primary" id="uPlay">시작</button>
+          <button class="b" id="uReset">처음으로</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>측정값</th><th class="num cA">A</th><th class="num cB">B</th></tr></thead>
+          <tbody>
+            <tr><th>속력</th><td class="num" id="outVA"></td><td class="num" id="outVB"></td></tr>
+            <tr><th>걸린 시간</th><td class="num" id="outTA"></td><td class="num" id="outTB"></td></tr>
+            <tr><th>이동 거리</th><td class="num" id="outSA"></td><td class="num" id="outSB"></td></tr>
+            <tr><th>섬광 사이 간격</th><td class="num" id="outGA"></td><td class="num" id="outGB"></td></tr>
+          </tbody>
+        </table>
+        <div class="small" style="margin-top:4px">속력을 바꾸면 처음부터 그 속력으로 움직인 것으로 다시 계산해요.</div>
+      </div>
+      <div class="explain grow" id="uMsg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ ② 자유 낙하 ============ -->
+  <section class="panel hidden" id="panelFall" role="tabpanel" aria-labelledby="tabFall">
+    <div class="card">
+      <h3>진공에서 떨어지는 공 (높이 44.1 m)</h3>
+      <div class="cv tall"><canvas id="cvFall" aria-label="자유 낙하 하는 공의 다중 섬광 사진"></canvas></div>
+      <div class="small" style="margin-top:4px">공은 실제보다 크게 그렸고, 눈금은 공의 중심 위치예요.</div>
+    </div>
+    <div class="col">
+      <div class="card grow">
+        <div class="btns sp" style="margin-bottom:4px">
+          <h3 style="margin:0">시간-속력 그래프</h3>
+          <button class="b active" id="fStep" aria-pressed="true">1초마다 증가량</button>
+        </div>
+        <div class="cv"><canvas id="cvFallVt" aria-label="자유 낙하의 시간-속력 그래프"></canvas></div>
+        <div class="small" style="margin-top:4px">흐린 선은 3초까지 이어 그린 것이에요.</div>
+      </div>
+      <div class="explain" id="fMsg" aria-live="polite" style="min-height:104px"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <label for="fTime">시간: <span class="val" id="fTval"></span></label>
+        <input type="range" id="fTime" min="0" max="3" step="0.05" value="0">
+        <div class="btns" style="margin:4px 0">
+          <button class="b primary" id="fPlay">시작</button>
+          <button class="b" id="fReset">처음으로</button>
+        </div>
+        <div class="btns" style="margin-top:4px">
+          <b>섬광 간격</b>
+          <div class="seg" role="group" aria-label="섬광 간격"><button class="b" id="fDt025">0.25초</button><button class="b" id="fDt05">0.5초</button></div>
+        </div>
+        <div class="btns" style="margin-top:6px">
+          <b>재생 속도</b>
+          <div class="seg" role="group" aria-label="재생 속도"><button class="b" id="fSpd1">1배</button><button class="b" id="fSpd05">0.5배</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>시간</th><td class="num" id="outFt"></td></tr>
+          <tr><th>속력</th><td class="num" id="outFv"></td></tr>
+          <tr><th>낙하 거리</th><td class="num" id="outFy"></td></tr>
+        </table>
+      </div>
+      <div class="card grow">
+        <h3>1초 구간마다 비교하기</h3>
+        <table>
+          <thead><tr><th>구간</th><th class="num">속력 증가량</th><th class="num">구간 거리</th></tr></thead>
+          <tbody>
+            <tr><th>0~1초</th><td class="num" id="outDv1"></td><td class="num" id="outDy1"></td></tr>
+            <tr><th>1~2초</th><td class="num" id="outDv2"></td><td class="num" id="outDy2"></td></tr>
+            <tr><th>2~3초</th><td class="num" id="outDv3"></td><td class="num" id="outDy3"></td></tr>
+          </tbody>
+        </table>
+        <div class="small" id="fTabMsg" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ 질량과 낙하 ============ -->
+  <section class="panel hidden" id="panelMass" role="tabpanel" aria-labelledby="tabMass">
+    <div class="card">
+      <h3 id="mTitle"></h3>
+      <div class="cv tall"><canvas id="cvMass" aria-label="두 물체의 낙하 비교"></canvas></div>
+      <div class="small" id="mDrawNote" style="margin-top:4px"></div>
+    </div>
+    <div class="col">
+      <div class="card grow">
+        <h3>시간-속력 그래프</h3>
+        <div class="cv"><canvas id="cvMassVt" aria-label="두 물체의 시간-속력 그래프"></canvas></div>
+        <div class="legend"><span><span class="ln" style="border-color:var(--a)"></span><span id="legA"></span></span>
+          <span><span class="ln" id="legBln" style="border-color:var(--b)"></span><span id="legB"></span></span><span id="mOver"></span></div>
+      </div>
+      <div class="explain" id="mMsg" aria-live="polite" style="min-height:150px"></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="btns" style="margin-bottom:6px">
+          <div class="seg" role="group" aria-label="비교 대상"><button class="b" id="mBalls">크기가 같은 두 공</button><button class="b" id="mFeather">쇠구슬과 깃털</button></div>
+        </div>
+        <div class="btns" style="margin-bottom:6px">
+          <b>환경</b>
+          <div class="seg" role="group" aria-label="환경"><button class="b" id="mVac">진공</button><button class="b" id="mAir">공기 중</button></div>
+        </div>
+        <div class="row2" style="margin-bottom:6px">
+          <div><label for="mA" class="cA">A의 질량</label><select id="mA"></select></div>
+          <div><label for="mB" class="cB">B의 질량</label><select id="mB"></select></div>
+        </div>
+        <div class="btns" style="margin-bottom:4px">
+          <b>높이</b>
+          <div class="seg" role="group" aria-label="높이"><button class="b" id="mH1">4.9 m</button><button class="b" id="mH2">19.6 m</button><button class="b" id="mH3">44.1 m</button></div>
+        </div>
+        <label for="mTime">시간: <span class="val" id="mTval"></span></label>
+        <input type="range" id="mTime" min="0" max="2" step="0.01" value="0">
+        <div class="btns" style="margin-top:4px">
+          <button class="b primary" id="mPlay">동시에 놓기</button>
+          <button class="b" id="mReset">처음으로</button>
+          <div class="seg" role="group" aria-label="재생 속도"><button class="b" id="mSpd1">1배</button><button class="b" id="mSpd05">0.5배</button></div>
+        </div>
+      </div>
+      <div class="card grow">
+        <table>
+          <thead><tr><th>측정값</th><th class="num cA" id="thA"></th><th class="num cB" id="thB"></th></tr></thead>
+          <tbody>
+            <tr><th>중력</th><td class="num" id="outWA"></td><td class="num" id="outWB"></td></tr>
+            <tr><th>현재 속력</th><td class="num" id="outMvA"></td><td class="num" id="outMvB"></td></tr>
+            <tr><th>낙하 시간</th><td class="num" id="outMtA"></td><td class="num" id="outMtB"></td></tr>
+            <tr><th>닿기 직전 속력</th><td class="num" id="outMeA"></td><td class="num" id="outMeB"></td></tr>
+          </tbody>
+        </table>
+        <div class="small" id="mNote" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ④ 개념 정리 ============ -->
+  <section class="panel hidden" id="panelConcept" role="tabpanel" aria-labelledby="tabConcept">
+    <div class="card">
+      <h3>등속 운동: 속력이 변하지 않는 운동</h3>
+      <div><span class="formula">속력(m/s) = 이동 거리(m) ÷ 걸린 시간(s)</span></div>
+      <ul style="margin-top:6px">
+        <li>예: 무빙워크, 에스컬레이터, 컨베이어</li>
+        <li>평균 속력 = 전체 이동 거리 ÷ 걸린 시간</li>
+        <li>1 m/s = 3.6 km/h</li>
+      </ul>
+      <div class="svgbox"><svg preserveAspectRatio="xMidYMid meet" viewBox="0 0 390 170" role="img" aria-label="등속 운동의 두 그래프">
+        <g fill="none" stroke="#b7c6d6" stroke-width="2"><path d="M30 24V140H175"/><path d="M225 24V140H370"/></g>
+        <path d="M30 140L160 40" stroke="#ffb547" stroke-width="4"/>
+        <rect x="225" y="70" width="110" height="70" fill="#ffb547" opacity="0.3"/>
+        <path d="M225 70H360" stroke="#ffb547" stroke-width="4"/>
+        <g fill="#eef4fb" font-size="14"><text x="30" y="16">이동 거리</text><text x="225" y="16">속력</text>
+          <text x="175" y="158" text-anchor="end">시간</text><text x="370" y="158" text-anchor="end">시간</text>
+          <text x="104" y="124">기울기 = 속력</text><text x="280" y="102" text-anchor="middle">넓이</text><text x="280" y="121" text-anchor="middle">= 이동 거리</text></g>
+      </svg></div>
+    </div>
+    <div class="card">
+      <h3>자유 낙하 운동: 중력만 받아 떨어지는 운동</h3>
+      <div><span class="formula">속력(m/s) = 9.8 × 시간(s)</span> <span class="small">가만히 놓은 경우</span></div>
+      <ul style="margin-top:6px">
+        <li>운동 방향으로 일정한 중력이 계속 작용해서 속력이 <b>1초마다 9.8 m/s씩</b> 증가해요.</li>
+        <li><b>중력의 크기(N) = 9.8 × 질량(kg)</b></li>
+        <li><b>진공</b>: 질량과 관계없이 동시에 떨어져요.</li>
+        <li><b>공기 중</b>: 공기 저항이 운동 방향과 반대로 작용해요. 그 영향이 큰 물체가 늦게 떨어져요.</li>
+      </ul>
+      <div class="svgbox"><svg preserveAspectRatio="xMidYMid meet" viewBox="0 0 390 150" role="img" aria-label="자유 낙하의 시간-속력 그래프">
+        <path d="M70 22V120H350" fill="none" stroke="#b7c6d6" stroke-width="2"/>
+        <path d="M70 120L310 30" stroke="#59c3ff" stroke-width="4"/>
+        <path d="M70 120H150V90H230V60H310V30" stroke="#7fe0a8" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+        <g fill="#eef4fb" font-size="14"><text x="70" y="16">속력(m/s)</text>
+          <text x="62" y="95" text-anchor="end">9.8</text><text x="62" y="65" text-anchor="end">19.6</text><text x="62" y="35" text-anchor="end">29.4</text>
+          <text x="150" y="138" text-anchor="middle">1</text><text x="230" y="138" text-anchor="middle">2</text><text x="310" y="138" text-anchor="middle">3</text><text x="334" y="138">시간(s)</text></g>
+      </svg></div>
+    </div>
+    <div class="card">
+      <h3>두 운동 비교하기</h3>
+      <table class="cmp">
+        <thead><tr><th></th><th>등속 운동</th><th>자유 낙하 운동</th></tr></thead>
+        <tbody>
+          <tr><th>속력</th><td>일정하다</td><td>일정하게 증가한다</td></tr>
+          <tr><th>섬광 사진의 간격</th><td>일정하다</td><td>점점 넓어진다</td></tr>
+          <tr><th>시간-속력 그래프</th><td>시간축에 나란한 직선</td><td>원점을 지나는 기울어진 직선</td></tr>
+          <tr><th>운동 방향으로 작용하는 힘</th><td>마찰이나 공기 저항이 없다면 필요 없다</td><td>중력(크기 일정)</td></tr>
+        </tbody>
+      </table>
+      <div class="more">
+        <b style="color:var(--ok)">더 알아보기 (참고용)</b><br>
+        낙하 거리는 시간-속력 그래프 아래 삼각형의 넓이예요.<br>
+        <span class="formula">낙하 거리 = ½ × 9.8 × 시간²</span><br>
+        <span class="small">공기 중에서는 빨라질수록 공기 저항이 커져요. 중력과 크기가 같아지면 일정한 속력(종단 속력)으로 떨어져요.</span>
+      </div>
+    </div>
+    <div class="wide">
+      <div class="miscon"><b>오해 ① "무거운 물체가 항상 먼저 떨어진다"</b><br>진공에서는 질량과 관계없이 동시에 떨어져요. 공기 중에서 차이가 나는 까닭은 공기 저항 때문이에요.</div>
+      <div class="miscon"><b>오해 ② "진공이나 달에는 중력이 없다"</b><br>공기가 없어도 중력은 작용해요. 공기가 거의 없는 달에서 놓은 망치와 깃털도 동시에 바닥에 닿았어요.</div>
+      <div class="miscon"><b>오해 ③ "자유 낙하 하면 1초마다 9.8 m씩 떨어진다"</b><br>1초마다 9.8 m/s씩 늘어나는 것은 속력이에요. 첫 1초 동안 떨어진 거리는 4.9 m이고, 점점 늘어나요.</div>
+    </div>
+  </section>
+
+  <!-- ============ ⑤ 생각해 보기 ============ -->
+  <section class="panel hidden" id="panelThink" role="tabpanel" aria-labelledby="tabThink">
+    <div class="qcard"><p class="q"><span>Q1.</span> A는 2 m/s, B는 4 m/s로 등속 운동해요. 5초 동안 이동한 거리와 시간-이동 거리 그래프는 어떻게 다를까요?</p>
+      <button class="b" id="btnAns1" aria-controls="ans1">답 보기</button>
+      <div class="ans closed" id="ans1">A는 10 m, B는 20 m 이동해요. 두 그래프 모두 원점을 지나는 직선이고, B의 기울기가 A의 2배예요.</div></div>
+    <div class="qcard"><p class="q"><span>Q2.</span> 등속 운동의 시간-속력 그래프에서 이동 거리를 어떻게 구할까요?</p>
+      <button class="b" id="btnAns2" aria-controls="ans2">답 보기</button>
+      <div class="ans closed" id="ans2">그래프 아래 직사각형의 넓이(속력 × 시간)를 구해요. 3 m/s로 4초 동안 움직였다면 3 × 4 = 12 m예요.</div></div>
+    <div class="qcard"><p class="q"><span>Q3.</span> 진공에서 가만히 놓은 공의 2초 후, 3초 후 속력은 얼마일까요? 그 1초 동안 속력은 얼마나 늘어났을까요?</p>
+      <button class="b" id="btnAns3" aria-controls="ans3">답 보기</button>
+      <div class="ans closed" id="ans3">19.6 m/s와 29.4 m/s예요. 늘어난 속력은 9.8 m/s이고, 어느 1초 동안이든 같아요.</div></div>
+    <div class="qcard"><p class="q"><span>Q4.</span> 진공에서 질량 4 kg인 공과 0.01 kg인 공을 같은 높이에서 동시에 놓으면 어떻게 될까요?</p>
+      <button class="b" id="btnAns4" aria-controls="ans4">답 보기</button>
+      <div class="ans closed" id="ans4">동시에 닿아요. 무거운 공은 중력이 400배 크지만 질량도 400배여서 속력이 똑같이 변해요.</div></div>
+    <div class="qcard"><p class="q"><span>Q5.</span> 같은 종이 두 장 중 한 장만 구겨서 공기 중에서 동시에 떨어뜨리면 어떻게 될까요?</p>
+      <button class="b" id="btnAns5" aria-controls="ans5">답 보기</button>
+      <div class="ans closed" id="ans5">질량은 같지만 펼친 종이가 공기 저항의 영향을 더 크게 받아 늦게 떨어져요. 진공이라면 동시에 떨어져요.</div></div>
+    <div class="tip"><b class="cA">실험으로 확인해 보기</b><br>
+      Q1, Q2는 ① 탭에서 속력을 바꾸고 [넓이 보기]를 눌러 확인해 보세요.<br>
+      Q3은 ② 탭에서 시간을 1초씩 옮기며 속력을 읽어 보세요.<br>
+      Q4는 ③ 탭에서 진공과 공기 중을 바꾸어 결과를 비교해 보세요.</div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ================= 계산 (그리기와 분리) ================= */
+const G = 9.8, U_END = 5, F_END = 3;
+const K_DRAG = 0.5 * 1.2 * 0.47 * Math.PI * 0.05 * 0.05; // 공기 밀도, 구의 저항 계수, 반지름 5 cm
+const VT_FEATHER = 1.5;
+function clamp(x, a, b){ return Math.min(b, Math.max(a, x)); }
+function uniformS(v, t){ return v * t; }
+function fallV(t){ return G * t; }
+function fallY(t){ return 0.5 * G * t * t; }
+function termV(m){ return Math.sqrt(m * G / K_DRAG); }
+// body: { m, vt }  m은 깃털일 때 null
+function dropTime(body, h, air){
+  if (!air) return Math.sqrt(2 * h / G);
+  return body.vt / G * Math.acosh(Math.exp(G * h / (body.vt * body.vt)));
+}
+function dropV(body, t, air){ return air ? body.vt * Math.tanh(G * t / body.vt) : fallV(t); }
+function dropY(body, t, air){ return air ? body.vt * body.vt / G * Math.log(Math.cosh(G * t / body.vt)) : fallY(t); }
+function dragRatio(body, t, air){ return air ? Math.pow(dropV(body, t, air) / body.vt, 2) : 0; } // 공기 저항 / 중력
+
+/* ================= 숫자 표시 ================= */
+function rnd(x, d){ const k = Math.pow(10, d); return Math.round(x * k + 1e-7) / k; }
+// 정확히 떨어지면 그대로, 아니면 "약"을 붙여 d자리로 표시
+function num(x, d){ const r = rnd(x, d); return (Math.abs(r - x) > 1e-7 ? "약 " : "") + r.toFixed(d); }
+// 소수 첫째 자리까지, 둘째 자리가 있으면 둘째 자리까지(반올림 없이 정확한 값)
+function exact(x){ const r1 = rnd(x, 1); return Math.abs(r1 - x) < 1e-7 ? r1.toFixed(1) : num(x, 2); }
+function trim(x){ return String(+x.toFixed(4)); }
+function fN(x){ return x >= 1 ? "약 " + x.toFixed(1) : x < 0.01 ? "0.01보다 작은" : "약 " + String(+x.toPrecision(2)); }
+
+/* ================= 상태 ================= */
+const S = {
+  tab: "Uni",
+  u: { vA: 2, vB: 4, dt: 1, t: 0, play: false, area: "off" },
+  f: { dt: 0.5, t: 0, play: false, spd: 1, step: true },
+  m: { kind: "balls", mA: 4, mB: 0.01, h: 19.6, air: false, t: 0, play: false, spd: 1 }
+};
+const $ = id => document.getElementById(id);
+const COL = { a: "#ffb547", b: "#59c3ff", grav: "#7fe0a8", drag: "#ff8d9a", text: "#eef4fb", muted: "#b7c6d6", grid: "#24384b", axis: "#8fa5bb" };
+const FONT = '14px "Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+
+function massSetup(){
+  const m = S.m, f = m.kind === "feather";
+  const A = f ? { m: 4, vt: termV(4), name: "쇠구슬" } : { m: m.mA, vt: termV(m.mA), name: "공 A" };
+  const B = f ? { m: null, vt: VT_FEATHER, name: "깃털" } : { m: m.mB, vt: termV(m.mB), name: "공 B" };
+  const h = f ? 4.9 : m.h;
+  A.T = dropTime(A, h, m.air); B.T = dropTime(B, h, m.air);
+  A.vEnd = dropV(A, A.T, m.air); B.vEnd = dropV(B, B.T, m.air);
+  return { A, B, h, feather: f, air: m.air, Tmax: Math.max(A.T, B.T), same: !m.air || (!f && m.mA === m.mB) };
+}
+
+/* ================= 그리기 도구 ================= */
+function fit(cv){
+  const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.font = FONT; c.textBaseline = "middle"; c.lineCap = "butt";
+  return { c, W: w, H: h };
+}
+function text(c, s, x, y, col, align){ c.fillStyle = col || COL.text; c.textAlign = align || "left"; c.fillText(s, x, y); }
+function line(c, x1, y1, x2, y2, col, w, dash){
+  c.strokeStyle = col; c.lineWidth = w || 1; c.setLineDash(dash || []);
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]);
+}
+function ball(c, x, y, r, col, alpha){
+  c.globalAlpha = alpha === undefined ? 1 : alpha;
+  c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+}
+function arrow(c, x, y, len, dir, col, w){ // dir: +1 아래, -1 위
+  if (len < 1) return;
+  const head = Math.min(12, len * 0.6), y2 = y + dir * len;
+  line(c, x, y, x, y2 - dir * head, col, w || 5);
+  c.fillStyle = col; c.beginPath(); c.moveTo(x, y2);
+  c.lineTo(x - head * 0.65, y2 - dir * head); c.lineTo(x + head * 0.65, y2 - dir * head); c.fill();
+}
+// 그래프 틀. 돌려주는 X, Y로 값 → 픽셀 변환
+function axes(g, o){
+  const { c, W, H } = g, L = 44, R = o.right || 22, T = 32, B = 48;
+  const pw = Math.max(10, W - L - R), ph = Math.max(10, H - T - B);
+  const X = v => L + v / o.xmax * pw, Y = v => T + ph - v / o.ymax * ph;
+  for (let v = 0; v <= o.ymax + 1e-9; v += o.ystep){ line(c, L, Y(v), L + pw, Y(v), COL.grid, 1); text(c, trim(v), L - 11, Y(v), COL.muted, "right"); }
+  for (let v = 0; v <= o.xmax + 1e-9; v += o.xstep){ line(c, X(v), T, X(v), T + ph, COL.grid, 1); text(c, trim(v), X(v), T + ph + 18, COL.muted, "center"); }
+  line(c, L, T, L, T + ph, COL.axis, 2); line(c, L, T + ph, L + pw, T + ph, COL.axis, 2);
+  text(c, o.yl, 6, 12, COL.text); text(c, "시간(s)", L + pw, H - 10, COL.text, "right");
+  return { c, X, Y };
+}
+function curve(p, f, t0, t1, col, w, dash, alpha){
+  const c = p.c, n = 80;
+  if (t1 <= t0) return;
+  c.globalAlpha = alpha || 1; c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []);
+  c.beginPath();
+  for (let i = 0; i <= n; i++){ const t = t0 + (t1 - t0) * i / n; if (i) c.lineTo(p.X(t), p.Y(f(t))); else c.moveTo(p.X(t), p.Y(f(t))); }
+  c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+}
+// 겹쳐도 둘 다 보이도록 A는 큰 고리, B는 작은 점
+function dots(p, ax, ay, bx, by){
+  const c = p.c;
+  c.strokeStyle = COL.a; c.lineWidth = 3; c.beginPath(); c.arc(p.X(ax), p.Y(ay), 8, 0, Math.PI * 2); c.stroke();
+  ball(c, p.X(bx), p.Y(by), 4.5, COL.b);
+}
+
+/* ================= ① 등속 운동 ================= */
+function drawTrack(){
+  const g = fit($("cvTrack")); if (!g) return;
+  const { c, W, H } = g, u = S.u, L = 62, R = 26, r = 7;
+  const X = m => L + m / 20 * (W - L - R);
+  const yAx = H - 38, rowH = yAx / 2, rows = [["A", u.vA, COL.a, rowH * 0.66], ["B", u.vB, COL.b, rowH * 1.66]];
+  for (let m = 0; m <= 20; m += 1){
+    const big = m % 5 === 0;
+    if (big) line(c, X(m), 6, X(m), yAx, COL.grid, 1);
+    line(c, X(m), yAx, X(m), yAx + (big ? 8 : 4), COL.axis, big ? 2 : 1);
+    if (big) text(c, m + (m === 20 ? " m" : ""), X(m), yAx + 20, COL.muted, "center");
+  }
+  line(c, X(0), yAx, X(20), yAx, COL.axis, 2);
+  for (const [name, v, col, y] of rows){
+    text(c, "물체 " + name, 8, y, col);
+    line(c, X(0), y + r + 1, X(20), y + r + 1, "#53697f", 2);
+    const n = Math.floor(u.t / u.dt + 1e-6);
+    for (let k = 0; k <= n; k++) ball(c, X(v * k * u.dt), y, r, col, 0.45);
+    if (n >= 1){ // 첫 번째 간격 표시
+      const x1 = X(0), x2 = X(v * u.dt), yb = y - r - 7;
+      line(c, x1, yb, x2, yb, COL.text, 1.5); line(c, x1, yb - 4, x1, yb + 4, COL.text, 1.5); line(c, x2, yb - 4, x2, yb + 4, COL.text, 1.5);
+      text(c, "간격 " + exact(v * u.dt) + " m", x1, yb - 14, COL.text);
+    }
+    ball(c, X(uniformS(v, u.t)), y, r, col);
+    c.strokeStyle = "#ffffff"; c.lineWidth = 2; c.beginPath(); c.arc(X(uniformS(v, u.t)), y, r, 0, Math.PI * 2); c.stroke();
+  }
+}
+function drawUniGraphs(){
+  const u = S.u, same = u.vA === u.vB;
+  const specs = [
+    ["cvSt", { xmax: 5, xstep: 1, ymax: 20, ystep: 5, yl: "이동 거리(m)", right: 46 }, v => t => uniformS(v, t)],
+    ["cvVt", { xmax: 5, xstep: 1, ymax: 5, ystep: 1, yl: "속력(m/s)", right: 46 }, v => () => v]
+  ];
+  for (const [id, o, mk] of specs){
+    const g = fit($(id)); if (!g) continue;
+    const p = axes(g, o), fA = mk(u.vA), fB = mk(u.vB);
+    if (id === "cvVt" && u.area !== "off" && u.t > 0){
+      const v = u.area === "A" ? u.vA : u.vB;
+      p.c.globalAlpha = 0.35; p.c.fillStyle = u.area === "A" ? COL.a : COL.b;
+      p.c.fillRect(p.X(0), p.Y(v), p.X(u.t) - p.X(0), p.Y(0) - p.Y(v)); p.c.globalAlpha = 1;
+    }
+    curve(p, fA, 0, 5, COL.a, 2, null, 0.35); if (!same) curve(p, fB, 0, 5, COL.b, 2, null, 0.35);
+    curve(p, fA, 0, u.t, COL.a, 4); curve(p, fB, 0, u.t, COL.b, 4, same ? [9, 9] : null);
+    if (u.t > 0) line(p.c, p.X(u.t), p.Y(0), p.X(u.t), p.Y(o.ymax), COL.muted, 1, [3, 4]);
+    dots(p, u.t, fA(u.t), u.t, fB(u.t));
+    if (same) text(p.c, "A, B", p.X(5) + 11, p.Y(fA(5)), COL.text);
+    else { text(p.c, "A", p.X(5) + 13, p.Y(fA(5)), COL.a); text(p.c, "B", p.X(5) + 13, p.Y(fB(5)), COL.b); }
+  }
+}
+function renderUni(){
+  const u = S.u, tq = rnd(u.t, 1), same = u.vA === u.vB;
+  $("vAval").textContent = u.vA.toFixed(1) + " m/s"; $("vBval").textContent = u.vB.toFixed(1) + " m/s";
+  $("uTval").textContent = tq.toFixed(1) + " s"; $("uTime").value = tq;
+  $("vA").value = u.vA; $("vB").value = u.vB;
+  $("outVA").textContent = u.vA.toFixed(1) + " m/s"; $("outVB").textContent = u.vB.toFixed(1) + " m/s";
+  $("outTA").textContent = $("outTB").textContent = tq.toFixed(1) + " s";
+  $("outSA").textContent = exact(uniformS(u.vA, tq)) + " m"; $("outSB").textContent = exact(uniformS(u.vB, tq)) + " m";
+  $("outGA").textContent = exact(u.vA * u.dt) + " m"; $("outGB").textContent = exact(u.vB * u.dt) + " m";
+  on("uDt05", u.dt === 0.5); on("uDt1", u.dt === 1);
+  on("areaOff", u.area === "off"); on("areaA", u.area === "A"); on("areaB", u.area === "B");
+  const av = u.area === "A" ? u.vA : u.vB;
+  $("areaMsg").textContent = u.area === "off" ? "넓이 = 이동 거리" : av.toFixed(1) + " × " + tq.toFixed(1) + " = " + exact(av * tq) + " m";
+  $("uPlay").textContent = u.play ? "멈춤" : "시작";
+  let m;
+  const cmp = same
+    ? "두 물체의 속력이 같아서 섬광 간격이 같고, <b>두 물체의 그래프가 겹쳐요</b> (실선 A, 점선 B)."
+    : "속력이 더 빠른 물체 <b>" + (u.vA > u.vB ? "A" : "B") + "</b>는 섬광 간격이 더 넓고, 시간-이동 거리 그래프의 기울기가 더 커요.";
+  if (tq === 0) m = "[시작]을 누르거나 시간 슬라이더를 움직여 보세요. 두 물체는 출발할 때부터 일정한 속력으로 움직여요.<br>" + cmp;
+  else m = tq.toFixed(1) + "초 동안 A는 " + exact(u.vA * tq) + " m, B는 " + exact(u.vB * tq) + " m 이동했어요.<br>" + cmp +
+    "<br>속력이 일정하므로 이웃한 위치 사이 간격이 모두 같고, 시간-속력 그래프는 시간축에 나란해요.";
+  setHTML("uMsg", m);
+  drawTrack(); drawUniGraphs();
+}
+
+/* ================= ② 자유 낙하 ================= */
+function drawFall(){
+  const g = fit($("cvFall")); if (!g) return;
+  const { c, W, H } = g, f = S.f, r = 8, T = 28, B = 34, x0 = 88;
+  const Y = m => T + m / 44.1 * (H - T - B);
+  text(c, "낙하 거리(m)", 6, 10, COL.muted);
+  for (const m of [0, 10, 20, 30, 40, 44.1]){ line(c, 44, Y(m), x0 + 26, Y(m), "#2c4359", 1); text(c, trim(m), 38, Y(m), COL.muted, "right"); }
+  line(c, 44, Y(0), 44, Y(44.1), COL.axis, 2);
+  c.fillStyle = "#53697f"; c.fillRect(44, Y(44.1) + r, W - 52, 5);
+  text(c, "바닥", W - 12, Y(44.1) + r + 15, COL.muted, "right");
+  const n = Math.floor(f.t / f.dt + 1e-6);
+  for (let k = 0; k <= n; k++){
+    const t = k * f.dt, y = Y(fallY(t));
+    ball(c, x0, y, r, COL.b, 0.42);
+    if (Math.abs(t * 2 - Math.round(t * 2)) < 1e-6) // 라벨은 0.5초마다
+      text(c, t.toFixed(1) + "초  " + num(fallY(t), 2) + " m", x0 + 32, y - (k === 0 ? 7 : 0) + (t === 0.5 ? 4 : 0), COL.text);
+  }
+  const y = Y(fallY(f.t));
+  ball(c, x0, y, r, COL.b); c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(x0, y, r, 0, Math.PI * 2); c.stroke();
+  // 확대한 공: 화살표
+  const bw = 158, bx = W - bw - 8, bh = 262, by = Math.max(40, Math.min(70, H - bh - 60)), mid = by + 62;
+  c.fillStyle = "#142331"; c.strokeStyle = "#3b536b"; c.lineWidth = 1; c.beginPath(); c.rect(bx, by, bw, bh); c.fill(); c.stroke();
+  text(c, "지금 공의 모습(확대)", bx + bw / 2, by + 16, COL.text, "center");
+  const xg = bx + 42, xv = bx + 114;
+  arrow(c, xg, mid + 14, 70, 1, COL.grav);
+  arrow(c, xv, mid + 14, fallV(f.t) / 29.4 * 110, 1, COL.a);
+  ball(c, bx + bw / 2, mid - 2, 17, COL.b);
+  line(c, xg, mid + 15, xv, mid + 15, "#53697f", 1, [3, 3]);
+  text(c, "중력", xg, by + bh - 40, COL.grav, "center"); text(c, "(일정)", xg, by + bh - 20, COL.grav, "center");
+  text(c, "속력", xv, by + bh - 40, COL.a, "center"); text(c, f.t < 0.025 ? "0 m/s" : "(빨라짐)", xv, by + bh - 20, COL.a, "center");
+}
+function drawFallGraph(){
+  const g = fit($("cvFallVt")); if (!g) return;
+  const f = S.f, p = axes(g, { xmax: 3, xstep: 0.5, ymax: 30, ystep: 5, yl: "속력(m/s)", right: 76 });
+  if (f.step) for (let k = 0; k < 3; k++){
+    const v0 = fallV(k), v1 = fallV(k + 1);
+    line(p.c, p.X(k), p.Y(v0), p.X(k + 1), p.Y(v0), COL.grav, 2, [5, 4]); line(p.c, p.X(k + 1), p.Y(v0), p.X(k + 1), p.Y(v1), COL.grav, 3);
+    text(p.c, "+9.8 m/s", p.X(k + 1) + 7, p.Y((v0 + v1) / 2) + 6, COL.grav);
+  }
+  curve(p, fallV, 0, 3, COL.b, 2, null, 0.4); curve(p, fallV, 0, f.t, COL.b, 4);
+  if (f.t > 0){ line(p.c, p.X(0), p.Y(fallV(f.t)), p.X(f.t), p.Y(fallV(f.t)), COL.muted, 1, [3, 4]); line(p.c, p.X(f.t), p.Y(0), p.X(f.t), p.Y(fallV(f.t)), COL.muted, 1, [3, 4]); }
+  ball(p.c, p.X(f.t), p.Y(fallV(f.t)), 7, "#ffffff"); ball(p.c, p.X(f.t), p.Y(fallV(f.t)), 5, COL.b);
+}
+function renderFall(){
+  const f = S.f, tq = rnd(Math.round(f.t / 0.05) * 0.05, 2), v = fallV(tq), y = fallY(tq);
+  $("fTval").textContent = tq.toFixed(2) + " s"; $("fTime").value = tq;
+  $("outFt").textContent = tq.toFixed(2) + " s"; $("outFv").textContent = exact(v) + " m/s"; $("outFy").textContent = num(y, 2) + " m";
+  for (let k = 1; k <= 3; k++){
+    const done = tq >= k;
+    $("outDv" + k).textContent = done ? "+" + (fallV(k) - fallV(k - 1)).toFixed(1) + " m/s" : "–";
+    $("outDy" + k).textContent = done ? (fallY(k) - fallY(k - 1)).toFixed(1) + " m" : "–";
+  }
+  $("fTabMsg").textContent = tq < 1 ? "1초가 지날 때마다 표가 채워져요."
+    : tq < 2 ? "첫 1초 동안 떨어진 거리는 9.8 m가 아니라 4.9 m예요."
+    : "속력 증가량은 매초 같지만, 1초 동안 떨어진 거리는 점점 늘어나요.";
+  on("fDt025", f.dt === 0.25); on("fDt05", f.dt === 0.5); on("fSpd1", f.spd === 1); on("fSpd05", f.spd === 0.5); on("fStep", f.step);
+  $("fPlay").textContent = f.play ? "멈춤" : "시작";
+  setHTML("fMsg", tq === 0 ? "공을 가만히 놓는 순간이에요. 속력은 0이지만 <b>중력은 이미 작용</b>하고 있어요."
+    : (tq >= 3 ? "<b>바닥에 닿기 직전</b>이에요. " : "") + "속력 = 9.8 × " + tq.toFixed(2) + " = <b>" + exact(v) + " m/s</b><br>" +
+      "크기가 일정한 중력이 운동 방향으로 계속 작용해서 속력이 일정하게 증가하고, 섬광 간격은 아래로 갈수록 넓어져요.");
+  drawFall(); drawFallGraph();
+}
+
+/* ================= ③ 질량과 낙하 ================= */
+function drawBody(c, x, y, r, feather, col){
+  if (!feather){ ball(c, x, y, r, col); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); return; }
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - r * 1.5, y + r * 0.6);
+  c.quadraticCurveTo(x - r * 0.4, y - r * 1.3, x + r * 1.5, y - r * 0.5); c.quadraticCurveTo(x + r * 0.5, y + r * 1.0, x - r * 1.5, y + r * 0.6); c.fill();
+  line(c, x - r * 1.8, y + r * 0.8, x + r * 1.2, y - r * 0.4, "#ffffff", 1.5);
+}
+function drawMass(q){
+  const g = fit($("cvMass")); if (!g) return;
+  const { c, W, H } = g, t = S.m.t, r = 12, T = 46, B = 40, L = 46, tw = 72, gap = 10;
+  const Y = m => T + m / q.h * (H - T - B);
+  const ticks = { 4.9: [0, 1, 2, 3, 4, 4.9], 19.6: [0, 5, 10, 15, 19.6], 44.1: [0, 10, 20, 30, 40, 44.1] }[q.h];
+  text(c, "낙하 거리(m)", 6, 11, COL.muted);
+  const floor = Y(q.h) + r;
+  [q.A, q.B].forEach((o, i) => {
+    const x = L + 8 + i * (tw + gap), col = i ? COL.b : COL.a;
+    c.fillStyle = q.air ? "#24506e" : "#05090d"; c.fillRect(x, T - 20, tw, floor - T + 20);
+    if (q.air){ c.fillStyle = "rgba(255,255,255,0.32)"; for (let k = 0; k < 46; k++) c.fillRect(x + 4 + (k * 29 + i * 13) % (tw - 8), T - 16 + (k * 97 + i * 31) % Math.max(1, floor - T + 12), 2, 2); }
+    c.strokeStyle = "#8fa5bb"; c.lineWidth = 2; c.strokeRect(x, T - 20, tw, floor - T + 20);
+  });
+  for (const m of ticks){ text(c, trim(m), L - 6, Y(m), COL.muted, "right"); line(c, L, Y(m), L + 8 + 2 * tw + gap, Y(m), "rgba(143,165,187,0.3)", 1); }
+  c.fillStyle = "#53697f"; c.fillRect(L, floor, 16 + 2 * tw + gap, 5);
+  [q.A, q.B].forEach((o, i) => {
+    const cx = L + 8 + i * (tw + gap) + tw / 2, col = i ? COL.b : COL.a;
+    const land = t >= o.T - 1e-9;
+    drawBody(c, cx, land ? Y(q.h) : Y(clamp(dropY(o, t, q.air), 0, q.h)), r, q.feather && i === 1, col);
+    text(c, land ? "도착" : o.name, cx, floor + 17, land ? COL.grav : col, "center");
+  });
+  // 힘 그림
+  const fx = L + 8 + 2 * tw + gap + 20, fw = W - fx - 6, rowH = (H - 14) / 2;
+  if (fw < 120) return;
+  [q.A, q.B].forEach((o, i) => {
+    const top = 4 + i * (rowH + 6), col = i ? COL.b : COL.a, land = t >= o.T - 1e-9;
+    c.fillStyle = "#142331"; c.strokeStyle = "#3b536b"; c.lineWidth = 1; c.beginPath(); c.rect(fx, top, fw, rowH); c.fill(); c.stroke();
+    text(c, o.name + (land ? ": 닿기 직전의 힘" : "에 작용하는 힘"), fx + 8, top + 15, col);
+    const cy = top + 26 + (rowH - 26) / 2, x = fx + 32, lmax = (rowH - 26) / 2 - 26;
+    const len = lmax * (0.5 + 0.5 * Math.log10((o.m || 0.01) / 0.01) / Math.log10(400));
+    const ratio = dragRatio(o, Math.min(t, o.T), q.air);
+    arrow(c, x, cy + 14, len, 1, COL.grav); arrow(c, x, cy - 14, len * ratio, -1, COL.drag);
+    drawBody(c, x, cy, 14, q.feather && i === 1, col);
+    const lx = fx + 62;
+    text(c, "중력", lx, cy + 30, COL.grav); text(c, o.m === null ? "매우 작음" : trim(G * o.m) + " N", lx, cy + 49, COL.grav);
+    text(c, "공기 저항", lx, cy - 47, q.air ? COL.drag : COL.muted);
+    text(c, !q.air ? "없음" : ratio < 1e-6 ? "0 N" : o.m === null ? (ratio > 0.99 ? "중력과 거의 같음" : "중력의 약 " + Math.max(1, Math.round(ratio * 100)) + "%") : fN(ratio * G * o.m) + " N",
+      lx, cy - 28, q.air ? COL.drag : COL.muted);
+  });
+}
+function drawMassGraph(q){
+  const g = fit($("cvMassVt")); if (!g) return;
+  const t = S.m.t, xs = [0.2, 0.5, 1, 2].find(s => q.Tmax / s <= 7.6) || 2;
+  const ys = q.h === 4.9 ? [12, 2] : q.h === 19.6 ? [25, 5] : [35, 5];
+  const p = axes(g, { xmax: q.Tmax * 1.06, xstep: xs, ymax: ys[0], ystep: ys[1], yl: "속력(m/s)" });
+  const ta = Math.min(t, q.A.T), tb = Math.min(t, q.B.T), near = Math.abs(q.A.T - q.B.T) < 0.06;
+  curve(p, x => dropV(q.A, x, q.air), 0, ta, COL.a, 4); curve(p, x => dropV(q.B, x, q.air), 0, tb, COL.b, 4, near ? [9, 9] : null);
+  dots(p, ta, dropV(q.A, ta, q.air), tb, dropV(q.B, tb, q.air));
+  $("legBln").style.borderTopStyle = near ? "dashed" : "solid";
+  $("mOver").textContent = q.same ? "두 그래프가 겹쳐요" : near ? "두 그래프가 거의 겹쳐요" : "";
+}
+function renderMass(){
+  const m = S.m, q = massSetup(), done = m.t >= q.Tmax - 1e-9;
+  if (done) m.t = q.Tmax;
+  const t = m.t, sl = $("mTime");
+  sl.max = (Math.ceil(q.Tmax * 100 - 1e-6) / 100).toFixed(2); sl.value = done ? sl.max : t.toFixed(2);
+  $("mTval").textContent = rnd(t, 2).toFixed(2) + " s";
+  on("mBalls", !q.feather); on("mFeather", q.feather); on("mVac", !m.air); on("mAir", m.air);
+  on("mH1", q.h === 4.9); on("mH2", q.h === 19.6); on("mH3", q.h === 44.1); on("mSpd1", m.spd === 1); on("mSpd05", m.spd === 0.5);
+  $("mA").disabled = $("mB").disabled = q.feather; $("mH2").disabled = $("mH3").disabled = q.feather;
+  $("mA").value = q.feather ? "4" : String(m.mA); $("mB").value = q.feather ? "f" : String(m.mB);
+  $("mPlay").textContent = m.play ? "멈춤" : "동시에 놓기";
+  $("mTitle").textContent = (m.air ? "공기 중 낙하" : "진공에서의 자유 낙하") + " (높이 " + q.h + " m)";
+  $("mDrawNote").textContent = "물체는 실제보다 크게 그렸고, 두 물체에 작용하는 중력 화살표의 길이는 실제 비율이 아니에요. 크기는 숫자로 비교해요.";
+  $("legA").textContent = $("thA").textContent = q.A.name; $("legB").textContent = $("thB").textContent = q.B.name;
+  [["A", q.A], ["B", q.B]].forEach(([k, o]) => {
+    const land = t >= o.T - 1e-9;
+    $("outW" + k).textContent = o.m === null ? "매우 작음" : trim(G * o.m) + " N";
+    $("outMv" + k).textContent = land ? "도착" : dropV(o, t, m.air).toFixed(1) + " m/s";
+    $("outMt" + k).textContent = land ? num(o.T, 2) + " s" : "–";
+    $("outMe" + k).textContent = land ? num(o.vEnd, 1) + " m/s" : "–";
+  });
+  $("mNote").textContent = (q.feather
+    ? "크기·모양·질량이 모두 다르므로 질량만의 효과를 비교하는 실험은 아니에요." + (m.air ? " 깃털은 흔들림 없이 똑바로 떨어진다고 가정했어요." : "")
+    : "두 공은 크기와 모양이 같고 속을 채운 정도만 달라요. 0.01\u00a0kg은 스타이로폼 공, 4\u00a0kg은 쇠공 정도예요." + (m.air ? " 공기 중 값은 단순화한 계산값이에요." : ""));
+  setHTML("mMsg", massMsg(q, t, done));
+  drawMass(q); drawMassGraph(q);
+}
+function massMsg(q, t, done){
+  const dT = Math.abs(q.A.T - q.B.T);
+  if (t <= 0) return (q.air ? "통 안에 <b>공기</b>가 있어요. 떨어지는 동안 공기 저항이 운동 방향과 반대로 작용해요." : "통 안이 <b>진공</b>이에요. 공기가 없어도 <b>중력은 그대로 작용</b>해요.") +
+    "<br>어느 쪽이 먼저 도착할지 예상한 다음 [동시에 놓기]를 눌러 보세요.";
+  if (!done){
+    const la = t >= q.A.T, lb = t >= q.B.T;
+    if (la || lb) return "<b>" + (la ? q.A.name : q.B.name) + "</b>" + (la && q.feather ? "이" : "가") + " 먼저 도착했어요. 나머지 물체는 아직 떨어지는 중이에요.";
+    return q.air ? "떨어지는 중이에요. 속력이 빨라질수록 공기 저항이 커져서 속력이 늘어나는 정도가 줄어들어요. 공기 저항이 중력과 거의 같아지면 속력이 거의 일정해져요."
+      : "떨어지는 중이에요. 두 물체의 속력이 1초마다 9.8 m/s씩 똑같이 증가해요.";
+  }
+  if (!q.air){
+    let s = "<b>동시에 도착했어요 (질량과 관계없음).</b><br>";
+    if (q.feather) return s + "공기 저항이 없으면 깃털도 쇠구슬과 똑같이 속력이 증가해요. 진공에서도 중력은 작용해요.";
+    const a = q.A.m, b = q.B.m, k = Math.round(Math.max(a, b) / Math.min(a, b));
+    return s + (a === b ? "질량이 서로 다른 공으로도 비교해 보세요." : "공 " + (a > b ? "A" : "B") + "는 중력이 " + k + "배 크지만 질량도 " + k + "배여서 속력이 똑같이 변해요.");
+  }
+  if (q.same) return "<b>질량·크기·모양이 같아 동시에 도착했어요.</b><br>질량을 서로 다르게 바꾸어 다시 비교해 보세요.";
+  if (dT <= 0.01) return "<b>거의 동시에 도착했어요 (차이 0.01초 이하).</b><br>두 공 모두 중력에 비해 공기 저항이 작아서 자유 낙하와 거의 같아요.";
+  const first = q.A.T < q.B.T ? q.A : q.B, slow = first === q.A ? q.B : q.A;
+  const shown = Math.abs(rnd(q.A.T, 2) - rnd(q.B.T, 2)), d = rnd(dT, 2);
+  return "<b>" + first.name + (first.name === "쇠구슬" ? "이" : "가") + " 약 " + d.toFixed(2) + "초 먼저 도착했어요.</b><br>" +
+    (q.feather ? "깃털은 중력에 비해 공기 저항의 영향이 커서 늦게 떨어져요."
+      : "크기와 모양이 같으면 가벼운 " + slow.name + "가 공기 저항의 영향을 더 크게 받아 늦게 떨어져요.") + " 진공으로 바꾸어 비교해 보세요." +
+    (Math.abs(shown - d) > 0.001 ? "<br><span class='small'>반올림 때문에 표에 나온 두 시간의 차와 0.01초 다를 수 있어요.</span>" : "");
+}
+
+/* ================= 공통 동작 ================= */
+function on(id, v){ const b = $(id); b.classList.toggle("active", v); b.setAttribute("aria-pressed", v ? "true" : "false"); }
+function setHTML(id, s){ const e = $(id); if (e._s !== s){ e._s = s; e.innerHTML = s; } }
+function render(){ if (S.tab === "Uni") renderUni(); else if (S.tab === "Fall") renderFall(); else if (S.tab === "Mass") renderMass(); }
+function endOf(o){ return o === S.u ? U_END : o === S.f ? F_END : massSetup().Tmax; }
+let raf = 0, last = 0;
+function tick(now){
+  raf = 0;
+  const o = { Uni: S.u, Fall: S.f, Mass: S.m }[S.tab];
+  if (!o || !o.play) return;
+  const dt = clamp((now - last) / 1000, 0, 0.1); last = now;
+  const end = endOf(o);
+  o.t += dt * (o.spd || 1);
+  if (o.t >= end){ o.t = end; o.play = false; }
+  render();
+  if (o.play) raf = requestAnimationFrame(tick);
+}
+function toggle(o){
+  o.play = !o.play;
+  if (!o.play && o !== S.m){ const st = o === S.u ? 0.1 : 0.05; o.t = rnd(Math.round(o.t / st) * st, 2); } // 멈추면 표시 시각과 그림을 맞춤
+  if (o.play){ if (o.t >= endOf(o) - 1e-9) o.t = 0; last = performance.now(); if (!raf) raf = requestAnimationFrame(tick); }
+  render();
+}
+function click(id, fn){ $(id).addEventListener("click", () => { fn(); render(); }); }
+function reset(o){ o.play = false; o.t = 0; }
+const TABS = ["Uni", "Fall", "Mass", "Concept", "Think"];
+function setTab(n){
+  S.u.play = S.f.play = S.m.play = false; S.tab = n;
+  for (const k of TABS){ $("tab" + k).setAttribute("aria-selected", k === n ? "true" : "false"); $("panel" + k).classList.toggle("hidden", k !== n); }
+  render();
+}
+TABS.forEach(k => $("tab" + k).addEventListener("click", () => setTab(k)));
+
+["A", "B"].forEach(k => {
+  $("v" + k).addEventListener("input", e => { S.u.play = false; S.u["v" + k] = +e.target.value; render(); });
+  click("area" + k, () => S.u.area = k);
+});
+click("areaOff", () => S.u.area = "off");
+click("uDt05", () => S.u.dt = 0.5); click("uDt1", () => S.u.dt = 1);
+$("uTime").addEventListener("input", e => { S.u.play = false; S.u.t = +e.target.value; render(); });
+$("uPlay").addEventListener("click", () => toggle(S.u)); click("uReset", () => reset(S.u));
+
+click("fDt025", () => S.f.dt = 0.25); click("fDt05", () => S.f.dt = 0.5);
+click("fSpd1", () => S.f.spd = 1); click("fSpd05", () => S.f.spd = 0.5); click("fStep", () => S.f.step = !S.f.step);
+$("fTime").addEventListener("input", e => { S.f.play = false; S.f.t = +e.target.value; render(); });
+$("fPlay").addEventListener("click", () => toggle(S.f)); click("fReset", () => reset(S.f));
+
+for (const id of ["mA", "mB"]){
+  for (const v of [0.01, 0.1, 0.5, 1, 4]) $(id).add(new Option(v + " kg", String(v)));
+  $(id).addEventListener("change", e => { const v = +e.target.value; if (v > 0){ S.m[id] = v; reset(S.m); } render(); });
+}
+{ const o = new Option("매우 작음(깃털)", "f"); o.hidden = true; o.disabled = true; $("mB").add(o); }
+// 조건을 바꾸면 처음부터 다시 놓는다
+function cond(id, fn){ click(id, () => { fn(); reset(S.m); }); }
+cond("mBalls", () => S.m.kind = "balls"); cond("mFeather", () => S.m.kind = "feather");
+cond("mVac", () => S.m.air = false); cond("mAir", () => S.m.air = true);
+cond("mH1", () => S.m.h = 4.9); cond("mH2", () => S.m.h = 19.6); cond("mH3", () => S.m.h = 44.1);
+click("mSpd1", () => S.m.spd = 1); click("mSpd05", () => S.m.spd = 0.5);
+$("mTime").addEventListener("input", e => { S.m.play = false; S.m.t = +e.target.value; render(); });
+$("mPlay").addEventListener("click", () => toggle(S.m)); click("mReset", () => reset(S.m));
+
+function openAns(n){ // n번만 펼침, 0이면 모두 닫기
+  for (let i = 1; i <= 5; i++){ const o = i === n; $("ans" + i).classList.toggle("closed", !o); $("btnAns" + i).setAttribute("aria-expanded", o ? "true" : "false"); $("btnAns" + i).textContent = o ? "답 닫기" : "답 보기"; }
+}
+for (let i = 1; i <= 5; i++) $("btnAns" + i).addEventListener("click", () => openAns($("ans" + i).classList.contains("closed") ? i : 0));
+openAns(0);
+
+window.addEventListener("resize", render);
+render();
+</script>
+</body>
+</html>

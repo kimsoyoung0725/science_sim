@@ -9,6 +9,7 @@
 | 별까지의 거리 (연주 시차·등급) | 별과 우주 | [열기](experiments/star-distance/index.html) |
 | 전기 회로 (옴의 법칙·직렬·병렬) | 전기와 자기 | [열기](experiments/electric-circuit/index.html) |
 | 바다의 층과 해류 | 수권과 해수의 순환 | [열기](experiments/ocean-layers-and-currents/index.html) |
+| 등속 운동과 자유 낙하 | 운동과 에너지 | [열기](experiments/motion-and-free-fall/index.html) |
 
 ## 새 실험 만들기 (Claude Code)
 

@@ -2,6 +2,15 @@
 // 새 실험을 만들면 아래 배열에 항목을 하나 추가합니다.
 window.EXPERIMENTS = [
   {
+    slug: "motion-and-free-fall",
+    title: "등속 운동과 자유 낙하",
+    unit: "운동과 에너지",
+    grade: "중3",
+    keywords: ["속력", "등속 운동", "자유 낙하", "이동 거리", "그래프", "다중 섬광 사진", "중력", "낙하", "공기 저항"],
+    description: "등속 운동과 자유 낙하 운동을 다중 섬광 사진과 그래프로 비교하고, 질량이 다른 물체의 낙하를 관찰합니다.",
+    added: "2026-12-23"
+  },
+  {
     slug: "ocean-layers-and-currents",
     title: "바다의 층과 해류",
     unit: "수권과 해수의 순환",
